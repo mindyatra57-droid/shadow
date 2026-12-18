@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; object-src 'none'"
+    />
+    <title>Jiwa</title>
+    <link rel="stylesheet" href="jiwa.css" />
+      <script src="brand-data.js"></script>
+  </head>
+  <body>
+    <aside>
+      <strong
+        ><svg viewBox="0 0 32 32">
+          <path
+            fill="currentColor"
+            stroke="none"
+            d="M1 27 13 4Q16 -1 19 4L31 27 17 21 10 25 16 11 7 27Z"
+          />
+          <circle fill="currentColor" cx="16" cy="27" r="2" /></svg
+        >Jiwa</strong
+      >
+      <nav>
+        <button data-tab="home" class="selected">
+          <i data-icon="home"></i>Home</button
+        ><button data-tab="voice"><i data-icon="mic"></i>Voice</button
+        ><button data-tab="models"><i data-icon="link"></i>Connections</button
+        ><button data-tab="history"><i data-icon="clock"></i>Activity</button>
+      </nav>
+      <div class="push"></div>
+      <button data-op="bar"><i data-icon="float"></i>Floating bar</button
+      ><button data-op="main"><i data-icon="settings"></i>Settings</button>
+      <div class="theme">
+        <button data-theme="light">Light</button
+        ><button data-theme="dark">Dark</button
+        ><button data-theme="system">Auto</button>
+      </div>
+    </aside>
+    <main>
+      <header>
+        <button data-tab="models" id="model">Local commands</button
+        ><span class="push"></span><span id="hands" hidden>Hands-free</span>
+        <div id="updates">
+          <button
+            id="upgrade"
+            type="button"
+            aria-label="Check for updates"
+            aria-describedby="release"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"
+              />
+            </svg>
+          </button>
+          <div id="updateCard">
+            <div class="updatePanel">
+              <div class="updateLine">
+                <b id="release" role="status"></b
+                ><span id="updatePercent"></span>
+              </div>
+              <progress
+                id="updateBar"
+                max="100"
+                aria-label="Update download"
+                hidden
+              ></progress>
+              <div id="updateHint"></div>
+              <label
+                ><input id="daily" type="checkbox" /> Check GitHub daily</label
+              >
+            </div>
+          </div>
+        </div>
+        <span id="privacy">Mic off</span
+        ><button data-op="stop" id="stop">■ Stop <kbd>Esc</kbd></button>
+      </header>
+      <section id="home">
+        <div class="center">
+          <div id="wave"></div>
+          <h1 id="state">What can I do for you?</h1>
+          <p id="hint">Type a command or use the microphone.</p>
+          <form>
+            <input
+              id="prompt"
+              placeholder="Ask Jiwa…"
+              aria-label="Command"
+              maxlength="1500"
+              autocomplete="off"
+            /><button
+              type="button"
+              id="mic"
+              data-op="voice"
+              title="Use microphone"
+            >
+              <i data-icon="mic"></i></button
+            ><button id="send" class="primary" title="Send">
+              <i data-icon="arrow"></i>
+            </button>
+          </form>
+          <div class="examples">
+            <button data-text="Notepad kholo">Open Notepad</button
+            ><button data-text="show numbers">Show numbers</button
+            ><button data-text="YouTube par AI tutorials search karo">
+              Search YouTube
+            </button>
+          </div>
+          <button class="wake" data-start data-windows>
+            Enable “Hey Jiwa”
+          </button>
+        </div>
+        <footer>
+          <span>Floating bar <kbd id="hotkey"></kbd></span
+          ><button data-tab="history" id="latest">View activity</button>
+        </footer>
+      </section>
+      <section id="voice" hidden>
+        <h1>Voice</h1>
+        <p>Wake Jiwa once, then give follow-up commands.</p>
+        <article data-windows>
+          <h3>Hey Jiwa</h3>
+          <p>
+            Windows listens locally in English (US). Say “Hey Jiwa” or “Hi
+            Jiwa”. A soft chime means Jiwa heard you. With AI voice, just talk
+            after the chime; Jiwa listens for Hey Jiwa again when the session
+            ends.
+          </p>
+          <select id="mode" aria-label="Wake action">
+            <option value="local">Local commands</option>
+            <option value="live">Start AI voice after wake</option>
+          </select>
+          <p id="modeInfo"></p>
+          <button class="primary" data-start>Enable “Hey Jiwa”</button>
+        </article>
+        <article data-windows>
+          <h3>Local phrases</h3>
+          <p>
+            Open Chrome · Open calculator · Notepad kholo · Scroll down · Scroll
+            up · Show numbers · Open YouTube · YouTube search (dictate, then
+            Send) · What can you do?
+          </p>
+          <p>
+            “Go to sleep” returns to standby. “Stop” switches the listener off.
+            Local recognition can mishear speech.
+          </p>
+        </article>
+        <article>
+          <label
+            ><input type="checkbox" id="liveReplies" /> Play Gemini Live voice
+            replies</label
+          >
+          <label
+            ><input type="checkbox" id="sound" /> Play a soft chime when Jiwa
+            starts or stops listening and finishes a quick action</label
+          >
+        </article>
+        <article data-windows>
+          <label
+            ><input type="checkbox" id="speak" /> Speak replies to typed
+            commands</label
+          >
+          <p>
+            Muted while listening. Use the dashboard mic for one English voice
+            draft when no live model is connected.
+          </p>
+          <button data-op="dictate">Dictate once</button>
+          <button data-op="voice-settings">Language &amp; voice</button>
+        </article>
+      </section>
+      <section hidden id="models">
+        <h1>Connections</h1>
+        <article id="taskControls">
+          <h3>Desktop control</h3>
+          <label
+            ><input type="checkbox" id="routine" /> Hands-free: never ask for
+            approval</label
+          >
+          <p id="routineInfo">
+            Jiwa does everything you ask without approval popups and fixes its
+            own mistakes. Press Esc to stop.
+          </p>
+          <div class="fileRow">
+            <button id="chooseFile">Choose file</button>
+            <button id="showFile" hidden>Show in folder</button>
+            <button id="forgetFile" hidden>Clear</button>
+          </div>
+          <small id="taskFile" role="status"></small>
+        </article>
+        <p>Choose how Jiwa understands your screen.</p>
+        <article>
+          <small>Current connection</small>
+          <h3 id="provider">Local commands</h3>
+          <p id="detail"></p>
+          <button data-op="ai">Choose model</button>
+          <button id="review" data-op="ask">Approvals</button>
+        </article>
+        <article>
+          <h3>Provider API key</h3>
+          <p>
+            OpenAI, Google Gemini, OpenRouter and more. Paste your key in the
+            secure setup window and select a Live model for streaming.
+          </p>
+          <button class="primary" data-op="key">Add API key</button>
+        </article>
+        <article>
+          <h3>Custom API</h3>
+          <p>
+            Use an OpenAI-compatible vision server with /models and
+            /chat/completions. Jiwa tests a sample picture first.
+          </p>
+          <button data-op="server">Connect server</button>
+          <button id="copy">Copy Ollama URL</button>
+        </article>
+        <p>
+          AI requests may share the primary display, voice and text with your
+          provider. Check pricing and close sensitive windows first.
+        </p>
+      </section>
+      <section hidden id="history">
+        <h1>Activity</h1>
+        <article id="analyticsCard" hidden>
+          <label
+            ><input
+              type="checkbox"
+              id="analytics"
+              aria-describedby="analyticsInfo"
+            />
+            Share usage with Google Analytics</label
+          >
+          <p id="analyticsInfo">
+            Optional and off by default. Google receives a random identifier,
+            device and network information, version, active time, provider
+            category and feature counts. No commands, recordings, screenshots or
+            keys. Turn this off to stop sharing and clear local analytics data.
+          </p>
+        </article>
+        <p>Recent events on this device. Cleared on exit.</p>
+        <button data-op="demo" id="demo" hidden>Test Freefall offline</button>
+        <button id="clear">Clear</button>
+        <div id="feed" role="log"></div>
+      </section>
+    </main>
+    <dialog>
+      <h2>Enable Hey Jiwa?</h2>
+      <p id="consent"></p>
+      <p>Stop switches listening off. Closing Jiwa ends the session.</p>
+      <button id="cancel">Cancel</button>
+      <button class="primary" id="allow">Enable microphone</button>
+    </dialog>
+    <div id="toast" hidden role="status"></div>
+    <script src="jiwa-view.js"></script>
+      <script src="brand-dom.js"></script>
+  </body>
+</html>
