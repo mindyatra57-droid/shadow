@@ -1431,6 +1431,21 @@ async function execute(steps, localOnly, resolveStep) {
         s = await guard.aim(s);
         if (token !== epoch) throw Error("Cancelled");
       }
+      // Paying, sending, deleting or running: read the screen again and make
+      // sure the control is still where the click would land before doing it.
+      if (
+        !localOnly &&
+        a.includes("click") &&
+        s.x != null &&
+        (s.effect && s.effect !== "none"
+          ? ["pay", "delete", "send", "run", "agree", "move"].includes(
+              s.effect,
+            )
+          : false)
+      ) {
+        await guard.confirmIrreversible(s);
+        if (token !== epoch) throw Error("Cancelled");
+      }
       const pointerInput = a.includes("click") || a === "scroll";
       let observed;
       if (!["label", "line", "box", "open", "record"].includes(a))

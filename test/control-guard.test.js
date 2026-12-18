@@ -598,3 +598,49 @@ test("open aliases resolve to listed programs and still run without review", () 
     assert.equal(needsReview(step), false, text);
   }
 });
+
+test("an irreversible click reads the screen again and stops on a mismatch", async () => {
+  // The named control is still there: the click goes ahead.
+  const same = setup({ snapshot: () => view(button) });
+  await same.guard.observe("before");
+  assert.equal(
+    await same.guard.confirmIrreversible({ action: "click", x: 500, y: 500, target: "Search" }),
+    true,
+  );
+
+  // A different control now sits where the click would land: it stops and says
+  // what it sees instead of clicking.
+  const moved = setup({
+    snapshot: () => view({ ...button, name: "Delete account" }),
+  });
+  await moved.guard.observe("before");
+  await assert.rejects(
+    () =>
+      moved.guard.confirmIrreversible({
+        action: "click",
+        x: 500,
+        y: 500,
+        target: "Search",
+      }),
+    (error) => {
+      assert.match(error.message, /Stopped before clicking/);
+      assert.match(error.message, /Delete account/);
+      assert.match(error.message, /Search/);
+      return true;
+    },
+  );
+
+  // Nothing clickable at the spot: same answer.
+  const empty = setup({ snapshot: () => view() });
+  await empty.guard.observe("before");
+  await assert.rejects(
+    () =>
+      empty.guard.confirmIrreversible({
+        action: "click",
+        x: 500,
+        y: 500,
+        target: "Search",
+      }),
+    /nothing clickable/,
+  );
+});

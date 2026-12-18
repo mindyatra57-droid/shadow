@@ -279,6 +279,38 @@ class Guard {
     if (!found) return step;
     return { ...step, x: found.x, y: found.y };
   }
+  // An irreversible click gets a second, fresh look. The frame and the control
+  // map are rebuilt, and the named control must still be where the click would
+  // land. If it is not, this stops and says what it sees instead of guessing.
+  async confirmIrreversible(step) {
+    const { signal } = this;
+    this.cached = null;
+    const frame = await this.read();
+    signal.throwIfAborted();
+    if (!frame)
+      throw new Changed(
+        "The screen could not be read. Stopped before clicking.",
+      );
+    const bounds = this.bounds();
+    if (!bounds) return true;
+    let items;
+    try {
+      items = await this.map();
+    } catch {
+      return true;
+    }
+    signal.throwIfAborted();
+    const at = hit(items, step.x, step.y);
+    if (at && (!step.target || nameScore(at.name, step.target))) return true;
+    const seen = at?.name ? "\u201c" + at.name + "\u201d" : "nothing clickable";
+    throw new Changed(
+      "Stopped before clicking. It sees " +
+        seen +
+        (step.target
+          ? " where \u201c" + step.target + "\u201d should be."
+          : " at that spot."),
+    );
+  }
   // Only for an unsent click. A new position must be independently identified
   // in the same window. A matching screenshot patch alone is insufficient.
   async refind(step, check) {
