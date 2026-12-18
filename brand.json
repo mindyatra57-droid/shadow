@@ -16,13 +16,23 @@
     "madeBy": "Made by Dhairy Vairagi",
     "basedOn": "Based on Jiwa, MIT licensed",
     "credits": [
-      "Jiwa — Aryabandhu and Yashu Developer",
-      "Opensky — Saad Kamal and Opensky contributors"
+      "Jiwa \u2014 Aryabandhu and Yashu Developer",
+      "Opensky \u2014 Saad Kamal and Opensky contributors"
     ]
   },
   "wake": {
-    "prefixes": ["hey", "hi", "hello", "okay", "ok"],
-    "names": ["shadow", "shado", "shadov", "shadu"]
+    "prefixes": [
+      ""
+    ],
+    "names": [
+      "shadow",
+      "shado",
+      "shadov",
+      "shadu"
+    ]
   },
-  "legacyNames": ["Jiwa", "Opensky"]
+  "legacyNames": [
+    "Jiwa",
+    "Opensky"
+  ]
 }

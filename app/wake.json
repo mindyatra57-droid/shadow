@@ -1,25 +1,9 @@
 {
  "wake": [
-  "hey shadow",
-  "hey shado",
-  "hey shadov",
-  "hey shadu",
-  "hi shadow",
-  "hi shado",
-  "hi shadov",
-  "hi shadu",
-  "hello shadow",
-  "hello shado",
-  "hello shadov",
-  "hello shadu",
-  "okay shadow",
-  "okay shado",
-  "okay shadov",
-  "okay shadu",
-  "ok shadow",
-  "ok shado",
-  "ok shadov",
-  "ok shadu"
+  "shadow",
+  "shado",
+  "shadov",
+  "shadu"
  ],
  "commands": {
   "open notepad": [

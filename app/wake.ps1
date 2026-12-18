@@ -9,7 +9,7 @@ foreach($prefix in $spec.wake){$phrases.Add($prefix)}
 foreach($cmd in $spec.commands.PSObject.Properties.Value){
   foreach($phrase in $cmd){
     $phrases.Add($phrase)
-    foreach($prefix in $spec.wake){$phrases.Add("$prefix $phrase")}
+    foreach($prefix in $spec.wake){if($prefix -ne ''){$phrases.Add("$prefix $phrase")}}
   }
 }
 $grammar=[System.Speech.Recognition.GrammarBuilder]::new()

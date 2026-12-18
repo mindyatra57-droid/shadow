@@ -11,6 +11,13 @@ const write = (p, text) => {
   return before !== text;
 };
 const brand = JSON.parse(read("brand.json"));
+// The name the tree carries now, so a second rename also reaches the tests.
+let previousName = null;
+try {
+  previousName = JSON.parse(
+    /const brand = (\{[\s\S]*?\n  \});/.exec(read("app/brand-data.js"))[1],
+  ).name;
+} catch {}
 const log = [];
 const changed = (p) => log.push("  updated " + p);
 
@@ -105,7 +112,8 @@ if (write("app/brand.css", next)) changed("app/brand.css");
 const wake = JSON.parse(read("app/wake.json"));
 const phrases = [];
 for (const prefix of brand.wake.prefixes)
-  for (const name of brand.wake.names) phrases.push(prefix + " " + name);
+  for (const name of brand.wake.names)
+    phrases.push(prefix ? prefix + " " + name : name);
 wake.wake = phrases;
 if (write("app/wake.json", JSON.stringify(wake, null, 1) + "\n"))
   changed("app/wake.json");
