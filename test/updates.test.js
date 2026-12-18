@@ -22,7 +22,7 @@ const manifest = {
   version: "0.10.1",
   files: [
     {
-      url: "Jiwa-0.10.1-mac-arm64.zip",
+      url: brand.name + "-0.10.1-mac-arm64.zip",
       sha512: Buffer.alloc(64).toString("base64"),
     },
   ],

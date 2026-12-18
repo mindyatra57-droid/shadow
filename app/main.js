@@ -1119,7 +1119,8 @@ function finish(message, kind = "done") {
   disarm();
   busy = false;
   end(kind, message);
-  if (kind === "reply" || kind === "done") hub?.speakReply(message);
+  if (kind === "reply" || kind === "done")
+    hub?.speakReply(message, Live.takeEmotion?.());
   ui("busy", false);
   if (!voice) {
     if (!numbers.active) globalShortcut.unregister("Escape");

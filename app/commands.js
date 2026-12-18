@@ -289,6 +289,11 @@ const tool = {
     type: "object",
     required: ["steps"],
     properties: {
+      emotion: {
+        type: "string",
+        description:
+          "Optional feeling for a spoken reply: neutral, warm, happy, excited, calm, serious, sad or playful. Leave it out for a plain reading.",
+      },
       steps: {
         type: "array",
         minItems: 1,

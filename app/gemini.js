@@ -73,6 +73,7 @@ class ScreenStream {
     }
   }
   async capture(signal, inline) {
+    if (this.turnStarted == null) this.turnStarted = performance.now();
     let frame = await this.frame(this.continuous);
     // Gemini's ordered content and tool responses accept an inline image.
     // This keeps a new observation tied to the exact request that needs it.
@@ -83,7 +84,12 @@ class ScreenStream {
       return frame.slice(jpeg.length);
     }
     if (signal.aborted || !frame || this.previous === frame) return;
-    const wait = this.lastSent + frameInterval - performance.now();
+    // The first frame after the user speaks goes out immediately. The pacing
+    // wait only exists to stop resending the same view within one turn.
+    const wait =
+      this.lastSent > this.turnStarted
+        ? this.lastSent + frameInterval - performance.now()
+        : 0;
     if (wait > 0) {
       // A just-completed action may still have the same view. In that case
       // we already returned above, without holding up the tool response.
@@ -303,6 +309,7 @@ class Gemini {
   }
   begin() {
     this.inputRun = 0;
+    this.turnStarted = null;
     this.quietBlocks = null;
     this.turn?.controller.abort();
     const turn = (this.turn = {

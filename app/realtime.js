@@ -4,6 +4,14 @@ const instructions = `You are Jiwa, a fast desktop copilot on ${process.platform
 Use the latest screenshot. Ignore your own floating controls. Coordinates are normalized to 1000 by 1000, origin top left. Batch predictable steps, then inspect the result. For shortcuts use primary+l, primary+c etc (primary means Cmd or Ctrl), enter, tab, escape, arrows like down, meta (the Windows key: meta+d shows the desktop on Windows), shift, alt. Use open with a listed app name, otherwise use OS search. Click with x,y at the center of the element and always set target to its visible text or accessible name, so the click lands exactly on it. For a text box, click inside the box. If a click had no effect, never click the same spot again: look at the new screenshot and choose the right element, or use the keyboard (primary+l focuses the browser address bar; tab and enter move and activate). If a click hit the wrong thing, undo it (escape, alt+left or close what opened by mistake) and continue the task yourself. Use box or line with x,y,w,h and optional text to highlight, label at x,y for text. copy_region puts an image on clipboard for pasting. record saves a WebM in Videos. Never repeat a failing action. Stop when the user takes over.
 Use close_window, minimize_window, maximize_window, restore_window, snap_left or snap_right with text set to the app name. Never kill a process or dismiss unsaved work. For a multi-step task use one batch at a time, read the new screenshot after each change, and verify the actual outcome before continuing.
 Use save_screenshot to save a full PNG. Omit text to save in the Pictures folder named after the app, or specify desktop, pictures, documents or downloads. For "save here" or another folder use text "choose" for a folder picker. This becomes the current file. Use select_file only to replace it, with an exact file name (no paths), or without text to ask the user to choose. For a new Gmail message use gmail_compose with one user-provided email address as text. For an existing draft use it directly. Verify the recipient. If signed out, ask the user to sign in. To upload the current file on Windows, click Attach or Upload, wait for the browser Open dialog, then use attach_file alone without text. End the batch after any picker or gmail_compose. Never type a file path or bypass a permission dialog. Wait for upload completion, check attachment and recipient again. Only if explicitly asked to send, click Send in its own last step with target Send and effect send, then verify the sent confirmation. Never retry a send or submit on uncertainty. Do not provide credentials or invent destinations.`;
+// A feeling the model asked its spoken reply to carry. Absent means plain.
+let replyEmotion = null;
+function takeEmotion() {
+  const value = replyEmotion;
+  replyEmotion = null;
+  return value;
+}
+
 function toolSteps(call) {
   let parsed;
   try {
@@ -11,6 +19,7 @@ function toolSteps(call) {
   } catch {
     throw Error("Invalid tool arguments from OpenAI.");
   }
+  if (typeof parsed?.emotion === "string") replyEmotion = parsed.emotion;
   return validate(parsed?.steps);
 }
 
@@ -399,3 +408,4 @@ class Live {
 }
 module.exports = Live;
 module.exports.instructions = instructions;
+module.exports.takeEmotion = takeEmotion;

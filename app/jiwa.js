@@ -227,7 +227,17 @@ function start(adapter) {
     fade,
     speaker,
     speak = false;
-  function speakReply(text) {
+  const feelings = new Set([
+    "neutral",
+    "warm",
+    "happy",
+    "excited",
+    "calm",
+    "serious",
+    "sad",
+    "playful",
+  ]);
+  function speakReply(text, emotion) {
     if (!speak || listener || dictation || adapter.state().voice || !text)
       return;
     if (speaker) speaker.kill();
@@ -235,7 +245,13 @@ function start(adapter) {
       process.env;
     const p = (speaker = spawn(
       path.join(SystemRoot, "System32/WindowsPowerShell/v1.0/powershell.exe"),
-      ["-NoProfile", "-NonInteractive", "-File", script("speak.ps1")],
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-File",
+        script("speak.ps1"),
+        ...(feelings.has(emotion) ? ["-Emotion", emotion] : []),
+      ],
       {
         env: { SystemRoot, APPDATA, LOCALAPPDATA, USERPROFILE, TEMP, PATH },
         windowsHide: true,
