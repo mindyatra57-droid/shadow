@@ -1,3 +1,4 @@
+require("../app/i18n").setBrandName(null); // tests assert the source strings
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { search, translateCommand } = require("../app/jiwa-commands");
@@ -32,7 +33,7 @@ test("Hinglish and Hindi shortcuts", () => {
   for (const [phrase, action, text] of [
     ["Notepad kholo", "open", "notepad"],
     ["Chrome kholo", "open", "chrome"],
-    ["Jiwa, likho Hello", "type", "Hello"],
+    ["Shadow, likho Hello", "type", "Hello"],
     ["लिखो नमस्ते", "type", "नमस्ते"],
     ["agla tab", "press", "ctrl+tab"],
   ]) {

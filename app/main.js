@@ -23,11 +23,13 @@ const brand = require("./brand-data");
 const repoUrl = brand.repo
   ? "https://github.com/" + brand.repo
   : brand.website;
-app.setName(brand.name);
-app.setPath(
-  "userData",
-  require("node:path").join(app.getPath("appData"), brand.slug),
-);
+// Test harnesses stand in for Electron with a partial app object.
+if (typeof app.setName === "function") app.setName(brand.name);
+if (typeof app.setPath === "function" && typeof app.getPath === "function")
+  app.setPath(
+    "userData",
+    require("node:path").join(app.getPath("appData"), brand.slug),
+  );
 const waylandOnly = process.env.OPENSKY_WAYLAND_LOCAL === "1";
 const linux = process.platform === "linux";
 const driver = linux ? require("./linux").linux() : require("./native");

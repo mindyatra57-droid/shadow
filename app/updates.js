@@ -3,13 +3,13 @@ const brand = require("./brand-data");
 // Releases come from this project's own GitHub repository, named in
 // brand.json. With no repository set, the checker stays quiet instead of
 // asking anyone else's releases for updates.
-const repository = /^([^/\s]+\/[^/\s]+)$/.exec(brand.repo || "");
-const github = repository
-  ? "https://github.com/" + repository[1] + "/releases"
-  : "";
-const catalog = repository
-  ? "https://api.github.com/repos/" + repository[1] + "/releases?per_page=30"
-  : "";
+const repository = () => /^([^/\s]+\/[^/\s]+)$/.exec(brand.repo || "");
+const github = () =>
+  repository() ? "https://github.com/" + repository()[1] + "/releases" : "";
+const catalog = () =>
+  repository()
+    ? "https://api.github.com/repos/" + repository()[1] + "/releases?per_page=30"
+    : "";
 const day = 24 * 60 * 60 * 1000;
 const versionPattern = /^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;
 function newer(a, b) {
@@ -170,7 +170,7 @@ class Updates {
     const target = this.offer;
     if (this.checking || !target || target.version !== version) return;
     if (this.status.phase === "manual")
-      return this.shell.openExternal(github + "/tag/v" + target.version);
+      return this.shell.openExternal(github() + "/tag/v" + target.version);
     if (!["available", "retry", "waiting"].includes(this.status.phase)) return;
     this.checking = true;
     try {
@@ -194,8 +194,8 @@ class Updates {
     return typeof choice !== "boolean" && this.app.isPackaged && !this.later;
   }
   async latest() {
-    if (!catalog) throw Error("No release repository is configured.");
-    const response = await this.request(catalog, {
+    if (!catalog()) throw Error("No release repository is configured.");
+    const response = await this.request(catalog(), {
       headers: {
         Accept: "application/vnd.github+json",
         "User-Agent": "Jiwa-update-check",
@@ -273,7 +273,7 @@ class Updates {
         if (!accept) return;
         if (!canInstall)
           return await this.shell.openExternal(
-            github + "/tag/v" + update.version,
+            github() + "/tag/v" + update.version,
           );
         await this.download(update);
         this.ready = update;
@@ -317,7 +317,7 @@ class Updates {
         "View releases",
       )
     )
-      await this.shell.openExternal(github);
+      await this.shell.openExternal(github());
   }
   async download(update) {
     if (!this.updater) {
@@ -353,7 +353,7 @@ class Updates {
     const engine = this.updater;
     engine.setFeedURL({
       provider: "generic",
-      url: github + "/download/v" + update.version + "/",
+      url: github() + "/download/v" + update.version + "/",
       useMultipleRangeRequest: false,
     });
     const check = await engine.checkForUpdates();

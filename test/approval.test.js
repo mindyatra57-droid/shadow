@@ -1,3 +1,4 @@
+require("../app/i18n").setBrandName(null); // tests assert the source strings
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { cost, named, needsHand } = require("../app/controls/cost");

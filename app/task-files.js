@@ -70,7 +70,7 @@ class TaskFiles {
         ? directory
         : folder
           ? this.folder(folder)
-          : path.join(this.folder("pictures"), "Jiwa");
+          : path.join(this.folder("pictures"), require("./brand-data").name);
     signal.throwIfAborted();
     await fs.mkdir(dir, { recursive: true });
     const name =

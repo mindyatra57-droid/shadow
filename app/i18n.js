@@ -2285,11 +2285,12 @@ let brandName =
   (typeof window !== "undefined" && window.BRAND && window.BRAND.name) ||
   "Shadow";
 function setBrandName(name) {
-  if (name) brandName = String(name);
+  // null switches branding off, for tests that assert the source strings.
+  brandName = name === null ? null : String(name);
 }
 // Source strings and translations both still say the original names.
 function branded(text) {
-  return typeof text === "string"
+  return typeof text === "string" && brandName !== null
     ? text.replaceAll("Opensky", brandName).replaceAll("Jiwa", brandName)
     : text;
 }

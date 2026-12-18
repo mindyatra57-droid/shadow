@@ -1,3 +1,4 @@
+require("../app/i18n").setBrandName(null); // tests assert the source strings
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
@@ -170,7 +171,7 @@ test("Win+D phrases show the desktop on Windows only", () => {
     "window d press karo",
     "win+d dabao",
     "desktop dikhao",
-    "Hey Jiwa, desktop pe jao",
+    "Hey Shadow, desktop pe jao",
     "sab minimize kar do",
     "show desktop",
     "minimize all windows",
@@ -200,7 +201,7 @@ test("save remembers the exact PNG, rejects stale files and clears failed saves"
   const name = await files.save(png, undefined, signal);
   const original = files.current;
   const file = await files.verified(original);
-  assert.equal(file, path.join(dir, "pictures", "Jiwa", name));
+  assert.equal(file, path.join(dir, "pictures", "Shadow", name));
   await fs.appendFile(file, "edited");
   await assert.rejects(files.verified(original), /changed/);
   const chosen = await files.save(png, "choose", signal, dir);

@@ -1,8 +1,12 @@
+require("../app/i18n").setBrandName(null); // tests assert the source strings
 const test = require("node:test");
 const brand = require("../app/brand-data");
 // The release repository lives in brand.json; a fixture keeps the test valid
 // before the project has one of its own.
 const repo = brand.repo || "owner/" + brand.slug;
+// The updater reads the release repository when it runs, so the fixture can
+// stand in for the one this project will have.
+brand.repo = repo;
 const assert = require("node:assert/strict");
 const { Updates, findUpdate, verifyManifest } = require("../app/updates");
 const { translate } = require("../app/i18n");

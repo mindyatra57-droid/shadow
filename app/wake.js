@@ -7,8 +7,12 @@ class Listener {
       .toLowerCase()
       .replace(/[,.!?]+/g, "")
       .replace(/\s+/g, " ");
-    const prefix = spec.wake.find((p) => s === p || s.startsWith(p + " "));
-    if (prefix) s = s.slice(prefix.length).trim();
+    // "Shadow" alone wakes it; a greeting in front of the name still counts.
+    const bare = s.replace(/^(?:hey|hi|hello|okay|ok)\s+/, "");
+    const prefix = spec.wake.find(
+      (p) => bare === p || bare.startsWith(p + " "),
+    );
+    if (prefix) s = bare.slice(prefix.length).trim();
     const command = Object.keys(spec.commands).find((k) =>
       spec.commands[k].includes(s),
     );

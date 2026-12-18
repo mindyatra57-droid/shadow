@@ -1,6 +1,10 @@
 // "Hey Jiwa, …" typed or heard: drop the wake words before matching.
 const { wake } = require("./wake.json");
-const names = [...new Set(wake.map((w) => w.split(" ").slice(1).join(" ")))];
+// The wake word is the last word of each entry, so a bare "shadow" entry and a
+// "hey shadow" entry both yield "shadow".
+const names = [
+  ...new Set(wake.map((w) => w.trim().split(/\s+/).pop()).filter(Boolean)),
+];
 const prefix = new RegExp(
   "^(?:(?:hey|hi|hello|okay|ok) )?(?:" + names.join("|") + ")[ ,]+",
   "i",
