@@ -67,13 +67,20 @@ function start(adapter) {
     lab: windows && fs.existsSync(labPython),
   });
   let chimed = 0;
-  function chime(kind = "on") {
+  // The feeling the last reply was spoken in. A stop or a cancel belongs to the
+  // same moment, so it carries the same feeling instead of a flat beep.
+  let lastEmotion = null;
+  function chime(kind = "on", emotion = lastEmotion) {
     if (!sound || pulse.isDestroyed()) return;
     const now = Date.now();
     // Hey Jiwa followed by the voice session starting is one moment, one sound.
     if (kind === "on" && now - chimed < 1500) return;
     chimed = now;
-    pulse.webContents.send("jiwa:chime", kind);
+    pulse.webContents.send(
+      "jiwa:chime",
+      kind,
+      feelings.has(emotion) ? emotion : null,
+    );
   }
   function disableWake() {
     clearTimeout(idle);
@@ -121,7 +128,7 @@ function start(adapter) {
   function enableWake(cloud) {
     wakeMode = cloud ? "live" : "local";
     saveWake(wakeMode);
-    const { Listener } = require("./wake");
+    const { Listener, shouldRearm } = require("./wake");
     const session = new Listener();
     const { SystemRoot, APPDATA, LOCALAPPDATA, USERPROFILE, TEMP, PATH } =
       process.env;
@@ -188,7 +195,15 @@ function start(adapter) {
           return;
         }
         if (!line.startsWith("MATCH ")) return;
-        const cmd = session.hear(line.slice(6), Date.now(), cloud);
+        // The helper reports how sure it was: "shadow|0.81". A helper too old
+        // to report one is treated as certain, so it keeps working.
+        const [phrase, sure] = line.slice(6).split("|");
+        const cmd = session.hear(
+          phrase,
+          Date.now(),
+          cloud,
+          sure === undefined || sure === "" ? 1 : sure,
+        );
         if (!cmd) return;
         if (cmd === "stop") {
           chime("off");
@@ -264,6 +279,33 @@ function start(adapter) {
         }
       });
   }
+  // Brings listening back after a click, once nothing is running. It keeps
+  // asking for two minutes; after that something is wrong and the card says so.
+  const REARM_TRIES = 80;
+  function scheduleRearm() {
+    clearTimeout(rearm);
+    let tries = 0;
+    const again = () => {
+      rearm = null;
+      const state = adapter.state();
+      const now = {
+        wakeMode,
+        listening: !!listener,
+        active: !!state.active,
+        voice: !!state.voice,
+        closed: w.isDestroyed(),
+      };
+      // He turned it off, or the window is gone: nothing to bring back.
+      if (!now.wakeMode || now.closed || now.listening) return;
+      if (!shouldRearm(now)) {
+        if (++tries > REARM_TRIES) return;
+        rearm = setTimeout(again, 1500);
+        return;
+      }
+      enableWake(wakeMode === "live");
+    };
+    rearm = setTimeout(again, 1500);
+  }
   // Fit the dashboard on small or scaled screens, centered in the work area.
   const area = require("electron").screen.getPrimaryDisplay().workArea;
   const width = Math.min(1060, area.width - 48),
@@ -308,6 +350,7 @@ function start(adapter) {
     "playful",
   ]);
   function speakReply(text, emotion) {
+    if (feelings.has(emotion)) lastEmotion = emotion;
     if (!speak || listener || dictation || adapter.state().voice || !text)
       return;
     if (speaker) speaker.kill();
@@ -424,6 +467,8 @@ function start(adapter) {
   function halt() {
     wakeMode = null;
     expires = 0;
+    clearTimeout(rearm);
+    rearm = null;
     disableWake();
     generation++;
     if (speaker) {
@@ -675,16 +720,16 @@ function start(adapter) {
       enableWake(cloud);
       return;
     }
-    if (listener && op !== "bar") {
-      disableWake();
-      notify("sync", "Wake listening paused");
-      // Every click used to switch the wake word off and never switch it back.
-      // Re-arm once the action has settled, unless a session is running.
-      clearTimeout(rearm);
-      rearm = setTimeout(() => {
-        if (wakeMode && !listener && !adapter.state().active && !adapter.state().voice)
-          enableWake(wakeMode === "live");
-      }, 1500);
+    if (op !== "bar" && (listener || wakeMode)) {
+      if (listener) {
+        disableWake();
+        notify("sync", "Wake listening paused");
+      }
+      // A click stops the listener while the app handles it, and it has to come
+      // back on its own. One retry was not enough: a click that started
+      // something slow was still busy when it came due, and listening stayed
+      // off until the next click.
+      scheduleRearm();
     }
     if (op === "voice-settings") {
       await adapter.panel("voice");
