@@ -749,6 +749,8 @@ const korean = {
     "로컬 모델이 {seconds}초 안에 응답하지 않았습니다. 더 작은 모델을 사용하거나 요청을 줄여 보세요.",
   "Shadow starts with Windows now. Settings can turn it off.":
     "이제 Shadow가 Windows와 함께 시작됩니다. 설정에서 끌 수 있습니다.",
+  "The update to {version} didn’t finish. Check your connection, then try again.":
+    "{version} 업데이트를 끝내지 못했습니다. 연결을 확인한 뒤 다시 시도하세요.",
 };
 
 const simplifiedChinese = {
@@ -1508,6 +1510,8 @@ const simplifiedChinese = {
     "本地模型超过 {seconds} 秒未回复。请换用更小的模型或缩短请求。",
   "Shadow starts with Windows now. Settings can turn it off.":
     "Shadow 现在会随 Windows 启动，可以在设置中关闭。",
+  "The update to {version} didn’t finish. Check your connection, then try again.":
+    "更新到 {version} 没有完成。请检查网络连接后再试。",
 };
 
 const traditionalChinese = {
@@ -2268,6 +2272,8 @@ const traditionalChinese = {
     "本機模型超過 {seconds} 秒仍未回覆。請改用較小的模型或縮短請求。",
   "Shadow starts with Windows now. Settings can turn it off.":
     "Shadow 現在會隨 Windows 啟動，可以在設定中關閉。",
+  "The update to {version} didn’t finish. Check your connection, then try again.":
+    "更新到 {version} 沒有完成。請檢查網路連線後再試。",
 };
 
 const translations = {

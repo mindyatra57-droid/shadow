@@ -105,6 +105,7 @@ class Updates {
     arch = process.arch,
     progress = () => {},
     keep = () => {},
+    problem = () => {},
     engine = () => require("electron-updater").autoUpdater,
   }) {
     Object.assign(this, {
@@ -121,6 +122,7 @@ class Updates {
       engine,
       progress,
       keep,
+      problem,
     });
     this.current = app.getVersion();
   }
@@ -184,10 +186,19 @@ class Updates {
       if (this.busy()) return this.publish("waiting");
       this.publish("installing");
       this.beforeRestart();
+      this.markRestart(target.version);
       this.updater.quitAndInstall(true, true);
     } catch {
       this.ready = null;
       this.publish("retry");
+      // A failed update used to change a button and say nothing, so it looked
+      // like the app had simply ignored him.
+      this.problem(
+        this.tr(
+          "The update to {version} didn’t finish. Check your connection, then try again.",
+          { version: target.version },
+        ),
+      );
     } finally {
       this.checking = false;
     }
@@ -302,6 +313,7 @@ class Updates {
             this.tr("Stop the session before restarting."),
           );
         this.beforeRestart();
+        this.markRestart(update.version);
         this.updater.quitAndInstall();
       }
     } catch {
@@ -320,6 +332,19 @@ class Updates {
       )
     )
       await this.shell.openExternal(github());
+  }
+  // The version the app is about to restart into, written before it goes, so
+  // the next start can tell whether the update actually landed.
+  markRestart(version) {
+    try {
+      const dir = this.app?.getPath?.("userData");
+      if (!dir || !version) return;
+      require("node:fs").writeFileSync(
+        require("node:path").join(dir, "update-pending.txt"),
+        version,
+        { mode: 0o600 },
+      );
+    } catch {}
   }
   async download(update) {
     if (!this.updater) {
@@ -347,7 +372,16 @@ class Updates {
       engine.on("error", () => {
         if (this.ready) {
           this.ready = null;
-          if (this.offer) return this.publish("retry");
+          if (this.offer) {
+            this.publish("retry");
+            this.problem(
+              this.tr(
+                "The update to {version} didn’t finish. Check your connection, then try again.",
+                { version: this.offer.version },
+              ),
+            );
+            return;
+          }
           this.failure().catch(() => {});
         }
       });

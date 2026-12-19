@@ -409,3 +409,44 @@ test("disabled daily checks make no request and manual checks recover from offli
   await client.scan();
   assert.equal(client.status.phase, "current");
 });
+
+test("an update that fails says so instead of only changing a button", async () => {
+  const said = [];
+  const { client, engine } = fixture([], {
+    problem: (text) => said.push(text),
+  });
+  await client.scan();
+  assert.equal(client.status.phase, "available");
+  engine.downloadUpdate = async () => {
+    throw Error("network down");
+  };
+  await client.install("0.10.1");
+  assert.equal(client.status.phase, "retry");
+  assert.equal(said.length, 1);
+  assert.match(said[0], /0\.10\.1/);
+  assert.match(said[0], /didn’t finish/);
+});
+
+test("the version it restarts into is written down before the restart", () => {
+  const fs = require("node:fs");
+  const os = require("node:os");
+  const path = require("node:path");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "shadow-updates-"));
+  const client = new Updates({
+    app: {
+      getVersion: () => "0.6.2",
+      isPackaged: true,
+      getPath: () => dir,
+    },
+    tr: (text, values) => translate("en", text, values),
+  });
+  client.markRestart("0.7.0");
+  assert.equal(
+    fs.readFileSync(path.join(dir, "update-pending.txt"), "utf8"),
+    "0.7.0",
+  );
+  // A build with nowhere to write it must not throw on the way out.
+  new Updates({
+    app: { getVersion: () => "1.0.0", isPackaged: true },
+  }).markRestart("2.0.0");
+});

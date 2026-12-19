@@ -685,6 +685,8 @@ const updates = new Updates({
 });
 let updateProgress = "";
 updates.changed = () => hub?.notify("updates");
+// An update that fails says so, once, with the version it was for.
+updates.problem = (text) => hub?.notify("error", text);
 updates.downloaded = () => metrics.send("update_downloaded");
 updates.announce = (version) => {
   if (!Notification.isSupported()) return;

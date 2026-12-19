@@ -800,6 +800,24 @@ function start(adapter) {
       setTimeout(() => notify("note", "Updated to " + now), 3000);
     if (seen !== now) fs.writeFileSync(versionPath, now);
   } catch {}
+  // A restart for an update leaves a note naming the version it was going to.
+  // Coming back on the old version means the update did not land, and saying
+  // nothing then looks exactly like nothing having happened.
+  try {
+    const pendingPath = path.join(app.getPath("userData"), "update-pending.txt");
+    const target = fs.readFileSync(pendingPath, "utf8").trim();
+    fs.rmSync(pendingPath, { force: true });
+    const now = app.getVersion();
+    if (target && target !== now)
+      setTimeout(
+        () =>
+          notify(
+            "error",
+            "The update to " + target + " didn't finish. Still on " + now + ".",
+          ),
+        3000,
+      );
+  } catch {}
   // Come back on the wake word if it was on last time, once the window exists.
   try {
     const saved = fs.readFileSync(wakePath, "utf8").trim();
