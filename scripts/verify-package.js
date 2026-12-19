@@ -32,8 +32,11 @@ module.exports = async ({
     throw Error(
       "Unexpected package contents: " + (extra || "missing app/main.js"),
     );
+  // Build tools must never ship. glob is not on this list any more: it is a
+  // runtime dependency now, pulled in by whatsapp-web.js through archiver, so
+  // a package without it cannot send a file.
   const buildTool = entries.find((s) =>
-    /\/node_modules\/(?:@electron\/asar|electron-builder|electron-winstaller|glob)\/package\.json$/.test(
+    /\/node_modules\/(?:@electron\/asar|electron-builder|electron-winstaller)\/package\.json$/.test(
       s,
     ),
   );
