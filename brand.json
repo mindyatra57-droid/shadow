@@ -11,7 +11,7 @@
   "author": "Dhairy Vairagi",
   "instagram": "webdeveloper1108",
   "website": "https://dhairy-portfolio.vercel.app",
-  "repo": "",
+  "repo": "mindyatra57-droid/shadow",
   "about": {
     "madeBy": "Made by Dhairy Vairagi",
     "basedOn": "Based on Jiwa, MIT licensed",
