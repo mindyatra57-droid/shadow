@@ -1,7 +1,18 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { Plan, MAX_STEPS } = require("../app/plan");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+
+const {
+  Plan,
+  MAX_STEPS,
+  screenNote,
+  saveResume,
+  loadResume,
+  clearResume,
+} = require("../app/plan");
 
 test("a plan keeps the person's own lines, without bullets or numbers", () => {
   const plan = Plan.parse(
@@ -57,4 +68,73 @@ test("the spoken plan numbers every step, in order", () => {
     plan.spoken(),
     "Here is the plan: 1) open Chrome; 2) search Goku; 3) open Paint.",
   );
+});
+
+test("the bar moves with the work, even when the model never says next", () => {
+  const plan = Plan.parse("open the browser\nfind a picture\nopen Paint");
+  assert.equal(plan.progress(), "Step 1 of 3: open the browser");
+  // Six actions run for three steps: the bar still reaches the last step
+  // instead of sitting on step 1.
+  plan.follow(0, 6);
+  assert.equal(plan.progress(), "Step 1 of 3: open the browser");
+  plan.follow(2, 6);
+  assert.equal(plan.progress(), "Step 2 of 3: find a picture");
+  plan.follow(5, 6);
+  assert.equal(plan.progress(), "Step 3 of 3: open Paint");
+  // A repeated action never moves the plan backwards.
+  plan.follow(0, 6);
+  assert.equal(plan.progress(), "Step 3 of 3: open Paint");
+  // And it never runs past the end on its own.
+  plan.follow(99, 6);
+  assert.equal(plan.progress(), "Step 3 of 3: open Paint");
+  assert.equal(plan.finished, false);
+});
+
+test("one line is not something to follow", () => {
+  const plan = Plan.parse("just do it");
+  assert.equal(plan.follow(3, 5), "");
+  assert.equal(plan.at, 0);
+});
+
+test("a failure says what was on screen at that moment", () => {
+  const plan = Plan.parse("open the browser\nfind a picture\nopen Paint");
+  plan.advance();
+  assert.equal(
+    plan.where(),
+    "Step 2 of 3 (find a picture)",
+  );
+  assert.equal(
+    screenNote({ app: "Paint", labels: ["Brush", "Colour", "Canvas"] }),
+    ' At that moment the screen showed in Paint with "Brush", "Colour", "Canvas".',
+  );
+  assert.equal(screenNote({ app: "Chrome", labels: [] }), " At that moment the screen showed in Chrome.");
+  // Nothing known says nothing, rather than something made up.
+  assert.equal(screenNote({}), "");
+  assert.equal(screenNote(), "");
+});
+
+test("a stopped plan is kept and picked up where it stopped", () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "shadow-plan-")), "plan.json");
+  const plan = Plan.parse("open the browser\nfind a picture\nopen Paint");
+  plan.advance();
+  plan.advance();
+  saveResume(file, { plan, asked: "paint me a Goku" });
+  const saved = loadResume(file);
+  assert.equal(saved.asked, "paint me a Goku");
+  assert.equal(saved.plan.progress(), "Step 3 of 3: open Paint");
+  assert.deepEqual(saved.plan.remaining(), ["open Paint"]);
+  assert.deepEqual(saved.plan.steps, plan.steps);
+  clearResume(file);
+  assert.equal(loadResume(file), null);
+});
+
+test("a finished plan has nothing left to resume, and a bad file is no plan", () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "shadow-plan-")), "plan.json");
+  const plan = Plan.parse("one step\nanother step");
+  plan.advance();
+  plan.advance();
+  assert.deepEqual(plan.remaining(), []);
+  assert.equal(saveResume(file, { plan, asked: "x" }), null);
+  fs.writeFileSync(file, "not json");
+  assert.equal(loadResume(file), null);
 });

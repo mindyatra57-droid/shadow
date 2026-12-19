@@ -95,7 +95,13 @@ const whatsapp = require("./whatsapp");
 const { Notes } = require("./notes");
 const rollback = require("./rollback");
 const { Abilities } = require("./abilities");
-const { Plan } = require("./plan");
+const {
+  Plan,
+  screenNote,
+  saveResume,
+  loadResume,
+  clearResume,
+} = require("./plan");
 const inspect = require("./inspect");
 const { Memory } = require("./memory");
 // One WhatsApp session for the whole app. The profile, the QR and the send log
@@ -111,6 +117,20 @@ let abilitiesOn = false;
 // The plan for the task in front, so the bar can say which step is running and
 // a failure can name the step it happened on.
 let taskPlan = null;
+// Where a stopped plan waits, so it can be picked up instead of started again.
+function planFile() {
+  return path.join(app.getPath("userData"), "plan.json");
+}
+// A plan that stopped partway is written down before it is forgotten. A plan
+// that ran to the end has nothing to pick up, so the file goes.
+function keepPlan() {
+  try {
+    if (taskPlan?.usable && !taskPlan.finished)
+      saveResume(planFile(), { plan: taskPlan, asked: request });
+  } catch {
+    console.warn("Could not keep the plan.");
+  }
+}
 // Everything Shadow remembers, in its own folders under the data folder.
 let memoryStore = null;
 let memoryOn = false;
@@ -1260,8 +1280,9 @@ function stop(message = "") {
   } catch {}
   numbers.clear();
   shortcuts.reset();
-  // A stopped task takes its plan with it: nothing should say "step 2 of 5"
-  // after the person pressed stop.
+  // A stopped task takes its plan out of the bar, but not away: what is left
+  // is kept so it can be picked up where it stopped.
+  keepPlan();
   taskPlan = null;
   clearTimeout(idleTimer);
   clearTimeout(escapeTimer);
@@ -1310,6 +1331,9 @@ function finish(message, kind = "done") {
   } finally {
     chatAt = 0;
   }
+  // A task that ended before its last step keeps the rest, so the next ask can
+  // carry on from there instead of starting over.
+  keepPlan();
   // Hands-free: the model already heard that nothing changed and answered.
   if ((guard.unverified || guard.unverifiedClick) && reviewMode() !== "never") {
     kind = "notice";
@@ -1631,6 +1655,9 @@ async function execute(steps, localOnly, resolveStep) {
     retryClick = null;
     let inputSent = false;
     try {
+      // The bar follows the actions that run, so it cannot stay on step 1
+      // because the model forgot to say "next".
+      taskPlan?.follow(index, steps.length);
       hub?.notify(
         "step",
         (taskPlan?.usable ? taskPlan.progress() + " \u2014 " : "") +
@@ -2455,6 +2482,32 @@ async function execute(steps, localOnly, resolveStep) {
         } else if (s.op === "done") {
           result = taskPlan?.usable ? taskPlan.progress() : "There was no plan.";
           taskPlan = null;
+          clearResume(planFile());
+        } else if (s.op === "resume") {
+          const stopped = loadResume(planFile());
+          if (!stopped) {
+            result = "There is no stopped task to pick up.";
+          } else {
+            taskPlan = stopped.plan;
+            const left = taskPlan.remaining();
+            result =
+              "Picking up " +
+              taskPlan.progress() +
+              (stopped.asked ? " for \"" + stopped.asked + "\"" : "") +
+              ". Already done: " +
+              (taskPlan.at
+                ? taskPlan.steps.slice(0, taskPlan.at).join("; ")
+                : "nothing") +
+              ". Still to do: " +
+              left.map((step, i) => i + taskPlan.at + 1 + ") " + step).join("; ") +
+              ".";
+            clearResume(planFile());
+            hub?.notify("plan", {
+              title: taskPlan.title || "Plan",
+              steps: taskPlan.steps,
+              progress: taskPlan.progress(),
+            });
+          }
         } else {
           taskPlan = Plan.parse(s.text);
           result = taskPlan.usable
@@ -2977,6 +3030,8 @@ function failedStep(step, error) {
   // Name the step of the plan it belongs to, so the person hears which step
   // stopped rather than "something went wrong".
   const where = taskPlan?.usable ? taskPlan.where() + " " : "";
+  // And what was on screen at that moment: the step alone does not say what
+  // was actually in front of him when it broke.
   return (
     where +
     "The " +
@@ -2984,8 +3039,20 @@ function failedStep(step, error) {
     " step did not work: " +
     why +
     "." +
+    screenNote(screenNow()) +
     fixItYourself
   );
+}
+// The app in front and the labels last read in it, for a failure message.
+// Unknown is left out rather than guessed.
+function screenNow() {
+  try {
+    const app = frontApp()?.name || "";
+    const map = app ? appMaps.get(app) : null;
+    return { app, labels: (map?.controls || []).map((control) => control.label) };
+  } catch {
+    return {};
+  }
 }
 // The screen moved on between the model's look and the input. Nothing was
 // sent, so don't stop the person with a pause. Tell the model what happened;

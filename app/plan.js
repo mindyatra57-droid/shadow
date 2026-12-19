@@ -2,8 +2,11 @@
 //
 // A plan is the list the person was promised, in their own words, written
 // before anything is touched. The app keeps it so the bar can say which step is
-// running, so a failure names the step it happened on, and so "where are you"
-// has a true answer. Pure data and pure functions: no screen, no model.
+// running, so a failure names the step it happened on and what was on screen
+// then, and so a stopped task can be picked up instead of started again. Pure
+// data and pure functions: no screen, no model.
+const fs = require("node:fs");
+const path = require("node:path");
 
 const MAX_STEPS = 12;
 const MAX_LINE = 90;
@@ -69,11 +72,30 @@ class Plan {
     return this.progress();
   }
 
+  // The bar follows the work, not the model's memory of it. With `total`
+  // actions to run and this one starting, the plan's step is the one those
+  // actions have reached: a model that never says "next" cannot leave the bar
+  // sitting on step 1 while the task runs to the end.
+  follow(index, total) {
+    if (!this.usable || this.finished || !total) return this.progress();
+    const at = Math.min(
+      this.steps.length - 1,
+      Math.max(0, Math.floor((Number(index) * this.steps.length) / Number(total))),
+    );
+    if (at > this.at) this.at = at;
+    return this.progress();
+  }
+
   // Which step a failure belongs to, said the way the plan said it.
   where() {
     if (!this.usable) return "";
     const at = Math.min(this.at, this.steps.length - 1);
     return "Step " + (at + 1) + " of " + this.steps.length + " (" + this.steps[at] + ")";
+  }
+
+  // What is still to do, from where the work stopped.
+  remaining() {
+    return this.finished ? [] : this.steps.slice(this.at);
   }
 
   spoken() {
@@ -84,6 +106,76 @@ class Plan {
       "."
     );
   }
+
+  // Enough to put it back exactly as it was, on the next run of the app.
+  toJSON() {
+    return { title: this.title, steps: this.steps, at: this.at };
+  }
+
+  static fromJSON(data) {
+    const plan = new Plan(Array.isArray(data?.steps) ? data.steps : [], data?.title);
+    const at = Number(data?.at);
+    plan.at = Number.isInteger(at) && at > 0 ? Math.min(at, plan.steps.length) : 0;
+    return plan;
+  }
 }
 
-module.exports = { Plan, MAX_STEPS };
+// What was on screen when a step failed, in one short line: the app in front
+// and the few labels that were there. An empty screen says nothing rather than
+// something wrong.
+function screenNote(screen) {
+  const app = clean(screen?.app || "");
+  const labels = (Array.isArray(screen?.labels) ? screen.labels : [])
+    .map((label) => clean(label))
+    .filter(Boolean)
+    .slice(0, 3);
+  if (!app && !labels.length) return "";
+  const parts = [];
+  if (app) parts.push("in " + app);
+  if (labels.length) parts.push("with " + labels.map((label) => '"' + label + '"').join(", "));
+  return " At that moment the screen showed " + parts.join(" ") + ".";
+}
+
+// A stopped plan is written down, so it can be picked up where it stopped
+// instead of starting over. One file: only the last stopped task matters.
+function saveResume(file, { plan, asked } = {}) {
+  if (!plan?.usable || plan.finished) return null;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const record = {
+    plan: plan.toJSON(),
+    asked: clean(asked).slice(0, 300),
+    at: Date.now(),
+  };
+  fs.writeFileSync(file, JSON.stringify(record), { mode: 0o600 });
+  return record;
+}
+
+function loadResume(file) {
+  let record;
+  try {
+    record = JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch {
+    return null;
+  }
+  const plan = Plan.fromJSON(record?.plan);
+  if (!plan.usable) return null;
+  return { plan, asked: String(record?.asked || ""), at: Number(record?.at) || 0 };
+}
+
+function clearResume(file) {
+  try {
+    fs.rmSync(file, { force: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+module.exports = {
+  Plan,
+  MAX_STEPS,
+  screenNote,
+  saveResume,
+  loadResume,
+  clearResume,
+};

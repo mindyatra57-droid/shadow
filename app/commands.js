@@ -670,7 +670,7 @@ const tool = {
                 "fade",
               ],
               description:
-                "For whatsapp: status checks the link, unread lists chats with new messages, read opens one chat, send posts a message, link opens the QR window. Leave it out for status. For teach: add writes a new ability, preview says what an ability would do without saving it, remove deletes one by name, list says what exists. For recall: find looks through what Shadow remembers, delete removes the entry it finds first, export writes everything to one plain file.",
+                "For whatsapp: status checks the link, unread lists chats with new messages, read opens one chat, send posts a message, link opens the QR window. Leave it out for status. For teach: add writes a new ability, preview says what an ability would do without saving it, remove deletes one by name, list says what exists. For recall: find looks through what Shadow remembers, delete removes the entry it finds first, export writes everything to one plain file. For plan: set writes the plan, next marks a step done, done closes it, resume picks up a stopped plan where it stopped instead of starting again.",
             },
             chat: {
               type: "string",
@@ -960,7 +960,7 @@ function validate(steps) {
     }
     if (a === "plan") {
       const op = s.op === undefined ? "set" : s.op;
-      if (!["set", "next", "done"].includes(op))
+      if (!["set", "next", "done", "resume"].includes(op))
         throw Error("Unsupported plan action");
       s.op = op;
       if (op === "set") {
