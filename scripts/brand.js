@@ -11,6 +11,16 @@ const write = (p, text) => {
   return before !== text;
 };
 const brand = JSON.parse(read("brand.json"));
+// Checked before anything is written: a wake name that is also ignored could
+// never fire, and a half-applied brand is worse than none.
+const wakeNames = brand.wake?.names || [];
+const wakeIgnore = brand.wake?.ignore || [];
+const bothLists = wakeNames.filter((name) => wakeIgnore.includes(name));
+if (bothLists.length)
+  throw Error(
+    "brand.json: these wake names are also on the ignore list, so they could never wake it: " +
+      bothLists.join(", "),
+  );
 // The name the tree carries now, so a second rename also reaches the tests.
 let previousName = null;
 try {
@@ -112,14 +122,8 @@ if (write("app/brand.css", next)) changed("app/brand.css");
 // and the words it must not mistake for the name live together in brand.json,
 // so a name can never also be on the ignore list and quietly never fire.
 const wake = JSON.parse(read("app/wake.json"));
-const names = brand.wake.names || [];
-const ignore = brand.wake.ignore || [];
-const both = names.filter((name) => ignore.includes(name));
-if (both.length)
-  throw Error(
-    "brand.json: these wake names are also on the ignore list, so they could never wake it: " +
-      both.join(", "),
-  );
+const names = wakeNames;
+const ignore = wakeIgnore;
 const phrases = [];
 for (const prefix of brand.wake.prefixes)
   for (const name of names)
