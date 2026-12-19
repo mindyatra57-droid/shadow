@@ -1666,6 +1666,18 @@ async function execute(steps, localOnly, resolveStep) {
         if (guard.unverified) break;
         continue;
       }
+      if (a === "install_app") {
+        const outcome = await require("./system").installApp(s.text);
+        result = outcome.text;
+        hub?.notify("step", outcome.text);
+        continue;
+      }
+      if (a === "drives") {
+        const report = await require("./system").drives();
+        result = report;
+        hub?.notify("step", report);
+        continue;
+      }
       if (a === "wait") {
         await delay(400);
         continue;

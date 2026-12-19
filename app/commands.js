@@ -161,6 +161,20 @@ function local(input, language, platform = process.platform) {
     if (arrow) return { action: "press", text: arrows[arrow[1]] };
   }
   const text = spoken(input);
+  // What is on this computer, answered without a model.
+  if (
+    /^(?:(?:check|show|list) (?:my |the )?drives?|drives? (?:check|dikhao|batao|dekho)(?: (?:karo|kar do))?|(?:kitni|kitna) (?:space|storage) (?:bachi|bacha|left)(?: hai)?|(?:disk|drive) space(?: (?:batao|dikhao|check karo))?|how much (?:space|storage) is (?:left|free)|free space)$/i.test(
+      text.trim(),
+    )
+  )
+    return { action: "drives" };
+  // "Install Firefox", "Firefox install karo".
+  const install =
+    /^(?:install|download and install) ([\s\S]{2,60})$/.exec(text.trim()) ||
+    /^([\s\S]{2,60}?) (?:ko )?(?:install|instal) (?:karo|kar do|kar de)$/.exec(
+      text.trim(),
+    );
+  if (install) return { action: "install_app", text: install[1].trim() };
   if (
     /^(?:save (?:a |the )?screenshot here|screenshot (?:yahan|yaha|idhar) (?:pe |par )?save (?:karo|kar do|kar de))$/.test(
       text,
@@ -264,6 +278,8 @@ const actions = [
   ...windows.operations,
   ...fileActions,
   "open",
+  "drives",
+  "install_app",
   "move",
   "click",
   "double_click",
