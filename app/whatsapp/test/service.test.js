@@ -297,3 +297,66 @@ test("status before anything is linked points at the link step", async () => {
   const { wa } = service();
   assert.match(wa.line(), /not linked|link WhatsApp/i);
 });
+
+test("an incoming message is never answered by itself", async () => {
+  const { wa, created } = service();
+  await wa.start();
+  const client = created[0];
+  client.chats = [chat({ name: "Rahul", user: "911" })];
+  client.info = { pushname: "Dhairy", wid: { user: "919462240670" } };
+  client.emit("ready");
+  await tick(20);
+  // Nothing in this module sends unless he asks for one chat and one text.
+  client.emit("message", {
+    fromMe: false,
+    from: "911@c.us",
+    body: "kal milte hain?",
+    type: "chat",
+    timestamp: 1700000000,
+    getChat: async () => ({ name: "Rahul" }),
+  });
+  await tick(50);
+  assert.deepEqual(client.sent, []);
+});
+
+test("after linking, the self check says how many chats it can see", async () => {
+  const { wa, created } = service();
+  await wa.start();
+  const client = created[0];
+  client.chats = [
+    chat({ name: "Rahul", user: "9194" }),
+    chat({ name: "Family", user: "9188", group: true }),
+  ];
+  client.info = { pushname: "Dhairy", wid: { user: "919462240670" } };
+  client.emit("ready");
+  await tick(1400);
+  const check = wa.status().check;
+  assert.equal(check.ok, true);
+  assert.equal(check.chats, 2);
+  assert.match(wa.line(), /Linked, 2 chats visible/);
+});
+
+test("a session that can see nothing says so instead of claiming it works", async () => {
+  const { wa, created } = service();
+  await wa.start();
+  const client = created[0];
+  client.chats = [];
+  client.info = { pushname: "Dhairy", wid: { user: "919462240670" } };
+  client.emit("ready");
+  await tick(1400);
+  assert.equal(wa.status().check.ok, false);
+  assert.match(wa.line(), /cannot see any chats/);
+});
+
+test("a chat list that cannot be read says linking failed, with the way out", async () => {
+  const { wa, created } = service();
+  await wa.start();
+  const client = created[0];
+  client.getChats = () => Promise.reject(Error("no bridge"));
+  client.info = { pushname: "Dhairy", wid: { user: "919462240670" } };
+  client.emit("ready");
+  await tick(1400);
+  assert.equal(wa.status().check.ok, false);
+  assert.match(wa.line(), /could not read the chat list/);
+  assert.match(wa.line(), /link WhatsApp/);
+});

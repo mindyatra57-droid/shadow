@@ -18,6 +18,12 @@ const lines = {
   consent_visible:
     "Click Get started once in the WhatsApp window, then scan the code with your phone.",
   linked: "WhatsApp is linked and listening.",
+  linked_ok: (count) =>
+    `Linked, ${count} chat${count === 1 ? "" : "s"} visible. I can read them and send one message at a time when you ask.`,
+  linked_empty:
+    "Linked, but I cannot see any chats yet. That usually means WhatsApp is still loading; ask me for unread messages in a minute.",
+  check_failed:
+    "Linked, but I could not read the chat list. Ask me for unread messages once; if it still fails, say \"link WhatsApp\" and scan again.",
   load_failed:
     "WhatsApp Web did not load. Check the internet, then say \"link WhatsApp\" again.",
   logged_out:

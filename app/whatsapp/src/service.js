@@ -88,6 +88,7 @@ class WhatsAppService extends EventEmitter {
     this.state = "idle"; // idle | starting | qr | consent | linked | disconnected | logged_out | error
     this.client = null;
     this.qr = null; // { dataUrl, pngPath, at, attempt }
+    this.check = null; // { ok, chats, at, line } from the self check after linking
     this.account = null;
     this.lastError = null;
     this.browserName = null;
@@ -245,6 +246,37 @@ class WhatsAppService extends EventEmitter {
     this.emit("state", this.status());
   }
 
+  // Right after pairing, look at the chat list once and say what it can see.
+  // "Linked" on its own proves a scan, not a working session; this proves the
+  // session can read, in one line, ten seconds after the code was scanned.
+  async selfCheck() {
+    if (this.state !== "linked") {
+      this.check = { ok: false, chats: 0, line: lines.not_linked };
+      return this.check;
+    }
+    try {
+      const chats = await this._chatList(true);
+      const count = chats.filter(
+        (chat) => chat.id && chat.id._serialized !== "status@broadcast",
+      ).length;
+      this.check = {
+        ok: count > 0,
+        chats: count,
+        at: this._now(),
+        line:
+          count > 0
+            ? lines.linked_ok(count)
+            : lines.linked_empty,
+      };
+    } catch (err) {
+      this._log("self check failed", err && err.message);
+      this.check = { ok: false, chats: 0, at: this._now(), line: lines.check_failed };
+    }
+    this.emit("checked", this.check);
+    this.emit("state", this.status());
+    return this.check;
+  }
+
   _onReady() {
     this.state = "linked";
     this._reconnects = 0;
@@ -256,6 +288,10 @@ class WhatsAppService extends EventEmitter {
     clearInterval(this._consentTimer);
     this.emit("ready", { account: this.account, line: lines.linked });
     this.emit("state", this.status());
+    // A moment for WhatsApp Web to hand over the chats, then say what it sees.
+    setTimeout(() => {
+      this.selfCheck().catch(() => {});
+    }, 1200);
     this._switchToBackground();
   }
 
@@ -475,6 +511,7 @@ class WhatsAppService extends EventEmitter {
   // ---------- status ----------
 
   line() {
+    if (this.state === "linked" && this.check) return this.check.line;
     switch (this.state) {
       case "linked":
         return lines.linked;
@@ -503,6 +540,7 @@ class WhatsAppService extends EventEmitter {
       browser: this.browserName,
       qr: this.qr ? { pngPath: this.qr.pngPath, at: this.qr.at, attempt: this.qr.attempt } : null,
       hasSession: this.hasSession(),
+      check: this.check,
       line: this.line(),
     };
   }

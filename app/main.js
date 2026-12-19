@@ -150,6 +150,12 @@ function startWhatsApp() {
     console.log("WhatsApp:", line);
     notice(brand.name + " · WhatsApp", line);
   });
+  // Ten seconds after the scan, say whether it can actually read: the line
+  // counts the chats it sees, or says what to do instead.
+  service.on("checked", (check) => {
+    console.log("WhatsApp:", check.line);
+    notice(brand.name + " \u00b7 WhatsApp", check.line);
+  });
   service.on("message", (m) => {
     if (!m || !m.body) return;
     const who = m.isGroup ? m.chat + " (group)" : m.from || m.chat;
