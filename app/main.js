@@ -1835,6 +1835,68 @@ async function execute(steps, localOnly, resolveStep) {
         result = "Drew the stroke.";
         continue;
       }
+      if (a === "reel") {
+        const animate = require("./animate");
+        const video = require("./video");
+        if (!video.available()) {
+          result =
+            "ffmpeg is not on this PC yet, so I cannot make a reel. Say \"install ffmpeg\" and I will install it.";
+          hub?.notify("step", result);
+          continue;
+        }
+        // A folder, or a list of files, one per line.
+        let photos = [];
+        if (fs.existsSync(s.text) && fs.statSync(s.text).isDirectory())
+          photos = animate.photosIn(s.text);
+        else
+          photos = s.text
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter((line) => line && fs.existsSync(line));
+        if (!photos.length) {
+          result =
+            "I could not find any photos there. Give me a folder of pictures or a list of them.";
+          hub?.notify("step", result);
+          continue;
+        }
+        if (s.file && !fs.existsSync(s.file)) {
+          result = "I cannot find the music file at " + s.file + ".";
+          hub?.notify("step", result);
+          continue;
+        }
+        const listPath = path.join(app.getPath("temp"), "shadow-reel-" + Date.now() + ".txt");
+        const args = animate.photoReel({
+          photos,
+          output: s.path,
+          listPath,
+          secondsPerPhoto: s.seconds || 3,
+          caption: s.note || "",
+          music: s.file || "",
+        });
+        hub?.notify(
+          "step",
+          "Making a reel from " + photos.length + " photos",
+        );
+        const answer = await video.run(args);
+        if (answer.ok) {
+          result =
+            "Made the reel from " +
+            photos.length +
+            " photos and saved it at " +
+            s.path +
+            ".";
+        } else {
+          result = answer.line;
+        }
+        hub?.notify("step", String(result).slice(0, 200));
+        try {
+          memory()?.add("video", {
+            note: "reel from " + photos.length + " photos -> " + s.path,
+            ok: answer.ok,
+          });
+        } catch {}
+        continue;
+      }
       if (a === "animate") {
         const animate = require("./animate");
         if (!require("./video").available()) {

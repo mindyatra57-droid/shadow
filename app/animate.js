@@ -178,11 +178,99 @@ function fade({ input, output, seconds: length, in: fadeIn = 0.5, out: fadeOut =
   ];
 }
 
+// A reel from a folder of photos: each one held for the time asked, in the
+// order given, cropped to a phone's shape, with an optional line of text and an
+// optional music bed. The concat list is the reliable way to do this for any
+// number of pictures: a chain of cross-fades gets slower and flakier the longer
+// the list, and this stays one pass.
+const PHOTO_TYPES = [".jpg", ".jpeg", ".png", ".webp", ".heic", ".bmp", ".gif"];
+
+function photoReel({
+  photos,
+  output,
+  listPath,
+  secondsPerPhoto = 3,
+  caption = "",
+  music = "",
+  width = 1080,
+  height = 1920,
+  fps = 30,
+}) {
+  if (!Array.isArray(photos) || !photos.length)
+    throw Error("A reel needs at least one photo.");
+  if (!output) throw Error("A reel needs an output file.");
+  if (!listPath) throw Error("A reel needs somewhere to write its photo list.");
+  const each = seconds(secondsPerPhoto, "the time per photo");
+  const lines = [];
+  for (const photo of photos) {
+    lines.push("file '" + String(photo).replace(/'/g, "'\\''") + "'");
+    lines.push("duration " + each);
+  }
+  // The concat demuxer needs the last file once more, without a duration, or
+  // the final photo is dropped.
+  lines.push("file '" + String(photos[photos.length - 1]).replace(/'/g, "'\\''") + "'");
+  const fs = require("node:fs");
+  fs.writeFileSync(listPath, lines.join("\n") + "\n");
+
+  const filters = [
+    "scale=" + width + ":" + height + ":force_original_aspect_ratio=increase",
+    "crop=" + width + ":" + height,
+    "format=yuv420p",
+  ];
+  const body = escapeFilterText(caption).trim();
+  if (body)
+    filters.push(
+      "drawtext=text='" +
+        body +
+        "':fontcolor=white:fontsize=64:box=1:boxcolor=black@0.35:boxborderw=24:x=(w-tw)/2:y=h-th-120",
+    );
+  const args = [
+    "-y",
+    "-f",
+    "concat",
+    "-safe",
+    "0",
+    "-i",
+    listPath,
+  ];
+  if (music) args.push("-i", music);
+  args.push(
+    "-vf",
+    filters.join(","),
+    "-r",
+    String(fps),
+    "-c:v",
+    "libx264",
+    "-preset",
+    "veryfast",
+    "-crf",
+    "23",
+  );
+  if (music) args.push("-c:a", "aac", "-b:a", "128k", "-shortest");
+  args.push("-pix_fmt", "yuv420p", output);
+  return args;
+}
+
+// The photos in a folder, in the order they should appear: by name, which is
+// what a camera and a download folder both produce.
+function photosIn(folder) {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  return fs
+    .readdirSync(folder)
+    .filter((name) => PHOTO_TYPES.includes(path.extname(name).toLowerCase()))
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+    .map((name) => path.join(folder, name));
+}
+
 function defaultOutput(folder, name = "animation") {
   return path.join(folder, name + "-" + Date.now() + ".mp4");
 }
 
 module.exports = {
+  photoReel,
+  photosIn,
+  PHOTO_TYPES,
   kenBurns,
   slideshow,
   movingText,

@@ -74,3 +74,51 @@ test("a length outside ten minutes is refused before ffmpeg starts", () => {
   );
   assert.throws(() => animate.slideshow({ inputs: ["a"], output: "b" }), /two pictures/);
 });
+
+test("a folder of photos becomes one reel, in order, with the last one held", () => {
+  const fs = require("node:fs");
+  const os = require("node:os");
+  const path = require("node:path");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "shadow-reel-"));
+  fs.writeFileSync(path.join(dir, "b.jpg"), "x");
+  fs.writeFileSync(path.join(dir, "a.png"), "x");
+  fs.writeFileSync(path.join(dir, "c.webp"), "x");
+  fs.writeFileSync(path.join(dir, "notes.txt"), "x");
+  const photos = animate.photosIn(dir);
+  assert.deepEqual(
+    photos.map((p) => path.basename(p)),
+    ["a.png", "b.jpg", "c.webp"],
+  );
+  const list = path.join(dir, "list.txt");
+  const args = animate.photoReel({
+    photos,
+    output: path.join(dir, "reel.mp4"),
+    listPath: list,
+    secondsPerPhoto: 2,
+  });
+  const body = fs.readFileSync(list, "utf8").trim().split("\n");
+  assert.equal(body[0], "file '" + photos[0] + "'");
+  assert.equal(body[1], "duration 2");
+  assert.equal(body.at(-1), "file '" + photos[2] + "'");
+  const filter = args[args.indexOf("-vf") + 1];
+  assert.match(filter, /crop=1080:1920/);
+  assert.ok(!filter.includes("drawtext"));
+});
+
+test("a caption and a music bed are added only when they are given", () => {
+  const args = animate.photoReel({
+    photos: ["/tmp/a.jpg"],
+    output: "/tmp/out.mp4",
+    listPath: "/tmp/list.txt",
+    caption: "Jaipur 6:30 pm",
+    music: "/tmp/song.mp3",
+  });
+  const filter = args[args.indexOf("-vf") + 1];
+  assert.match(filter, /drawtext=text='Jaipur 6\\:30 pm'/);
+  assert.ok(args.includes("/tmp/song.mp3"));
+  assert.ok(args.includes("-shortest"));
+});
+
+test("a reel with no photos is refused", () => {
+  assert.throws(() => animate.photoReel({ photos: [], output: "a", listPath: "b" }), /at least one photo/);
+});

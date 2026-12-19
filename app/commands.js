@@ -334,6 +334,7 @@ const actions = [
   "recall",
   "video",
   "animate",
+  "reel",
   "apk",
   "serve",
   "double_click",
@@ -401,6 +402,11 @@ const abilityLines = [
     covers: ["draw"],
     phrase:
       "draw on screen along a path of points, which is how it draws in Paint",
+  },
+  {
+    covers: ["reel"],
+    phrase:
+      "make one reel out of a folder of photos: in order, held for a moment each, 9:16, with a line of text or a music bed if it is given",
   },
   {
     covers: ["animate"],
@@ -581,6 +587,11 @@ const tool = {
               description:
                 "For whatsapp read and send: the chat name as it appears in WhatsApp, e.g. Rahul or Family group.",
             },
+            note: {
+              type: "string",
+              description:
+                "For reel: one line of text to show over the video. Leave it out for no text.",
+            },
             limit: {
               type: "integer",
               description: "For whatsapp read: how many recent messages, 1-50.",
@@ -588,7 +599,7 @@ const tool = {
             file: {
               type: "string",
               description:
-                "For sketch: the picture to draw from, as a full path to an image file. Leave it out to use the picture on screen right now.",
+                "For sketch: the picture to draw from, as a full path to an image file. Leave it out to use the picture on screen right now. For reel: the music file, if there is one.",
             },
             command: {
               type: "string",
@@ -695,6 +706,31 @@ function validate(steps) {
       }
       if (op === "audio" && (typeof s.text !== "string" || !s.text.trim()))
         throw Error("Adding sound needs the sound file");
+    }
+    if (a === "reel") {
+      if (typeof s.text !== "string" || !s.text.trim())
+        throw Error("Name the folder of photos, or list the photos");
+      s.text = s.text.trim().slice(0, 4000);
+      if (typeof s.path !== "string" || !s.path.trim())
+        throw Error("Say where the reel should go");
+      s.path = s.path.trim().slice(0, 400);
+      if (s.seconds !== undefined) {
+        const n = Number(s.seconds);
+        if (!Number.isFinite(n) || n <= 0 || n > 30)
+          throw Error("Hold each photo for 1 to 30 seconds");
+        s.seconds = n;
+      }
+      if (s.note !== undefined) {
+        if (typeof s.note !== "string" || s.note.length > 200)
+          throw Error("The caption is too long");
+        s.note = s.note.trim();
+        if (!s.note) delete s.note;
+      }
+      if (s.file !== undefined) {
+        if (typeof s.file !== "string" || !s.file.trim())
+          throw Error("Invalid music path");
+        s.file = s.file.trim().slice(0, 400);
+      }
     }
     if (a === "animate") {
       const op = s.op === undefined ? "" : s.op;
