@@ -90,12 +90,15 @@ function quartz() {
         }
     },
     scroll: (dy) => emit(wheel(null, 0, 1, "int", -dy)),
-    drag(points) {
+    async drag(points, { pace = false } = {}) {
       if (!points?.length) return;
       emit(mouse(null, 5, points[0], 0));
       emit(mouse(null, 1, points[0], 0));
       try {
-        for (const p of points.slice(1)) emit(mouse(null, 5, p, 0));
+        for (const p of points.slice(1)) {
+          emit(mouse(null, 5, p, 0));
+          if (pace) await new Promise((r) => setTimeout(r, 6));
+        }
       } finally {
         const last = points[points.length - 1];
         emit(mouse(null, 2, last, 0));
@@ -167,13 +170,18 @@ function windows() {
     },
     scroll: (dy) => mouse(2048, 0, 0, -dy >>> 0, 0),
     // Draw along a path: press, travel, release. The release always happens,
-    // so a failed stroke can never leave the mouse button held down.
-    drag(points) {
+    // so a failed stroke can never leave the mouse button held down. Paced for
+    // a stroke: a brush follows the moves it is given, and a move that arrives
+    // before the last one has been drawn is thrown away.
+    async drag(points, { pace = false } = {}) {
       if (!points?.length) return;
       this.move(points[0]);
       mouse(2, 0, 0, 0, 0);
       try {
-        for (const p of points.slice(1)) this.move(p);
+        for (const p of points.slice(1)) {
+          this.move(p);
+          if (pace) await new Promise((r) => setTimeout(r, 6));
+        }
       } finally {
         mouse(4, 0, 0, 0, 0);
       }

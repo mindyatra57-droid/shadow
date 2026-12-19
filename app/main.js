@@ -1738,12 +1738,20 @@ async function execute(steps, localOnly, resolveStep) {
           .slice(0, 200);
         if (points.length < 2)
           throw Error("A draw step needs at least two points on the 0-1000 grid.");
-        await driver.drag(
-          points.map(([x, y]) => ({
-            x: bounds.x + Math.round((x * bounds.width) / 1000),
-            y: bounds.y + Math.round((y * bounds.height) / 1000),
-          })),
-        );
+        // The grid is in the same units as everything else the model sees, and
+        // the pointer is moved in physical pixels. On a scaled Windows display
+        // those are not the same number, and a stroke that skips the step lands
+        // shrunk towards the top left. Clicks already do this; a stroke has to
+        // as well.
+        const stroke = points.map(([x, y]) => ({
+          x: bounds.x + Math.round((x * bounds.width) / 1000),
+          y: bounds.y + Math.round((y * bounds.height) / 1000),
+        }));
+        const physical =
+          process.platform === "win32"
+            ? stroke.map((p) => screen.dipToScreenPoint(p))
+            : stroke;
+        await driver.drag(physical, { pace: true });
         result = "Drew the stroke.";
         continue;
       }
