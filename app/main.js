@@ -675,6 +675,12 @@ const updates = new Updates({
       ui("update", { title: text, text: tr("You can keep working."), percent });
     refreshSettings();
   },
+  // The installer this update downloaded is kept, so rolling back to this
+  // version later does not need the release to still be on GitHub.
+  keep: (version, engine) => {
+    const source = engine?.downloadedUpdateHelper?.file;
+    if (source) rollback.keep(app.getPath("userData"), version, source);
+  },
 });
 let updateProgress = "";
 updates.changed = () => hub?.notify("updates");
@@ -2792,10 +2798,26 @@ async function execute(steps, localOnly, resolveStep) {
           }, 900);
           continue;
         }
+        // A rollback installer is about 127 MB, so the wait is shown as it
+        // fills instead of one silent minute.
+        let told = -1;
         const answer = await rollback.prepare({
           userData: app.getPath("userData"),
           repo: brand.repo,
           current: app.getVersion(),
+          progress: (percent, bytes, total) => {
+            if (percent === told) return;
+            told = percent;
+            const size = total
+              ? ` (${Math.round(bytes / 1048576)} of ${Math.round(
+                  total / 1048576,
+                )} MB)`
+              : "";
+            hub?.notify(
+              "step",
+              `Getting the older installer · ${percent}%${size}`,
+            );
+          },
         });
         rollbackReady = answer.ok
           ? { path: answer.path, version: answer.version }

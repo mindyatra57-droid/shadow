@@ -97,3 +97,91 @@ test("no earlier version means no download at all", async () => {
   assert.equal(answer.reason, "no_previous");
   assert.equal(tried, false);
 });
+
+test("a rollback uses the installer already on this PC, without GitHub", async () => {
+  const dir = temp();
+  rollback.record(dir, "0.6.5", 1);
+  rollback.record(dir, "0.7.0", 2);
+  const kept = rollback.installerPath(dir, "0.6.5");
+  fs.mkdirSync(path.dirname(kept), { recursive: true });
+  fs.writeFileSync(kept, "installer");
+  let tried = false;
+  const answer = await rollback.prepare({
+    userData: dir,
+    repo: "mindyatra57-droid/shadow",
+    current: "0.7.0",
+    download: async () => {
+      tried = true;
+      return { ok: true };
+    },
+  });
+  assert.equal(tried, false, "the network is not asked for a file we have");
+  assert.equal(answer.ok, true);
+  assert.equal(answer.cached, true);
+  assert.equal(answer.path, kept);
+  assert.match(answer.line, /roll back now/);
+});
+
+test("the installer an update downloaded is kept for the rollback after it", async () => {
+  const dir = temp();
+  const downloaded = path.join(dir, "pending", "Shadow-0.7.0-win-x64-Setup.exe");
+  fs.mkdirSync(path.dirname(downloaded), { recursive: true });
+  fs.writeFileSync(downloaded, "installer bytes");
+  assert.equal(rollback.keep(dir, "0.7.0", downloaded), rollback.installerPath(dir, "0.7.0"));
+  // The updater's own copy goes away; the kept one is what a rollback uses.
+  fs.rmSync(downloaded);
+  rollback.record(dir, "0.7.0", 1);
+  rollback.record(dir, "0.8.0", 2);
+  const answer = await rollback.prepare({
+    userData: dir,
+    repo: "mindyatra57-droid/shadow",
+    current: "0.8.0",
+    download: async () => {
+      throw Error("no network");
+    },
+  });
+  assert.equal(answer.ok, true);
+  assert.equal(answer.version, "0.7.0");
+  assert.equal(fs.readFileSync(answer.path, "utf8"), "installer bytes");
+});
+
+test("a slow installer says how far it has got, and a short one is thrown away", async (t) => {
+  const dir = temp();
+  const dest = path.join(dir, "rollback", "Shadow-0.6.5-Setup.exe");
+  const real = globalThis.fetch;
+  t.after(() => (globalThis.fetch = real));
+  const answer = (chunks, total) => {
+    const encoder = new TextEncoder();
+    return new Response(
+      new ReadableStream({
+        start(controller) {
+          for (const part of chunks) controller.enqueue(encoder.encode(part));
+          controller.close();
+        },
+      }),
+      { headers: total === undefined ? {} : { "content-length": String(total) } },
+    );
+  };
+
+  const seen = [];
+  globalThis.fetch = async () => answer(["abc", "def"], 6);
+  const got = await rollback.fetchInstaller("https://example.test/x", dest, (p, bytes, total) =>
+    seen.push([p, bytes, total]),
+  );
+  assert.equal(got.ok, true);
+  assert.equal(got.bytes, 6);
+  assert.equal(fs.readFileSync(dest, "utf8"), "abcdef");
+  assert.deepEqual(seen, [
+    [50, 3, 6],
+    [100, 6, 6],
+  ]);
+
+  // A connection that ends early must not leave a half installer behind.
+  const short = path.join(dir, "rollback", "Shadow-0.6.4-Setup.exe");
+  globalThis.fetch = async () => answer(["abc"], 10);
+  const cut = await rollback.fetchInstaller("https://example.test/y", short);
+  assert.equal(cut.ok, false);
+  assert.equal(cut.reason, "incomplete");
+  assert.equal(fs.existsSync(short), false);
+  assert.equal(fs.existsSync(short + ".part"), false);
+});

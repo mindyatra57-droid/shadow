@@ -3,8 +3,12 @@
 // Every start records the version it is running as, so the app knows what it
 // was before the last update. Rolling back fetches that version's own
 // installer from GitHub and runs it: the file that was installed the first
-// time, not a patched copy of the current one. If that release is gone, it
-// says so instead of pretending.
+// time, not a patched copy of the current one.
+//
+// A copy of every installer it fetches is kept on the PC, and the installer
+// this app downloaded for its own update is kept too. A rollback then works
+// even after the release has been deleted from GitHub, and a slow download
+// says how far it has got instead of looking frozen.
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -50,23 +54,83 @@ function installerUrl(repo, version) {
   return `https://github.com/${repo}/releases/download/v${version}/Shadow-Windows-Setup.exe`;
 }
 
-async function fetchInstaller(url, dest) {
-  const answer = await fetch(url, { redirect: "follow" });
-  if (!answer.ok) return { ok: false, status: answer.status };
-  const bytes = Buffer.from(await answer.arrayBuffer());
-  fs.mkdirSync(path.dirname(dest), { recursive: true });
-  fs.writeFileSync(dest, bytes);
-  return { ok: true, path: dest, bytes: bytes.length };
+// Where a fetched installer is kept. It stays after the rollback, so the same
+// version can be put back again without asking GitHub for it.
+function installerPath(userData, version) {
+  return path.join(userData, "rollback", `Shadow-${version}-Setup.exe`);
 }
 
-// Downloads the older installer and hands it to the caller to run. It never
-// runs anything itself: starting an installer is a person's decision.
+function kept(userData, version) {
+  try {
+    const found = installerPath(userData, version);
+    const stat = fs.statSync(found);
+    return stat.isFile() && stat.size > 0 ? found : null;
+  } catch {
+    return null;
+  }
+}
+
+// Keeps an installer this PC already has, so a later rollback does not need
+// the release to still exist. Used for the file the updater downloaded.
+function keep(userData, version, source) {
+  if (typeof version !== "string" || !version || !source) return null;
+  try {
+    const stat = fs.statSync(source);
+    if (!stat.isFile() || !stat.size) return null;
+    const dest = installerPath(userData, version);
+    if (path.resolve(source) === path.resolve(dest)) return dest;
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(source, dest);
+    return dest;
+  } catch {
+    return null;
+  }
+}
+
+// Downloads the older installer, saying how far it has got, and hands it to
+// the caller to run. It never runs anything itself: starting an installer is a
+// person's decision.
+async function fetchInstaller(url, dest, progress = () => {}) {
+  const answer = await fetch(url, { redirect: "follow" });
+  if (!answer.ok) return { ok: false, status: answer.status };
+  const total = Number(answer.headers.get("content-length")) || 0;
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  // A half written file is not an installer, so it is built beside the name
+  // and only moved into place once all of it has arrived.
+  const part = dest + ".part";
+  const out = fs.openSync(part, "w");
+  let bytes = 0;
+  let said = -1;
+  try {
+    for await (const chunk of answer.body) {
+      fs.writeSync(out, chunk);
+      bytes += chunk.length;
+      const percent = total ? Math.min(100, Math.floor((bytes / total) * 100)) : 0;
+      if (percent !== said) {
+        said = percent;
+        progress(percent, bytes, total);
+      }
+    }
+  } finally {
+    fs.closeSync(out);
+  }
+  if (total && bytes !== total) {
+    fs.rmSync(part, { force: true });
+    return { ok: false, status: answer.status, reason: "incomplete", bytes, total };
+  }
+  fs.renameSync(part, dest);
+  // With no length to count against, the end is the only certain reading.
+  if (said < 100) progress(100, bytes, total || bytes);
+  return { ok: true, path: dest, bytes };
+}
+
 async function prepare({
   userData,
   repo,
   current,
   target,
   download = fetchInstaller,
+  progress = () => {},
 }) {
   const version = target || previous(userData, current);
   if (!version)
@@ -82,10 +146,26 @@ async function prepare({
       line: `That is the version already running (${current}).`,
     };
   const url = installerUrl(repo, version);
-  const dest = path.join(userData, "rollback", `Shadow-${version}-Setup.exe`);
+  const dest = installerPath(userData, version);
+  const line = (bytes) =>
+    `Got the ${version} installer${
+      bytes ? ` (${Math.round(bytes / 1048576)} MB)` : ""
+    }. Running it puts ${version} back over ${current}; your settings and key stay as they are. Say "roll back now" and I run it.`;
+  // Already on this PC: no network, no wait, and it works offline.
+  const ready = kept(userData, version);
+  if (ready)
+    return {
+      ok: true,
+      version,
+      url,
+      path: ready,
+      bytes: fs.statSync(ready).size,
+      cached: true,
+      line: line(fs.statSync(ready).size),
+    };
   let got;
   try {
-    got = await download(url, dest);
+    got = await download(url, dest, progress);
   } catch (err) {
     got = { ok: false, error: String((err && err.message) || err) };
   }
@@ -94,7 +174,7 @@ async function prepare({
       ok: false,
       version,
       url,
-      reason: "download_failed",
+      reason: got?.reason || "download_failed",
       status: got && got.status,
       line: `I could not fetch the ${version} installer from GitHub just now. The link is ${url} if you want it by hand.`,
     };
@@ -104,8 +184,18 @@ async function prepare({
     url,
     path: dest,
     bytes: got.bytes,
-    line: `Got the ${version} installer. Running it puts ${version} back over ${current}; your settings and key stay as they are. Say "roll back now" and I run it.`,
+    line: line(got.bytes),
   };
 }
 
-module.exports = { record, previous, read, installerUrl, prepare, fetchInstaller };
+module.exports = {
+  record,
+  previous,
+  read,
+  installerUrl,
+  installerPath,
+  kept,
+  keep,
+  prepare,
+  fetchInstaller,
+};

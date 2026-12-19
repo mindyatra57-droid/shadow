@@ -104,6 +104,7 @@ class Updates {
     platform = process.platform,
     arch = process.arch,
     progress = () => {},
+    keep = () => {},
     engine = () => require("electron-updater").autoUpdater,
   }) {
     Object.assign(this, {
@@ -119,6 +120,7 @@ class Updates {
       arch,
       engine,
       progress,
+      keep,
     });
     this.current = app.getVersion();
   }
@@ -367,6 +369,11 @@ class Updates {
         0,
       );
     await engine.downloadUpdate();
+    // The installer that just arrived is the only copy of the older version
+    // this PC will ever have, so it is kept for a rollback before it is used.
+    try {
+      this.keep(update.version, engine);
+    } catch {}
     this.downloaded?.();
     if (!dashboard) this.progress("");
   }
