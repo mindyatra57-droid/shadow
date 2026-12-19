@@ -747,6 +747,8 @@ const korean = {
     "로컬 Whisper가 {seconds}초 안에 응답하지 않았습니다. 더 짧은 명령이나 더 작은 Whisper 모델을 사용하세요.",
   "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
     "로컬 모델이 {seconds}초 안에 응답하지 않았습니다. 더 작은 모델을 사용하거나 요청을 줄여 보세요.",
+  "Shadow starts with Windows now. Settings can turn it off.":
+    "이제 Shadow가 Windows와 함께 시작됩니다. 설정에서 끌 수 있습니다.",
 };
 
 const simplifiedChinese = {
@@ -1504,6 +1506,8 @@ const simplifiedChinese = {
     "本地 Whisper 超过 {seconds} 秒未完成识别。请缩短指令或换用更小的 Whisper 模型。",
   "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
     "本地模型超过 {seconds} 秒未回复。请换用更小的模型或缩短请求。",
+  "Shadow starts with Windows now. Settings can turn it off.":
+    "Shadow 现在会随 Windows 启动，可以在设置中关闭。",
 };
 
 const traditionalChinese = {
@@ -2262,6 +2266,8 @@ const traditionalChinese = {
     "本機 Whisper 超過 {seconds} 秒仍未完成辨識。請縮短指令或改用較小的 Whisper 模型。",
   "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
     "本機模型超過 {seconds} 秒仍未回覆。請改用較小的模型或縮短請求。",
+  "Shadow starts with Windows now. Settings can turn it off.":
+    "Shadow 現在會隨 Windows 啟動，可以在設定中關閉。",
 };
 
 const translations = {
