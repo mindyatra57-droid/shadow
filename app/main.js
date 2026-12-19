@@ -427,6 +427,9 @@ const status = (text) => {
 };
 // Show how a request ended: “done”, “reply”, “paused”, “missed” or “notice”.
 function end(kind, data) {
+  // A task that stopped short of its last step keeps the rest, so it can be
+  // picked up where it stopped instead of started again.
+  if (kind !== "done" && kind !== "reply") keepPlan();
   ui("end", {
     kind,
     ...(kind === "notice" ? { notice: data } : { text: data }),
@@ -1331,9 +1334,6 @@ function finish(message, kind = "done") {
   } finally {
     chatAt = 0;
   }
-  // A task that ended before its last step keeps the rest, so the next ask can
-  // carry on from there instead of starting over.
-  keepPlan();
   // Hands-free: the model already heard that nothing changed and answered.
   if ((guard.unverified || guard.unverifiedClick) && reviewMode() !== "never") {
     kind = "notice";
