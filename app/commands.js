@@ -333,6 +333,8 @@ const actions = [
   "plan",
   "recall",
   "video",
+  "animate",
+  "apk",
   "serve",
   "double_click",
   "right_click",
@@ -399,6 +401,16 @@ const abilityLines = [
     covers: ["draw"],
     phrase:
       "draw on screen along a path of points, which is how it draws in Paint",
+  },
+  {
+    covers: ["animate"],
+    phrase:
+      "animate with ffmpeg: drift over a still, cross-fade a slideshow, slide text in, fade a clip in and out",
+  },
+  {
+    covers: ["apk"],
+    phrase:
+      "build an Android app on this PC from a folder of web files, install the toolchain if it is missing, and hand over a signed APK",
   },
   {
     covers: ["video"],
@@ -553,6 +565,12 @@ const tool = {
                 "reel",
                 "start",
                 "stop",
+                "check",
+                "build",
+                "move",
+                "slideshow",
+                "text",
+                "fade",
               ],
               description:
                 "For whatsapp: status checks the link, unread lists chats with new messages, read opens one chat, send posts a message, link opens the QR window. Leave it out for status. For teach: add writes a new ability, remove deletes one by name, list says what exists.",
@@ -676,6 +694,48 @@ function validate(steps) {
       }
       if (op === "audio" && (typeof s.text !== "string" || !s.text.trim()))
         throw Error("Adding sound needs the sound file");
+    }
+    if (a === "animate") {
+      const op = s.op === undefined ? "" : s.op;
+      if (!["move", "slideshow", "text", "fade"].includes(op))
+        throw Error("Say what to animate: move, slideshow, text or fade");
+      if (op === "slideshow") {
+        if (typeof s.text !== "string" || !s.text.trim())
+          throw Error("A slideshow needs the pictures, one per line");
+        s.text = s.text.trim();
+        if (typeof s.path !== "string" || !s.path.trim())
+          throw Error("A slideshow needs an output path");
+        s.path = s.path.trim();
+      } else {
+        if (typeof s.file !== "string" || !s.file.trim())
+          throw Error("Animation needs the input file");
+        s.file = s.file.trim();
+        if (typeof s.path !== "string" || !s.path.trim())
+          throw Error("Animation needs an output path");
+        s.path = s.path.trim();
+      }
+      if (s.seconds !== undefined) {
+        const n = Number(s.seconds);
+        if (!Number.isFinite(n) || n <= 0 || n > 600)
+          throw Error("Give the length in seconds, under ten minutes");
+        s.seconds = n;
+      }
+      if (op === "text" && (typeof s.text !== "string" || !s.text.trim()))
+        throw Error("Moving text needs the words");
+    }
+    if (a === "apk") {
+      const op = s.op === undefined ? "check" : s.op;
+      if (!["check", "build"].includes(op))
+        throw Error("Say whether to check or build the Android app");
+      s.op = op;
+      if (typeof s.text !== "string" || !s.text.trim())
+        throw Error("Name the app, or the folder of web files to put in it");
+      s.text = s.text.trim().slice(0, 200);
+      if (s.path !== undefined) {
+        if (typeof s.path !== "string" || !s.path.trim() || s.path.length > 400)
+          throw Error("Invalid folder path");
+        s.path = s.path.trim();
+      }
     }
     if (a === "serve") {
       const op = s.op === undefined ? "start" : s.op;

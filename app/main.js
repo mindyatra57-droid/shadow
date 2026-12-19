@@ -1835,6 +1835,159 @@ async function execute(steps, localOnly, resolveStep) {
         result = "Drew the stroke.";
         continue;
       }
+      if (a === "animate") {
+        const animate = require("./animate");
+        if (!require("./video").available()) {
+          result =
+            "ffmpeg is not on this PC yet, so I cannot animate anything. Say \"install ffmpeg\" and I will install it.";
+          hub?.notify("step", result);
+          continue;
+        }
+        let args;
+        if (s.op === "slideshow")
+          args = animate.slideshow({
+            inputs: s.text.split(/\r?\n/).map((t) => t.trim()).filter(Boolean),
+            output: s.path,
+            perImage: s.seconds || 3,
+          });
+        else if (s.op === "text")
+          args = animate.movingText({
+            input: s.file,
+            output: s.path,
+            text: s.text,
+            from: "left",
+            seconds: s.seconds || 4,
+          });
+        else if (s.op === "fade")
+          args = animate.fade({
+            input: s.file,
+            output: s.path,
+            seconds: s.seconds || 10,
+          });
+        else
+          args = animate.kenBurns({
+            input: s.file,
+            output: s.path,
+            seconds: s.seconds || 5,
+          });
+        hub?.notify("step", "Animating");
+        const answer = await require("./video").run(args);
+        result = answer.ok ? "Saved " + s.path + "." : answer.line;
+        hub?.notify("step", String(result).slice(0, 200));
+        continue;
+      }
+      if (a === "apk") {
+        const android = require("./android");
+        const which = (name) => {
+          const probe = require("node:child_process").spawnSync(
+            process.platform === "win32" ? "where" : "which",
+            [name],
+            { timeout: 4000, encoding: "utf8" },
+          );
+          return probe.status === 0 && probe.stdout.trim()
+            ? probe.stdout.trim().split(/\r?\n/)[0]
+            : null;
+        };
+        const tools = android.detect({ env: process.env, which });
+        if (!tools.ok) {
+          result =
+            "Before an Android build I need " +
+            tools.lines.join(", ") +
+            ". Say \"install the Android tools\" and I will install them with winget, then check again.";
+          hub?.notify("step", result);
+          continue;
+        }
+        const projects = path.join(app.getPath("userData"), "android");
+        const slug =
+          s.text
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-|-$/g, "")
+            .slice(0, 40) || "app";
+        const project = path.join(projects, slug);
+        const keystoreFile = path.join(projects, "shadow.keystore");
+        const passwordFile = path.join(projects, "keystore.txt");
+        fs.mkdirSync(projects, { recursive: true });
+        if (!fs.existsSync(keystoreFile) || !fs.existsSync(passwordFile)) {
+          const password = require("node:crypto").randomBytes(18).toString("hex");
+          fs.writeFileSync(passwordFile, password, { mode: 0o600 });
+          const made = android.keystore({
+            file: keystoreFile,
+            password,
+            keytool: which("keytool") || "keytool",
+          });
+          const signed = await new Promise((resolve) =>
+            execFile(made.tool, made.args, (error) => resolve(!error)),
+          );
+          if (!signed) {
+            result =
+              "I could not make the signing key for the app. The JDK's keytool did not run.";
+            hub?.notify("step", result);
+            continue;
+          }
+        }
+        android.scaffold({
+          dir: project,
+          appName: s.text,
+          packageName:
+            "app.shadow." +
+            (slug.replace(/[^a-z0-9]/g, "") || "app").slice(0, 24),
+        });
+        // A folder of his web files goes inside the app as its screen.
+        if (s.path && fs.existsSync(path.join(s.path, "index.html"))) {
+          fs.cpSync(s.path, path.join(project, "app", "src", "main", "assets"), {
+            recursive: true,
+          });
+        }
+        hub?.notify("step", "Building the app. The first build downloads Gradle's own files and can take a few minutes.");
+        const job = android.build({ dir: project, release: true, gradle: which("gradle") || "gradle" });
+        const built = await new Promise((resolve) =>
+          execFile(
+            job.tool,
+            job.args,
+            {
+              cwd: project,
+              timeout: 30 * 60 * 1000,
+              maxBuffer: 8 * 1024 * 1024,
+              env: {
+                ...process.env,
+                SHADOW_KEYSTORE: keystoreFile,
+                SHADOW_KEYSTORE_PASSWORD: fs.readFileSync(passwordFile, "utf8").trim(),
+                SHADOW_KEY_ALIAS: "shadow",
+              },
+            },
+            (error, stdout, stderr) =>
+              resolve({
+                ok: !error,
+                why: String(stderr || error?.message || "")
+                  .split("\n")
+                  .filter(Boolean)
+                  .slice(-2)
+                  .join(" ")
+                  .slice(0, 240),
+              }),
+          ),
+        );
+        if (!built.ok) {
+          result = "The Android build failed: " + built.why;
+          hub?.notify("step", result.slice(0, 300));
+          continue;
+        }
+        const apk = android.findApk(project, true);
+        if (!apk) {
+          result = "The build finished but I cannot find the APK it made.";
+          hub?.notify("step", result);
+          continue;
+        }
+        const target = path.join(
+          app.getPath("downloads"),
+          path.basename(apk).replace("app-release", slug),
+        );
+        fs.copyFileSync(apk, target);
+        result = "Built the app and put the APK at " + target + ".";
+        hub?.notify("step", result);
+        continue;
+      }
       if (a === "video") {
         const video = require("./video");
         if (!video.available()) {
