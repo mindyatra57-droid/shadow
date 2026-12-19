@@ -47,6 +47,16 @@ function owned(text) {
   return text.split("\n").some((line) => line.trim() === marker);
 }
 
+// The install leaves start-with-Windows off and nothing turns it on, so the
+// app only ever ran when someone clicked it. The first start after an install
+// turns it on once. A real choice, made in Settings, always wins; a portable or
+// unpackaged copy is left alone.
+function startAtLoginOnInstall({ packaged, available, saved, enabled }) {
+  if (saved === true || saved === false) return null;
+  if (!packaged || !available) return null;
+  return enabled ? null : true;
+}
+
 class Login {
   constructor({
     app,
@@ -179,4 +189,4 @@ class Login {
       );
   }
 }
-module.exports = { Login, LOGIN_FLAG };
+module.exports = { Login, LOGIN_FLAG, startAtLoginOnInstall };

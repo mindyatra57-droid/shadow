@@ -271,7 +271,7 @@ const {
 } = require("./controls/review");
 const { paste } = require("./paste");
 const { portalDisplay, portalSource } = require("./gnome");
-const { Login, LOGIN_FLAG } = require("./login");
+const { Login, LOGIN_FLAG, startAtLoginOnInstall } = require("./login");
 const {
   pointerMode,
   movedDuringAction,
@@ -396,7 +396,8 @@ let config = {},
   configPath,
   shortcut,
   barReady = false,
-  startedAtLogin = false;
+  startedAtLogin = false,
+  startAtLoginOn = false;
 const ui = (name, data) => {
   if (hub) {
     if (name === "busy" && !data) hub.notify("sync");
@@ -878,6 +879,8 @@ handle("checkUpdates", checkForUpdates);
 handle("startAtLogin", (enabled) => {
   if (typeof enabled !== "boolean") throw Error("Choose on or off.");
   login.set(enabled);
+  // Recorded, so the install default never overrules a real choice.
+  write({ ...config, startAtLogin: enabled });
   refreshSettings();
   return settings();
 });
@@ -3928,6 +3931,26 @@ else
         console.warn("Could not read preferences. Using defaults.");
       }
     }
+    // The install left start-with-Windows off and nothing turned it on. The
+    // first start after an install turns it on once, and a choice he makes in
+    // Settings is remembered and wins from then on. The Wayland-only run keeps
+    // no preferences of its own, so it never writes one.
+    try {
+      if (waylandOnly) throw Error("No preferences in this run.");
+      const wanted = startAtLoginOnInstall({
+        packaged: app.isPackaged,
+        available: login.available(),
+        saved: config.startAtLogin,
+        enabled: login.enabled(),
+      });
+      if (wanted !== null) {
+        if (wanted) login.set(true);
+        write({ ...config, startAtLogin: wanted });
+        startAtLoginOn = wanted === true;
+      }
+    } catch {
+      console.warn("Could not turn on start at login.");
+    }
     try {
       if (!waylandOnly) metrics.start(config.analytics);
     } catch {
@@ -4152,6 +4175,13 @@ else
             }
           },
         });
+        if (startAtLoginOn) {
+          startAtLoginOn = false;
+          hub.notify(
+            "note",
+            tr("Shadow starts with Windows now. Settings can turn it off."),
+          );
+        }
         scheduleUpdates();
         return;
       }

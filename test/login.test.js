@@ -362,3 +362,47 @@ test("set verifies the OS accepted the change", () => {
   const login = new Login({ platform: "darwin", app });
   assert.throws(() => login.set(true), /could not enable/i);
 });
+
+test("an installed copy turns on start at login the first time it runs", () => {
+  const { startAtLoginOnInstall } = require("../app/login");
+  // A fresh install: packaged, available, nothing chosen yet, currently off.
+  assert.equal(
+    startAtLoginOnInstall({
+      packaged: true,
+      available: true,
+      saved: undefined,
+      enabled: false,
+    }),
+    true,
+  );
+  // Already on: nothing to do.
+  assert.equal(
+    startAtLoginOnInstall({
+      packaged: true,
+      available: true,
+      saved: undefined,
+      enabled: true,
+    }),
+    null,
+  );
+  // He turned it off himself, so it stays off.
+  assert.equal(
+    startAtLoginOnInstall({
+      packaged: true,
+      available: true,
+      saved: false,
+      enabled: false,
+    }),
+    null,
+  );
+  // A copy that was never installed does not write a login entry.
+  assert.equal(
+    startAtLoginOnInstall({
+      packaged: false,
+      available: false,
+      saved: undefined,
+      enabled: false,
+    }),
+    null,
+  );
+});
