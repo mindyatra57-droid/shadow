@@ -41,12 +41,21 @@ function start(adapter) {
   try {
     sound = fs.readFileSync(soundPath, "utf8") !== "off";
   } catch {}
+  // The wake choice survives a restart, like the theme and the chime setting.
+  const wakePath = path.join(app.getPath("userData"), "jiwa-wake.txt");
+  const saveWake = (mode) => {
+    try {
+      if (mode) fs.writeFileSync(wakePath, mode);
+      else fs.rmSync(wakePath, { force: true });
+    } catch {}
+  };
   let listener,
     wakeState = "off",
     // "live" or "local" while the person wants Hey Jiwa. An AI voice session
     // pauses the listener; it comes back when that session ends.
     wakeMode = null,
     idle,
+    rearm,
     pending = false;
   const state = () => ({
     ...adapter.state(),
@@ -111,6 +120,7 @@ function start(adapter) {
   }
   function enableWake(cloud) {
     wakeMode = cloud ? "live" : "local";
+    saveWake(wakeMode);
     const { Listener } = require("./wake");
     const session = new Listener();
     const { SystemRoot, APPDATA, LOCALAPPDATA, USERPROFILE, TEMP, PATH } =
@@ -668,6 +678,13 @@ function start(adapter) {
     if (listener && op !== "bar") {
       disableWake();
       notify("sync", "Wake listening paused");
+      // Every click used to switch the wake word off and never switch it back.
+      // Re-arm once the action has settled, unless a session is running.
+      clearTimeout(rearm);
+      rearm = setTimeout(() => {
+        if (wakeMode && !listener && !adapter.state().active && !adapter.state().voice)
+          enableWake(wakeMode === "live");
+      }, 1500);
     }
     if (op === "voice-settings") {
       await adapter.panel("voice");
@@ -729,6 +746,15 @@ function start(adapter) {
   w.loadFile(path.join(__dirname, "jiwa.html"));
   const occupied = () =>
     !!(openingPage || lab || dictation || pending || speaker);
+  // Come back on the wake word if it was on last time, once the window exists.
+  try {
+    const saved = fs.readFileSync(wakePath, "utf8").trim();
+    if (windows && (saved === "live" || saved === "local"))
+      setTimeout(() => {
+        if (!listener && !adapter.state().active && !adapter.state().voice)
+          enableWake(saved === "live");
+      }, 2500);
+  } catch {}
   return {
     notify,
     show,
