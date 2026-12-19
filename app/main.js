@@ -1666,6 +1666,33 @@ async function execute(steps, localOnly, resolveStep) {
         if (guard.unverified) break;
         continue;
       }
+      if (a === "draw") {
+        // Draw along a path of points, the way a hand would.
+        const points = String(s.path || "")
+          .trim()
+          .split(/\s+/)
+          .map((pair) => pair.split(",").map(Number))
+          .filter(
+            ([x, y]) =>
+              Number.isFinite(x) &&
+              Number.isFinite(y) &&
+              x >= 0 &&
+              y >= 0 &&
+              x <= 1000 &&
+              y <= 1000,
+          )
+          .slice(0, 200);
+        if (points.length < 2)
+          throw Error("A draw step needs at least two points on the 0-1000 grid.");
+        await driver.drag(
+          points.map(([x, y]) => ({
+            x: bounds.x + Math.round((x * bounds.width) / 1000),
+            y: bounds.y + Math.round((y * bounds.height) / 1000),
+          })),
+        );
+        result = "Drew the stroke.";
+        continue;
+      }
       if (a === "install_app") {
         const outcome = await require("./system").installApp(s.text);
         result = outcome.text;

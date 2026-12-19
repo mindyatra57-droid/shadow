@@ -282,6 +282,7 @@ const actions = [
   "install_app",
   "move",
   "click",
+  "draw",
   "double_click",
   "right_click",
   "scroll",
@@ -297,6 +298,32 @@ const actions = [
 const { effects } = require("./controls/cost");
 const number = { type: "number", minimum: 0, maximum: 1000 };
 const maxSteps = 8;
+// What this build can actually do, written for the model and for the person
+// asking. Built from the actions that exist, so it cannot drift into claims.
+function capabilities(platform = process.platform) {
+  const can = [
+    "see the screen and read the buttons, links, boxes and labels on it",
+    "click, double-click and right-click a named control, scroll, and move the pointer",
+    "type text and press keyboard shortcuts, including Windows key combinations",
+    "open an app by name, and use the Start search for others",
+    "move, close, minimise, maximise, restore and snap windows, and show the desktop",
+    "save a screenshot, choose a file, attach it in the browser, and compose a Gmail message",
+    "highlight things on screen, copy a region to the clipboard, and record a short clip",
+    "check the drives and how much space is left",
+    "draw on screen along a path of points, which is how it draws in Paint",
+    platform === "win32"
+      ? "install an app by name on Windows, after checking the exact package"
+      : "install an app by name on Windows only",
+  ];
+  const cannot = [
+    "run terminal or PowerShell commands",
+    "write files to disk, or edit code",
+    "download a file from the internet on its own",
+    "keep working after a task ends, or watch and listen in the background",
+  ];
+  return { can, cannot };
+}
+
 const tool = {
   type: "function",
   name: "desktop",
@@ -330,6 +357,11 @@ const tool = {
                 Object.keys(windows.apps).join(", ") +
                 "). For save_screenshot omit text or use desktop, documents, downloads, pictures or choose. For select_file give a basename or omit it for a picker. For gmail_compose provide one email address. Omit text for attach_file. Otherwise literal typing, label, shortcut or app name: " +
                 appNames.join(", "),
+            },
+            path: {
+              type: "string",
+              description:
+                "For draw: the stroke as points on the 0 to 1000 grid, space separated, e.g. 100,200 140,260 200,300. Keep strokes under 200 points.",
             },
             target: {
               type: "string",
@@ -436,4 +468,5 @@ module.exports = {
   validate,
   tool,
   maxSteps,
+  capabilities,
 };

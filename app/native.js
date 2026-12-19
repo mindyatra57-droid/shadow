@@ -90,6 +90,17 @@ function quartz() {
         }
     },
     scroll: (dy) => emit(wheel(null, 0, 1, "int", -dy)),
+    drag(points) {
+      if (!points?.length) return;
+      emit(mouse(null, 5, points[0], 0));
+      emit(mouse(null, 1, points[0], 0));
+      try {
+        for (const p of points.slice(1)) emit(mouse(null, 5, p, 0));
+      } finally {
+        const last = points[points.length - 1];
+        emit(mouse(null, 2, last, 0));
+      }
+    },
     key(code, down, mask) {
       const e = keyboard(null, code, down);
       flags(e, mask);
@@ -155,6 +166,18 @@ function windows() {
       }
     },
     scroll: (dy) => mouse(2048, 0, 0, -dy >>> 0, 0),
+    // Draw along a path: press, travel, release. The release always happens,
+    // so a failed stroke can never leave the mouse button held down.
+    drag(points) {
+      if (!points?.length) return;
+      this.move(points[0]);
+      mouse(2, 0, 0, 0, 0);
+      try {
+        for (const p of points.slice(1)) this.move(p);
+      } finally {
+        mouse(4, 0, 0, 0, 0);
+      }
+    },
     key: (code, down) => key(code, down),
     type(value) {
       for (let i = 0; i < value.length; i++)
