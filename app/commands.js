@@ -432,6 +432,12 @@ const actions = [
 const { effects } = require("./controls/cost");
 const number = { type: "number", minimum: 0, maximum: 1000 };
 const maxSteps = 8;
+// An ability is a saved list, not one call: it can be longer than a batch, and
+// the two numbers are not the same thing.
+const maxAbilitySteps = 20;
+// A phrase can carry a slot like {app}; a step fills it in at the moment he
+// says the words, so one ability covers every app instead of one per app.
+const slotPattern = /\{[\p{L}][\p{L}\p{N} _-]{0,20}\}/u;
 // What this build can actually do, in words, with the actions each line
 // covers. The list handed to the model is built from this table and from the
 // action list itself: a test fails if any action has no line here, so what
@@ -629,13 +635,13 @@ const tool = {
             ability: {
               type: "object",
               description:
-                "For teach add: the ability to write for yourself. name is what it is called, phrase is the exact words that start it, steps is the same list of actions a normal call uses.",
+                "For teach add: the ability to write for yourself. name is what it is called, phrase is the exact words that start it and may hold a slot like {app} that takes whatever he says in its place, steps is the same list of actions a normal call uses and can use the same {app} to receive that word.",
               properties: {
                 name: { type: "string" },
                 phrase: { type: "string" },
                 steps: {
                   type: "array",
-                  maxItems: maxSteps,
+                  maxItems: maxAbilitySteps,
                   items: { type: "object" },
                 },
               },
@@ -737,9 +743,9 @@ const tool = {
     },
   },
 };
-function validate(steps) {
-  if (!Array.isArray(steps) || !steps.length || steps.length > maxSteps)
-    throw Error(`Expected 1–${maxSteps} actions`);
+function validate(steps, limit = maxSteps) {
+  if (!Array.isArray(steps) || !steps.length || steps.length > limit)
+    throw Error(`Expected 1–${limit} actions`);
   for (const s of steps) {
     if (s?.action === "left_click") s.action = "click";
     if (!s || !actions.includes(s.action)) throw Error("Unsupported action");
@@ -771,7 +777,9 @@ function validate(steps) {
       if (target && a.includes("click")) s.target = target;
       else delete s.target;
     }
-    if (a === "open") {
+    if (a === "open" && !slotPattern.test(s.text || "")) {
+      // A slot is filled with his words when the ability runs, so there is no
+      // name to check yet; everything else has to be a name.
       // A name that is not in the list is not refused any more: the opener
       // tries the known list first, then the Start search, and says plainly
       // when nothing opened. Only something that is not a name at all fails.
@@ -981,10 +989,34 @@ function validate(steps) {
     }
     if (a === "teach") {
       const op = s.op === undefined ? "add" : s.op;
-      if (!["add", "remove", "list"].includes(op))
+      if (!["add", "preview", "remove", "list"].includes(op))
         throw Error("Unsupported teach action");
       s.op = op;
-      if (op === "add") {
+      if (op === "preview") {
+        const ability = s.ability;
+        if (!ability || typeof ability !== "object")
+          throw Error("A teach step needs the ability to check");
+        if (
+          typeof ability.name !== "string" ||
+          !ability.name.trim() ||
+          ability.name.length > 60
+        )
+          throw Error("Invalid ability name");
+        if (
+          typeof ability.phrase !== "string" ||
+          !ability.phrase.trim() ||
+          ability.phrase.length > 120
+        )
+          throw Error("Invalid ability phrase");
+        if (!Array.isArray(ability.steps) || !ability.steps.length)
+          throw Error("An ability has 1-" + maxAbilitySteps + " steps");
+        // Checked, not saved: the preview reports what the app would refuse.
+        s.ability = {
+          name: ability.name.trim(),
+          phrase: ability.phrase.trim(),
+          steps: ability.steps,
+        };
+      } else if (op === "add") {
         const ability = s.ability;
         if (!ability || typeof ability !== "object")
           throw Error("A teach step needs the ability to write");
@@ -1003,9 +1035,9 @@ function validate(steps) {
         if (
           !Array.isArray(ability.steps) ||
           !ability.steps.length ||
-          ability.steps.length > maxSteps
+          ability.steps.length > maxAbilitySteps
         )
-          throw Error("An ability has 1-" + maxSteps + " steps");
+          throw Error("An ability has 1-" + maxAbilitySteps + " steps");
         ability.steps = validate(ability.steps);
         s.ability = {
           name: ability.name.trim(),

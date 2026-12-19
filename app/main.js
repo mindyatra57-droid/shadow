@@ -94,7 +94,7 @@ const codex = require("./codex");
 const whatsapp = require("./whatsapp");
 const { Notes } = require("./notes");
 const rollback = require("./rollback");
-const { Abilities } = require("./abilities");
+const { Abilities, describeStep } = require("./abilities");
 const {
   Plan,
   screenNote,
@@ -2693,6 +2693,30 @@ async function execute(steps, localOnly, resolveStep) {
           hub?.notify("step", result);
           continue;
         }
+        // Teaching can be checked before it is kept: the same steps, read
+        // back in order, with anything the app would refuse named then and
+        // there instead of halfway through a task later.
+        if (s.op === "preview") {
+          const preview = store.preview({
+            name: s.ability.name,
+            phrase: s.ability.phrase,
+            steps: s.ability.steps,
+          });
+          result =
+            (preview.ok ? "This would work: " : "This would not work yet: ") +
+            '"' +
+            preview.name +
+            '" runs when he says "' +
+            preview.phrase +
+            '". Steps: ' +
+            preview.lines.join("; ") +
+            "." +
+            (preview.problems.length
+              ? " What is wrong: " + preview.problems.join(" ") + " Nothing was saved."
+              : " Nothing has been saved yet; add it when he agrees.");
+          hub?.notify("step", result.slice(0, 400));
+          continue;
+        }
         // Every step goes through the same validator a normal call uses, so an
         // ability can never do more than the app could already do by hand.
         const saved = store.add({
@@ -2705,10 +2729,18 @@ async function execute(steps, localOnly, resolveStep) {
           saved.name +
           '": say "' +
           saved.phrase +
-          '" and I run it. Say "remove the ' +
+          '" and I run it. It runs ' +
+          saved.steps.length +
+          " step" +
+          (saved.steps.length === 1 ? "" : "s") +
+          ": " +
+          saved.steps
+            .map((step, index) => index + 1 + ") " + describeStep(step))
+            .join("; ") +
+          '. Say "remove the ' +
           saved.name +
           ' ability" to take it back out.';
-        hub?.notify("step", result);
+        hub?.notify("step", result.slice(0, 400));
         continue;
       }
       if (a === "rollback") {
