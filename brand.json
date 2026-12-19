@@ -28,13 +28,21 @@
       "shadow",
       "shado",
       "shadov",
-      "shadu",
       "shadou",
+      "shedow",
+      "chadow"
+    ],
+    "ignore": [
+      "shallow",
+      "sallow",
+      "saddle",
+      "shady",
+      "shade",
+      "shed",
       "sado",
       "sadho",
-      "shedow",
-      "chadow",
-      "shadho"
+      "shadho",
+      "shadu"
     ]
   },
   "legacyNames": [

@@ -108,13 +108,24 @@ const next = marked.test(css)
   : block + "\n" + css;
 if (write("app/brand.css", next)) changed("app/brand.css");
 
-// 4. wake.json: the phrases Windows speech recognition listens for.
+// 4. wake.json: the phrases Windows speech recognition listens for. The names
+// and the words it must not mistake for the name live together in brand.json,
+// so a name can never also be on the ignore list and quietly never fire.
 const wake = JSON.parse(read("app/wake.json"));
+const names = brand.wake.names || [];
+const ignore = brand.wake.ignore || [];
+const both = names.filter((name) => ignore.includes(name));
+if (both.length)
+  throw Error(
+    "brand.json: these wake names are also on the ignore list, so they could never wake it: " +
+      both.join(", "),
+  );
 const phrases = [];
 for (const prefix of brand.wake.prefixes)
-  for (const name of brand.wake.names)
+  for (const name of names)
     phrases.push(prefix ? prefix + " " + name : name);
 wake.wake = phrases;
+wake.ignore = ignore;
 if (write("app/wake.json", JSON.stringify(wake, null, 1) + "\n"))
   changed("app/wake.json");
 

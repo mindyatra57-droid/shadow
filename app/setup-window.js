@@ -8,6 +8,7 @@ const {
 } = require("electron");
 const path = require("node:path");
 const { Speech } = require("./speech");
+const brand = require("./brand-data");
 
 const mac = process.platform === "darwin";
 const size = { width: 720, height: 596 };
@@ -93,7 +94,7 @@ class Setup {
       fullscreenable: false,
       hasShadow: mac,
       show: false,
-      title: "Opensky",
+      title: brand.name,
       webPreferences: {
         preload: path.join(__dirname, "setup-preload.js"),
         sandbox: true,

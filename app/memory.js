@@ -80,10 +80,19 @@ class Memory {
     this.root = root;
     this.clock = clock;
     this.cipher = cipher;
+    // Lines this machine could not open in the last read: sealed with a key it
+    // does not have, or written on another PC. Counted so the app can say so
+    // instead of looking empty.
+    this.unreadable = 0;
   }
 
   get encrypted() {
     return Boolean(this.cipher);
+  }
+
+  // How many remembered entries the last read could not open.
+  get locked() {
+    return this.unreadable;
   }
 
   folder(kind) {
@@ -114,10 +123,14 @@ class Memory {
     }
     if (!data || typeof data !== "object") return null;
     if (typeof data.sealed === "string") {
-      if (!this.cipher) return null;
+      if (!this.cipher) {
+        this.unreadable++;
+        return null;
+      }
       try {
         data = JSON.parse(this.cipher.open(data.sealed));
       } catch {
+        this.unreadable++;
         return null;
       }
     }
@@ -174,7 +187,8 @@ class Memory {
   }
 
   // Newest first, across every month this kind has.
-  list(kind, { limit = 20 } = {}) {
+  list(kind, { limit = 20, keepCount = false } = {}) {
+    if (!keepCount) this.unreadable = 0;
     const folder = this.folder(kind);
     let names = [];
     try {
@@ -206,13 +220,16 @@ class Memory {
   // "pehle maine kya banwaya tha" - a word or two, matched anywhere in the
   // entry. Every kind is searched unless one is named.
   find(text, { limit = 10, kinds = KINDS } = {}) {
+    // One pass over every kind, so the count of unopenable entries is the whole
+    // of what was looked at rather than the last kind alone.
+    this.unreadable = 0;
     const wanted = clip(text).toLowerCase();
     if (!wanted) return [];
     const asked = words(wanted).filter((word) => word.length > 2);
     if (!asked.length) return [];
     const hits = [];
     for (const kind of kinds) {
-      for (const entry of this.list(kind, { limit: 200 })) {
+      for (const entry of this.list(kind, { limit: 200, keepCount: true })) {
         const haystack = JSON.stringify(entry).toLowerCase();
         const tokens = new Set(words(haystack).map(stem));
         const families = new Set(
@@ -270,6 +287,7 @@ class Memory {
   // Everything, newest last, in one file he can keep or read elsewhere. This
   // file is plain: it is his own copy, outside the app's sealed folders.
   export(target) {
+    this.unreadable = 0;
     const rows = [];
     for (const kind of KINDS) {
       let names = [];

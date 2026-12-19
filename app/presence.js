@@ -8,6 +8,9 @@ const {
   Tray,
 } = require("electron");
 const path = require("node:path");
+// The tray is native, so no page rewrites its words: the name comes straight
+// from the one file that holds it.
+const brand = require("./brand-data");
 
 const mac = process.platform === "darwin";
 const win = process.platform === "win32";
@@ -47,7 +50,7 @@ function entries({ tr, busy, listening, fix, keys, updates, settings }) {
 class Presence {
   constructor({ state, choose, open, tr }) {
     Object.assign(this, { state, choose, open, tr });
-    this.tip = "Jiwa";
+    this.tip = brand.name;
     ipcMain.on("menu:size", (event, height) => {
       if (event.sender !== this.menu?.webContents) return;
       if (Number.isFinite(height)) this.place(Math.ceil(height));
@@ -117,7 +120,7 @@ class Presence {
       transparent: true,
       resizable: true,
       show: false,
-      title: "Jiwa",
+      title: brand.name,
       icon: path.join(__dirname, "../assets/jiwa.png"),
       webPreferences: { sandbox: true, contextIsolation: true },
     }));

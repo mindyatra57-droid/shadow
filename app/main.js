@@ -691,8 +691,8 @@ updates.downloaded = () => metrics.send("update_downloaded");
 updates.announce = (version) => {
   if (!Notification.isSupported()) return;
   const notice = new Notification({
-    title: "Jiwa " + version + " is available",
-    body: "Open Jiwa to review the update.",
+    title: brand.name + " " + version + " is available",
+    body: "Open " + brand.name + " to review the update.",
   });
   notice.on("click", () => hub?.show());
   notice.show();
@@ -880,7 +880,14 @@ handle("account", (login) => account(login === true));
 handle("checkUpdates", checkForUpdates);
 handle("startAtLogin", (enabled) => {
   if (typeof enabled !== "boolean") throw Error("Choose on or off.");
-  login.set(enabled);
+  try {
+    login.set(enabled);
+  } catch (error) {
+    // The switch goes back to what the system actually does, and the reason is
+    // said, instead of a toggle that claims a change that did not happen.
+    refreshSettings();
+    throw error;
+  }
   // Recorded, so the install default never overrules a real choice.
   write({ ...config, startAtLogin: enabled });
   refreshSettings();
@@ -889,7 +896,7 @@ handle("startAtLogin", (enabled) => {
 handle("openLink", (address) => {
   const url = URL.parse(address);
   if (url?.protocol !== "https:" || url.username || url.password)
-    throw Error("Opensky only opens secure web addresses.");
+    throw Error(brand.name + " only opens secure web addresses.");
   return shell.openExternal(url.href);
 });
 handle("openSetup", (step) => setup.open(step));
@@ -950,7 +957,7 @@ handle("connector", async () => {
         {
           space: "There isn’t enough free space for the ChatGPT connector.",
           changed:
-            "The ChatGPT connector didn’t arrive intact, so Opensky threw it away. Try again.",
+            tr("The ChatGPT connector didn’t arrive intact, so Opensky threw it away. Try again."),
         }[error.kind] ||
           "The ChatGPT connector couldn’t be downloaded. Check your internet connection.",
       );
@@ -1119,7 +1126,7 @@ handle("testAccess", async () => {
   if (driver.gnome) await testSharing();
   const frame = await media("frame");
   const image = nativeImage.createFromDataURL(frame);
-  if (image.isEmpty()) throw Error("Opensky couldn’t see the screen.");
+  if (image.isEmpty()) throw Error(tr("Opensky couldn’t see the screen."));
   if (!busy && !voice) ui("release");
   const state = permissionState();
   if (config.voice !== false && !hearsDirectly() && !linux)
@@ -1292,6 +1299,17 @@ function stop(message = "") {
   try {
     queue?.stop();
   } catch {}
+  // Class notes are a session of their own: stopping the task finishes the
+  // document and says where it is, instead of leaving it being written while
+  // nothing on screen admits it is still on.
+  if (notesSession) {
+    let file = null;
+    try {
+      file = notesSession.finish();
+    } catch {}
+    notesSession = null;
+    if (file) hub?.notify("note", "Class notes saved to " + file + ".");
+  }
   numbers.clear();
   shortcuts.reset();
   // A stopped task takes its plan out of the bar, but not away: what is left
@@ -1315,7 +1333,7 @@ function stop(message = "") {
   if (listened)
     hub?.notify("ended", "Voice session ended", Live.peekEmotion?.());
   visibility?.restore();
-  presence?.setToolTip("Jiwa");
+  presence?.setToolTip(brand.name);
   globalShortcut.unregister("Escape");
   ui("reset");
   if (message) problem(message);
@@ -1354,7 +1372,7 @@ function finish(message, kind = "done") {
   }
   guard.reset(numbers.active);
   visibility?.restore();
-  presence?.setToolTip(voice ? listeningTip() : "Jiwa");
+  presence?.setToolTip(voice ? listeningTip() : brand.name);
   disarm();
   busy = false;
   end(kind, message);
@@ -1817,7 +1835,7 @@ async function execute(steps, localOnly, resolveStep) {
         let directory;
         if (s.text === "choose") {
           const picked = await dialog.showOpenDialog({
-            title: "Where should Jiwa save the screenshot?",
+            title: "Where should " + brand.name + " save the screenshot?",
             properties: ["openDirectory", "createDirectory"],
           });
           if (picked.canceled || !picked.filePaths[0])
@@ -1843,7 +1861,7 @@ async function execute(steps, localOnly, resolveStep) {
           s.text,
           async () => {
             const picked = await dialog.showOpenDialog({
-              title: "Choose a file for Jiwa",
+              title: "Choose a file for " + brand.name,
               properties: ["openFile"],
             });
             return picked.canceled ? null : picked.filePaths[0];
@@ -1875,7 +1893,7 @@ async function execute(steps, localOnly, resolveStep) {
         if (reviewMode() !== "never") {
           const { response } = await dialog.showMessageBox({
             type: "question",
-            title: "Jiwa",
+            title: brand.name,
             message: "Attach this file to the current browser page?",
             detail:
               file +
@@ -1929,7 +1947,7 @@ async function execute(steps, localOnly, resolveStep) {
         if (token !== epoch) return;
         const file = path.join(
           app.getPath("videos"),
-          "Opensky-" + Date.now() + ".webm",
+          brand.name + "-" + Date.now() + ".webm",
         );
         await fs.promises.writeFile(file, Buffer.from(data));
         result = localOnly
@@ -2480,7 +2498,7 @@ async function execute(steps, localOnly, resolveStep) {
             saved.count +
             " entries to " +
             saved.path +
-            ". That file is plain, not sealed: it is his own copy, so he can read it or keep it anywhere.";
+            ". That file is plain, not sealed: it is your copy, so you can read it or keep it anywhere.";
           hub?.notify("step", result.slice(0, 300));
           continue;
         }
@@ -2504,7 +2522,15 @@ async function execute(steps, localOnly, resolveStep) {
         }
         const hits = store ? store.find(s.text) : [];
         if (!hits.length) {
-          result = "I have nothing on \"" + s.text + "\" yet.";
+          // A locked key store is not an empty memory, and saying nothing found
+          // would be a lie about his own record.
+          result = store?.locked
+            ? "I cannot open " +
+              store.locked +
+              " remembered " +
+              (store.locked === 1 ? "entry" : "entries") +
+              " on this PC: the Windows key store is locked. Nothing is lost; they open once it does."
+            : "I have nothing on \"" + s.text + "\" yet.";
           hub?.notify("step", result);
           continue;
         }
@@ -3485,7 +3511,7 @@ async function startListening(requested, automatic) {
   }
   if (!hearsDirectly() && !whisperLanguage(config.language))
     throw Error(
-      "Opensky can’t turn this language into text on this computer yet. Type instead, or choose another language.",
+      tr("Opensky can’t turn this language into text on this computer yet. Type instead, or choose another language."),
     );
   if (mac)
     await requestMicrophone(systemPreferences, null).catch((error) => {
@@ -3624,7 +3650,7 @@ async function waylandCommand(event, input) {
       else mark(step);
     } else {
       if (previous?.error) throw previous.error;
-      if (!previous) throw Error("Focus a window before opening Opensky.");
+      if (!previous) throw Error("Focus a window before opening " + brand.name + ".");
       await wayland.send(step, previous, guard.signal, () => {
         if (!bar.isFocused() || !previous)
           throw Error("Paused · The target changed. Ask again.");
@@ -3753,7 +3779,7 @@ function nextQueued() {
 function queuedEnded(task, ok, reason) {
   presence?.setToolTip(voice ? listeningTip() : "Shadow");
   hub?.notify(ok ? "done" : "error", tr(notice(task, ok, reason)));
-  if (ok) hub?.acknowledge();
+  if (ok) hub?.acknowledge("neutral");
 }
 
 async function run(input) {
@@ -4147,7 +4173,7 @@ else
             if (op === "chooseFile") {
               taskFiles.current = null;
               const selection = await dialog.showOpenDialog(win, {
-                title: "Choose a file for Jiwa",
+                title: "Choose a file for " + brand.name,
                 properties: ["openFile"],
               });
               if (!selection.canceled && !busy && !voice)

@@ -1,6 +1,7 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
+const brand = require("./brand-data");
 const { setTimeout: wait } = require("node:timers/promises");
 const folders = ["pictures", "desktop", "downloads", "documents"];
 const fileActions = [
@@ -70,11 +71,12 @@ class TaskFiles {
         ? directory
         : folder
           ? this.folder(folder)
-          : path.join(this.folder("pictures"), require("./brand-data").name);
+          : path.join(this.folder("pictures"), brand.name);
     signal.throwIfAborted();
     await fs.mkdir(dir, { recursive: true });
     const name =
-      "Jiwa-" +
+      brand.name +
+      "-" +
       new Date().toISOString().replace(/[:.]/g, "-") +
       "-" +
       randomUUID().slice(0, 6) +

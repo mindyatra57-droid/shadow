@@ -226,3 +226,27 @@ test("a plural or a longer form of the word still finds it", () => {
   memory.add("task", { asked: "open the settings window" });
   assert.equal(memory.find("windows").length, 1);
 });
+
+test("entries this machine cannot open are counted, not passed off as empty", () => {
+  const root = temp();
+  const key = crypto.randomBytes(32);
+  new Memory({ root, clock: () => 1700000000000, cipher: cipherOf(key) }).add(
+    "task",
+    { asked: "Paint me a Goku", result: "Saved to Pictures" },
+  );
+  // No key at all: the app must say why nothing came back.
+  const noKey = new Memory({ root });
+  assert.deepEqual(noKey.find("Goku"), []);
+  assert.equal(noKey.locked, 1);
+  // A key that is not the one it was sealed with is the same story.
+  const wrongKey = new Memory({ root, cipher: cipherOf() });
+  assert.deepEqual(wrongKey.find("Goku"), []);
+  assert.equal(wrongKey.locked, 1);
+  // With the right key the entry is there, and nothing is counted as locked.
+  const right = new Memory({ root, cipher: cipherOf(key) });
+  assert.equal(right.find("Goku").length, 1);
+  assert.equal(right.locked, 0);
+  // The count is per read, not a running total.
+  assert.equal(right.find("nothing here").length, 0);
+  assert.equal(right.locked, 0);
+});
