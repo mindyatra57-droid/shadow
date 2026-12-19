@@ -87,7 +87,12 @@ function loadBar(options = {}) {
     },
     AudioContext: class {
       audioWorklet = { addModule: async () => {} };
-      currentTime = 1;
+      get currentTime() {
+        return options.audioClock ? options.audioClock.currentTime : 1;
+      }
+      get state() {
+        return options.audioClock?.state || "running";
+      }
       createBuffer(channels, n, rate) {
         const samples = new Float32Array(n);
         return { duration: n / rate, rate, getChannelData: () => samples };
@@ -110,7 +115,10 @@ function loadBar(options = {}) {
       createMediaStreamSource() {
         return { connect: () => ({ connect: () => ({}) }) };
       }
-      async resume() {}
+      async resume() {
+        if (options.audioClock)
+          options.audioClock.resumed = (options.audioClock.resumed || 0) + 1;
+      }
       async close() {}
     },
     AudioWorkletNode: class {
@@ -182,6 +190,34 @@ test("voice playback queues 24 kHz PCM and clears it on interruption or reset", 
   await ui("voiceAudio", bytes);
   assert.equal(sources.length, 3);
 });
+test("a stalled speaker clock does not cut off the rest of a long answer", async () => {
+  const sources = [];
+  const clock = { currentTime: 1, state: "running" };
+  const { submit, ui, processors } = loadBar({ sources, audioClock: clock });
+  await submit();
+  processors[0].port.onmessage({ data: new ArrayBuffer(960) });
+  // The provider sends audio faster than it plays. Twenty-five seconds of a
+  // long answer, with the speaker clock standing still.
+  const second = Buffer.alloc(48000);
+  for (let i = 0; i < 25; i++) await ui("voiceAudio", second);
+  assert.equal(sources.length, 25, "every chunk of the answer is played");
+  // The queue is moved up to the clock instead of running minutes ahead of it.
+  assert.ok(sources.at(-1).when < clock.currentTime + 12);
+});
+
+test("a suspended speaker clock is resumed instead of losing the answer", async () => {
+  const sources = [];
+  const clock = { currentTime: 1, state: "suspended" };
+  const { submit, ui, processors } = loadBar({ sources, audioClock: clock });
+  await submit();
+  processors[0].port.onmessage({ data: new ArrayBuffer(960) });
+  // Opening the microphone may already have asked the clock to start.
+  const before = clock.resumed || 0;
+  await ui("voiceAudio", Buffer.alloc(4800));
+  assert.equal((clock.resumed || 0) - before, 1, "the speaker clock is resumed");
+  assert.equal(sources.length, 1);
+});
+
 test("spoken words show in the bar and never land in the typed draft", async () => {
   const { get, sent, ui, submit, processors } = loadBar();
   await submit();

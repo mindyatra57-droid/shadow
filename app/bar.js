@@ -302,6 +302,10 @@ function releaseDisplay() {
 // the context rate. Only the microphone source is wired into the worklet.
 const replySources = new Set();
 let nextReply = 0;
+// How far ahead of the clock reply audio may be queued. The provider sends
+// audio faster than it plays, so a long answer builds a backlog; past this the
+// queue is moved up to now instead of the rest of the answer being dropped.
+const MAX_REPLY_BACKLOG = 8;
 function stopReplyAudio() {
   for (const source of replySources) {
     source.stop();
@@ -316,10 +320,18 @@ function playReply(bytes) {
     !context ||
     mode === "waiting" ||
     !bytes?.byteLength ||
-    bytes.byteLength % 2 ||
-    nextReply > context.currentTime + 20
+    bytes.byteLength % 2
   )
     return;
+  // A speaker clock that has been suspended or interrupted is the stall. While
+  // it is stopped the queue keeps moving past it, and without this the rest of
+  // a long answer is thrown away one chunk at a time.
+  if (context.state !== "running") context.resume?.()?.catch?.(() => {});
+  // A burst, or a clock that jumped while the machine was busy: catch up to
+  // now and keep playing. Losing a moment of the answer is better than losing
+  // the end of it.
+  if (nextReply - context.currentTime > MAX_REPLY_BACKLOG)
+    nextReply = context.currentTime + 0.05;
   const pcm = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const buffer = context.createBuffer(1, bytes.byteLength / 2, 24000);
   const samples = buffer.getChannelData(0);
