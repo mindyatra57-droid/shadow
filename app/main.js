@@ -96,6 +96,7 @@ const { Notes } = require("./notes");
 const rollback = require("./rollback");
 const { Abilities } = require("./abilities");
 const { Plan } = require("./plan");
+const inspect = require("./inspect");
 const { Memory } = require("./memory");
 // One WhatsApp session for the whole app. The profile, the QR and the send log
 // live in Shadow's own data folder, next to preferences.json.
@@ -115,6 +116,8 @@ let memoryStore = null;
 let memoryOn = false;
 // The local page served for a site that was just built, if one is running.
 let localServer = null;
+// What each app looked like when it was read, for this session.
+const appMaps = new inspect.Maps();
 function memory() {
   // Nothing is written before the app has its data folder.
   if (!memoryOn) return null;
@@ -1888,6 +1891,46 @@ async function execute(steps, localOnly, resolveStep) {
             : s.dry === true
               ? "Traced the stroke without pressing the button."
               : "Drew the stroke.";
+        continue;
+      }
+      if (a === "inspect") {
+        // Read the window before touching it: names, positions, and what looks
+        // selected. The map is kept, and the plan is made against it.
+        const frame = await media("frame").catch(() => null);
+        if (!frame) {
+          result = "I could not read the screen just now.";
+          hub?.notify("step", result);
+          continue;
+        }
+        const read = await require("./pointing")
+          .readWords(frame, signal)
+          .catch(() => null);
+        if (!read) {
+          result = "I could not read the text on this screen, so I will not touch it yet.";
+          hub?.notify("step", result);
+          continue;
+        }
+        const map = inspect.mapOf(read);
+        const app = s.text || frontApp()?.name || "this window";
+        appMaps.remember(app, map);
+        const selected = inspect.guessSelected(map);
+        result =
+          app +
+          ", " +
+          map.controls.length +
+          " controls: " +
+          inspect.describe(map) +
+          (selected.tool
+            ? " It looks like " + selected.tool + " is the tool in use, but I am guessing from the names."
+            : " I cannot tell from the text which tool is selected.");
+        hub?.notify("step", String(result).slice(0, 300));
+        try {
+          memory()?.add("task", {
+            asked: "inspect " + app,
+            result: map.controls.length + " controls",
+            ok: true,
+          });
+        } catch {}
         continue;
       }
       if (a === "contact") {

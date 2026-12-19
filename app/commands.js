@@ -349,6 +349,7 @@ const actions = [
   "animate",
   "reel",
   "contact",
+  "inspect",
   "apk",
   "serve",
   "double_click",
@@ -416,6 +417,11 @@ const abilityLines = [
     covers: ["draw"],
     phrase:
       "draw on screen along a path of points, which is how it draws in Paint",
+  },
+  {
+    covers: ["inspect"],
+    phrase:
+      "read an app before touching it: list the controls it can see with their positions, say what it thinks is selected, and keep that map for the session",
   },
   {
     covers: ["contact"],
@@ -730,6 +736,16 @@ function validate(steps) {
       }
       if (op === "audio" && (typeof s.text !== "string" || !s.text.trim()))
         throw Error("Adding sound needs the sound file");
+    }
+    if (a === "inspect") {
+      if (s.text !== undefined) {
+        if (typeof s.text !== "string" || s.text.length > 120)
+          throw Error("Name the app in one line");
+        s.text = s.text.trim();
+        if (!s.text) delete s.text;
+      }
+      delete s.path;
+      delete s.file;
     }
     if (a === "contact") {
       delete s.text;
