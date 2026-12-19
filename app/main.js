@@ -664,6 +664,46 @@ function write(next) {
   fs.writeFileSync(configPath, JSON.stringify(next), { mode: 0o600 });
   config = next;
 }
+// What is really on the screen right now, in the pixels the pointer moves in.
+async function screenPixels() {
+  const display = primary();
+  const physical =
+    process.platform === "win32"
+      ? screen.dipToScreenRect(null, display.bounds)
+      : display.bounds;
+  const sources = await desktopCapturer.getSources({
+    types: ["screen"],
+    thumbnailSize: {
+      width: Math.round(physical.width),
+      height: Math.round(physical.height),
+    },
+  });
+  if (!sources.length) return null;
+  const image = sources[0].thumbnail;
+  if (image.isEmpty()) return null;
+  const size = image.getSize();
+  return { bitmap: image.getBitmap(), width: size.width, height: size.height };
+}
+
+// The rectangle a stroke is allowed to touch: a real, mostly one-colour area
+// inside the window in front, checked against the screen rather than assumed.
+async function canvasRect() {
+  const client =
+    driver.clientRect?.() ||
+    (process.platform === "win32"
+      ? screen.dipToScreenRect(null, primary().bounds)
+      : primary().bounds);
+  const pixels = await screenPixels();
+  if (!pixels) return { ok: false, reason: "no_picture", client };
+  const { findCanvas } = require("./canvas");
+  const found = findCanvas({
+    bitmap: pixels.bitmap,
+    width: pixels.width,
+    height: pixels.height,
+    client,
+  });
+  return { ...found, client };
+}
 // The text of a setting's window never decides more than that setting.
 function change(name, value) {
   const next = setOption(config, name, value);
@@ -1812,27 +1852,42 @@ async function execute(steps, localOnly, resolveStep) {
           .slice(0, 200);
         if (points.length < 2)
           throw Error("A draw step needs at least two points on the 0-1000 grid.");
-        // A stroke goes onto the window in front, not across the whole screen:
-        // Paint has a ribbon above its canvas and a status bar under it, and a
-        // grid laid over the screen puts the top of the stroke in the ribbon.
-        // The window's client area is read first, the grid is laid over that,
-        // and every point is held inside it. When the platform cannot report
-        // the window, the screen is the fallback, converted to the units the
-        // pointer moves in.
-        const area =
-          driver.clientRect?.() ||
-          (process.platform === "win32"
-            ? screen.dipToScreenRect(null, primary().bounds)
-            : bounds);
-        // The bar is this app's own window. A stroke drawn while it still has
-        // the focus goes nowhere.
+        // A stroke goes onto a checked canvas, not across the screen: Paint has
+        // a ribbon above its canvas and a status bar under it, and a grid laid
+        // over the screen puts the top of the stroke in the ribbon. If there is
+        // no canvas in the window in front, nothing is drawn.
         if (bar?.isFocused()) {
           bar.hide();
           await delay(150);
         }
-        const physical = strokePoints(points, area, undefined, 2);
-        await driver.drag(physical, { pace: true });
-        result = "Drew the stroke.";
+        const canvas = await canvasRect();
+        if (!canvas.ok) {
+          result =
+            canvas.reason === "too_small"
+              ? "The window in front is too small to draw in."
+              : canvas.reason === "not_one_colour"
+                ? "I could not find a canvas in the window in front, so I did not draw."
+                : "I could not read the screen to check the canvas, so I did not draw.";
+          hub?.notify("step", result);
+          continue;
+        }
+        const physical = strokePoints(points, canvas.rect, undefined, 4);
+        if (!require("./canvas").insideCanvas(physical, canvas.rect)) {
+          result = "That stroke would leave the canvas, so I did not draw it.";
+          hub?.notify("step", result);
+          continue;
+        }
+        const outcome = await driver.drag(physical, {
+          pace: 30,
+          dry: s.dry === true,
+          shouldStop: () => token !== epoch || signal.aborted,
+        });
+        result =
+          outcome && outcome.ok === false
+            ? "Stopped the stroke partway."
+            : s.dry === true
+              ? "Traced the stroke without pressing the button."
+              : "Drew the stroke.";
         continue;
       }
       if (a === "contact") {
@@ -2278,46 +2333,87 @@ async function execute(steps, localOnly, resolveStep) {
         const picture = nativeImage.createFromPath(reference);
         if (picture.isEmpty()) throw Error("That file is not a picture I can read.");
         const size = picture.getSize();
-        const width = Math.min(700, size.width);
+        const width = Math.min(900, size.width);
         const height = Math.max(1, Math.round((size.height * width) / size.width));
         const small = width === size.width ? picture : picture.resize({ width, height });
+        // A stroke at a hand's pace costs about 30 ms a point, so the budget
+        // is what keeps one drawing to half a minute instead of five.
         const paths = pathsFromBitmap(
           small.toBitmap(),
           width,
           small.getSize().height,
+          { maxPoints: 1200 },
         );
         if (!paths.length)
           throw Error(
             "I could not find any lines in that picture. A drawing with clear outlines works best.",
           );
-        const area =
-          driver.clientRect?.() ||
-          (process.platform === "win32"
-            ? screen.dipToScreenRect(null, primary().bounds)
-            : bounds);
         if (bar?.isFocused()) {
           bar.hide();
           await delay(150);
         }
+        // Nothing is drawn until there is a checked canvas under the pointer.
+        const canvas = await canvasRect();
+        if (!canvas.ok) {
+          const why =
+            canvas.reason === "too_small"
+              ? "The window in front is too small to draw in. Make it bigger and say it again."
+              : canvas.reason === "not_one_colour"
+                ? "I could not find a canvas in the window in front. Open the drawing area and fill the window with it, then say it again."
+                : "I could not read the screen to check the canvas, so I did not draw anything.";
+          result = why;
+          hub?.notify("step", why);
+          continue;
+        }
+        const area = canvas.rect;
+        const focus = driver.active?.();
         const total = paths.reduce((n, path) => n + path.length, 0);
         let drawn = 0;
+        let stopped = false;
+        let focusLost = false;
         for (const path of paths) {
-          if (token !== epoch) throw Error("Cancelled");
-          const points = strokePoints(path, area, undefined, 3);
-          // Continuous strokes: the button goes down once per path and comes
-          // up at the end of it, so the pen never lifts mid-line.
-          await driver.drag(points, { pace: 9 });
+          if (token !== epoch || signal.aborted) {
+            stopped = true;
+            break;
+          }
+          // The window in front must still be the one the canvas was checked
+          // in, or the next press lands somewhere else entirely.
+          if (focus && driver.active?.() !== focus) {
+            focusLost = true;
+            break;
+          }
+          const points = strokePoints(path, area, undefined, 4);
+          if (!require("./canvas").insideCanvas(points, area)) {
+            stopped = true;
+            break;
+          }
+          // Continuous strokes, at a hand's pace, stoppable between points.
+          const outcome = await driver.drag(points, {
+            pace: 30,
+            dry: s.dry === true,
+            shouldStop: () => token !== epoch || signal.aborted,
+          });
+          if (!outcome || outcome.ok === false) {
+            stopped = true;
+            break;
+          }
           drawn += path.length;
           hub?.notify("step", `Drawing ${drawn} of ${total} points`);
         }
-        result =
-          "Drew " +
-          paths.length +
-          " lines from " +
-          path.basename(reference) +
-          " (" +
-          total +
-          " points).";
+        const name = path.basename(reference);
+        if (focusLost) result = `Stopped: the window changed while drawing ${name}. Nothing else was drawn.`;
+        else if (stopped) result = `Stopped after ${drawn} of ${total} points from ${name}.`;
+        else if (s.dry === true)
+          result = `Traced ${paths.length} lines from ${name} without pressing the button. Nothing was drawn.`;
+        else
+          result =
+            "Drew " +
+            paths.length +
+            " lines from " +
+            name +
+            " (" +
+            total +
+            " points).";
         try {
           memory()?.rememberDrawing({
             reference,

@@ -90,19 +90,33 @@ function quartz() {
         }
     },
     scroll: (dy) => emit(wheel(null, 0, 1, "int", -dy)),
-    async drag(points, { pace = false } = {}) {
-      if (!points?.length) return;
+    async drag(points, { pace = 0, dry = false, shouldStop = () => false } = {}) {
+      if (!points?.length) return { ok: true };
+      const rest = async () => {
+        if (!pace) return;
+        await new Promise((r) => setTimeout(r, pace));
+      };
+      if (dry) {
+        for (const p of points) {
+          if (shouldStop()) return { ok: false, reason: "stopped", dry: true };
+          emit(mouse(null, 5, p, 0));
+          await rest();
+        }
+        return { ok: true, dry: true };
+      }
       emit(mouse(null, 5, points[0], 0));
       emit(mouse(null, 1, points[0], 0));
       try {
         for (const p of points.slice(1)) {
+          if (shouldStop()) return { ok: false, reason: "stopped" };
           emit(mouse(null, 5, p, 0));
-          if (pace) await new Promise((r) => setTimeout(r, 15));
+          await rest();
         }
       } finally {
         const last = points[points.length - 1];
         emit(mouse(null, 2, last, 0));
       }
+      return { ok: true };
     },
     key(code, down, mask) {
       const e = keyboard(null, code, down);
@@ -192,21 +206,37 @@ function windows() {
     },
     scroll: (dy) => mouse(2048, 0, 0, -dy >>> 0, 0),
     // Draw along a path: press, travel, release. The release always happens,
-    // so a failed stroke can never leave the mouse button held down. Paced for
-    // a stroke: a brush follows the moves it is given, and a move that arrives
-    // before the last one has been drawn is thrown away.
-    async drag(points, { pace = false } = {}) {
-      if (!points?.length) return;
+    // so a failed stroke can never leave the mouse button held down. Three
+    // things a hand does and a machine gun does not: a pause between points
+    // that is never shorter than asked for, a check for stop between every
+    // point, and a dry run that traces the path without pressing at all.
+    async drag(points, { pace = 0, dry = false, shouldStop = () => false } = {}) {
+      if (!points?.length) return { ok: true };
+      const rest = async () => {
+        if (!pace) return;
+        const wait = Math.max(1, Math.round(pace * (0.85 + Math.random() * 0.3)));
+        await new Promise((r) => setTimeout(r, wait));
+      };
       this.move(points[0]);
+      if (dry) {
+        for (const p of points.slice(1)) {
+          if (shouldStop()) return { ok: false, reason: "stopped", dry: true };
+          this.move(p);
+          await rest();
+        }
+        return { ok: true, dry: true };
+      }
       mouse(2, 0, 0, 0, 0);
       try {
         for (const p of points.slice(1)) {
+          if (shouldStop()) return { ok: false, reason: "stopped" };
           this.move(p);
-          if (pace) await new Promise((r) => setTimeout(r, 6));
+          await rest();
         }
       } finally {
         mouse(4, 0, 0, 0, 0);
       }
+      return { ok: true };
     },
     key: (code, down) => key(code, down),
     type(value) {

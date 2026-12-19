@@ -606,6 +606,11 @@ const tool = {
               description:
                 "For whatsapp read and send: the chat name as it appears in WhatsApp, e.g. Rahul or Family group.",
             },
+            dry: {
+              type: "boolean",
+              description:
+                "For draw and sketch: trace the path without pressing the mouse button, so it can be checked before anything is drawn.",
+            },
             note: {
               type: "string",
               description:
@@ -833,6 +838,7 @@ function validate(steps) {
         s.text = s.text.trim();
       } else delete s.text;
     }
+    if (a === "draw" || a === "sketch") s.dry = s.dry === true;
     if (a === "sketch") {
       if (s.file !== undefined) {
         if (typeof s.file !== "string" || s.file.length > 400)
