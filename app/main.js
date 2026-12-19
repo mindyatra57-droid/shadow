@@ -1832,7 +1832,7 @@ async function execute(steps, localOnly, resolveStep) {
         // one-pixel skeleton, ordered paths, then the same stroke plumbing a
         // hand-drawn path uses.
         const { pathsFromBitmap } = require("./sketch");
-        const reference = s.file || taskFiles.current;
+        const reference = s.file || taskFiles.current?.file;
         if (!reference)
           throw Error(
             "A sketch needs a picture: save or choose one first, or name a file.",
