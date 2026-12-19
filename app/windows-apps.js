@@ -23,6 +23,34 @@ const apps = {
     label: "WhatsApp",
     id: "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App",
   },
+  paint: {
+    label: "Paint",
+    paths: ["System32/mspaint.exe", "Sysnative/mspaint.exe"],
+    roots: "system",
+  },
+  notepad: {
+    label: "Notepad",
+    paths: ["System32/notepad.exe", "Sysnative/notepad.exe"],
+    roots: "system",
+  },
+  cmd: {
+    label: "Command Prompt",
+    paths: ["System32/cmd.exe", "Sysnative/cmd.exe"],
+    roots: "system",
+  },
+  powershell: {
+    label: "PowerShell",
+    paths: [
+      "System32/WindowsPowerShell/v1.0/powershell.exe",
+      "Sysnative/WindowsPowerShell/v1.0/powershell.exe",
+    ],
+    roots: "system",
+  },
+  snipping: {
+    label: "Snipping Tool",
+    paths: ["System32/SnippingTool.exe", "Sysnative/SnippingTool.exe"],
+    roots: "system",
+  },
   teams: { label: "Teams", id: "MSTeams_8wekyb3d8bbwe!MSTeams" },
 };
 const windowsApps = Object.freeze(Object.keys(apps));
@@ -78,11 +106,15 @@ async function openWindowsApp(
     }
     args.push("shell:AppsFolder\\" + app.id);
   } else {
-    for (const root of new Set([
-      env.ProgramFiles,
-      env.ProgramW6432,
-      env["ProgramFiles(x86)"],
-    ]))
+    const roots =
+      app.roots === "system"
+        ? [env.SystemRoot]
+        : [
+            env.ProgramFiles,
+            env.ProgramW6432,
+            env["ProgramFiles(x86)"],
+          ];
+    for (const root of new Set(roots.filter(Boolean)))
       for (const relative of app.paths) add(root, relative);
     if (app.user) add(env.LOCALAPPDATA, app.user);
   }

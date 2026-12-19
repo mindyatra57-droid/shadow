@@ -1429,6 +1429,30 @@ function mark(s) {
   clearTimeout(clearMarks);
   if (s.action !== "numbers") clearMarks = setTimeout(clearOverlay, 7000);
 }
+// Open anything by name. A name the app knows opens directly; any other name
+// goes through the Start search, because refusing "print app" is not an answer.
+// Whatever happens is checked, so "opened" means a window actually changed.
+async function openAny(name) {
+  const clean = String(name || "").trim();
+  if (!clean) throw Error("Name the app to open.");
+  const known = appName(clean);
+  if (programs[known] || folders.includes(known) || (process.platform === "win32" && windowsApps.includes(known)))
+    return { how: "direct", opened: await openProgram(known) };
+  if (process.platform !== "win32") {
+    await openProgram(known);
+    return { how: "direct" };
+  }
+  // Start search: the Windows key, the name, Enter.
+  const before = driver.active?.();
+  await driver.press("meta", signal);
+  await delay(450);
+  await driver.type(clean);
+  await delay(900);
+  await driver.press("enter", signal);
+  await delay(1400);
+  const after = driver.active?.();
+  return { how: "search", opened: after && after !== before, before, after };
+}
 async function openProgram(name) {
   if (process.platform === "win32" && name === "chrome") {
     await new Promise((ok, fail) => {
@@ -1831,10 +1855,20 @@ async function execute(steps, localOnly, resolveStep) {
         continue;
       }
       if (a === "open") {
-        await openProgram(s.text);
+        const outcome = await openAny(s.text);
         if (!localOnly) await delay(220);
         await verify();
         if (guard.unverified) break;
+        // A search that opened nothing is not a success. Say so, and ask which
+        // app was meant instead of pretending.
+        if (outcome.how === "search" && outcome.opened === false) {
+          result =
+            'I searched Start for "' +
+            s.text +
+            '" and no window opened. Which app did you mean?';
+          hub?.notify("step", result);
+          continue;
+        }
         continue;
       }
       if (a === "draw") {

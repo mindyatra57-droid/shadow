@@ -207,7 +207,7 @@ test("closed LocalVision client ignores ask, audio, and repeated fail calls", as
 
 test("LocalVision gives the model one retry when Opensky rejects its steps", async () => {
   const replies = [
-    { answer: "", steps: [{ action: "open", text: "YouTube" }] },
+    { answer: "", steps: [{ action: "open", text: "https://www.youtube.com/" }] },
     { answer: "", steps: [{ action: "open", text: "Safari" }] },
     { answer: "Opened", steps: [] },
   ];
@@ -250,7 +250,7 @@ test("LocalVision stops after a second rejected batch without acting", async () 
         message: {
           content: JSON.stringify({
             answer: "",
-            steps: [{ action: "open", text: "YouTube" }],
+            steps: [{ action: "open", text: "https://www.youtube.com/" }],
           }),
         },
       });

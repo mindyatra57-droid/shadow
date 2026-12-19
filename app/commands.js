@@ -40,6 +40,29 @@ const aliases = {
   "system preferences": "settings",
   "photo booth": "camera",
   "apple music": "music",
+  "ms paint": "paint",
+  mspaint: "paint",
+  "paint 3d": "paint",
+  paint: "paint",
+  "print app": "print",
+  print: "print",
+  "snipping tool": "snipping",
+  "screen shot": "snipping",
+  screenshot: "snipping",
+  "command prompt": "cmd",
+  terminal: "powershell",
+  "windows terminal": "powershell",
+  "windows powershell": "powershell",
+  "file manager": "files",
+  explorer: "files",
+  "google chrome": "chrome",
+  chrome: "chrome",
+  firefox: "firefox",
+  brave: "brave",
+  "media player": "media",
+  vlc: "vlc",
+  "7zip": "sevenzip",
+  "7 zip": "sevenzip",
 };
 // "Chrome", "Google Chrome.app" and "Safari" mean listed programs.
 function appName(text) {
@@ -140,6 +163,15 @@ function spoken(input) {
     .replace(/\s+/g, " ");
   return withoutCommandPrefix(text).replace(/,? please$/, "");
 }
+// Names that must never reach an object lookup.
+const reservedNames = new Set([
+  "__proto__",
+  "constructor",
+  "prototype",
+  "tostring",
+  "valueof",
+  "hasownproperty",
+]);
 const chineseCommands = (language = "auto") =>
   ["auto", "zh", "zh-Hans", "zh-Hant"].includes(language);
 const arrows = { 左: "left", 右: "right", 上: "up", 下: "down" };
@@ -217,6 +249,38 @@ function local(input, language, platform = process.platform) {
     )
   )
     return { action: "notes", op: "stop" };
+  // "Print app khol", "paint kholo". A Hinglish open phrase names an app even
+  // when the app is one this build has never heard of, so it is taken here and
+  // the opener decides whether to look it up or search Start. The English
+  // "open X" is only taken when X is a name this build knows: a sentence in
+  // another language that happens to start with "open" belongs to the model.
+  const hinglishOpen =
+    /^(?:kholo|khol do|khol)\s+([\s\S]{2,40})$/i.exec(text) ||
+    /^([\s\S]{2,40}?)\s+(?:kholo|khol do|khol de|khol|open karo|chalu karo|start karo)$/i.exec(
+      text,
+    );
+  const englishOpen = /^(?:open|launch|start)\s+([\s\S]{2,40})$/i.exec(text);
+  const opened =
+    hinglishOpen ||
+    (englishOpen && appNames.includes(appName(englishOpen[1].trim())) ? englishOpen : null);
+  if (opened) {
+    const said = opened[1]
+      .trim()
+      .replace(/^(?:my|the)\s+/i, "")
+      .replace(/[\p{P}\p{S}]+$/u, "")
+      .replace(/\s+(?:folder|app|window)$/i, "")
+      .trim();
+    // Not an app name: a prototype key, or a whole sentence with a second
+    // verb in it. Those belong to the model, not to a one-line phrase.
+    const wrong =
+      reservedNames.has(said.toLowerCase()) ||
+      said.split(/\s+/).length > 3 ||
+      /\b(?:and|then|phir|aur)\b/i.test(said) ||
+      /\b(?:mat|nahi|nahin|don'?t|do not|not)\b/i.test(said) ||
+      /[\\/&;|<>$`"'(){}\[\]]/.test(said) ||
+      /\s\.exe\b/i.test(said);
+    if (!wrong && said) return { action: "open", text: appName(said) };
+  }
   // "Install Firefox", "Firefox install karo".
   const install =
     /^(?:install|download and install) ([\s\S]{2,60})$/.exec(text.trim()) ||
@@ -701,9 +765,36 @@ function validate(steps) {
       else delete s.target;
     }
     if (a === "open") {
-      const name = appName(s.text);
-      if (!appNames.includes(name)) throw Error("Unsupported app");
-      s.text = name;
+      // A name that is not in the list is not refused any more: the opener
+      // tries the known list first, then the Start search, and says plainly
+      // when nothing opened. Only something that is not a name at all fails.
+      const said = String(s.text || "")
+        .replace(/[\p{Cc}\p{Cf}]/gu, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      // A name is a name. A path, a web address, a scheme handler or a
+      // program file is not, and neither is a key that would reach an object
+      // prototype: those are how an "open" turns into running something else.
+      const looksLikeSomethingElse =
+        !said ||
+        said.length > 40 ||
+        !/[\p{L}\p{N}]/u.test(said) ||
+        reservedNames.has(said.toLowerCase()) ||
+        /[\\/]/.test(said) ||
+        /^[a-z][a-z0-9+.-]*:/i.test(said) ||
+        /\.(?:exe|bat|cmd|ps1|msi|com|scr|js|vbs|lnk)$/i.test(said) ||
+        said.split(/\s+/).length > 3 ||
+        /\b(?:and|then)\b/i.test(said) ||
+        !/^[\p{L}\p{N} .&+'#@-]+$/u.test(said);
+      if (looksLikeSomethingElse) throw Error("Unsupported app");
+      // A Windows app named on another platform is still not openable here.
+      if (
+        process.platform !== "win32" &&
+        windowsApps.includes(appName(said))
+      )
+        throw Error("Unsupported app");
+      const name = appName(said);
+      s.text = appNames.includes(name) ? name : said;
     }
     if (a === "press") {
       s.text = normalizeShortcut(s.text);

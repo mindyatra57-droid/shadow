@@ -477,12 +477,11 @@ test("open accepts listed programs in any case and common aliases", () => {
   }
 });
 
-test("open still rejects web addresses and anything unlisted", () => {
+test("open rejects paths, addresses, program files and prototype keys", () => {
   for (const text of [
-    "YouTube",
-    "youtube.com",
     "https://www.youtube.com/",
     "chrome.exe",
+    "setup.msi",
     "/tmp",
     "__proto__",
     "file:///etc/passwd",
@@ -495,4 +494,9 @@ test("open still rejects web addresses and anything unlisted", () => {
       /Unsupported app/,
       text,
     );
+  // A name this build has never heard of is no longer refused: the opener
+  // tries the known list, then the Start search, and says what happened.
+  assert.deepEqual(validate([{ action: "open", text: "Blender" }]), [
+    { action: "open", text: "Blender" },
+  ]);
 });
