@@ -344,35 +344,116 @@ const actions = [
 const { effects } = require("./controls/cost");
 const number = { type: "number", minimum: 0, maximum: 1000 };
 const maxSteps = 8;
-// What this build can actually do, written for the model and for the person
-// asking. Built from the actions that exist, so it cannot drift into claims.
+// What this build can actually do, in words, with the actions each line
+// covers. The list handed to the model is built from this table and from the
+// action list itself: a test fails if any action has no line here, so what
+// Shadow says it can do cannot drift away from what it can do.
+const abilityLines = [
+  {
+    covers: [],
+    phrase:
+      "see the screen and read the buttons, links, boxes and labels on it",
+  },
+  {
+    covers: ["click", "double_click", "right_click", "move", "scroll"],
+    phrase:
+      "click, double-click and right-click a named control, scroll, and move the pointer",
+  },
+  {
+    covers: ["type", "press"],
+    phrase:
+      "type text and press keyboard shortcuts, including Windows key combinations",
+  },
+  {
+    covers: ["open"],
+    phrase: "open an app by name, and use the Start search for others",
+  },
+  {
+    covers: [
+      "close_window",
+      "minimize_window",
+      "maximize_window",
+      "restore_window",
+      "snap_left",
+      "snap_right",
+    ],
+    phrase:
+      "move, close, minimise, maximise, restore and snap windows, and show the desktop",
+  },
+  {
+    covers: ["save_screenshot", "select_file", "attach_file", "gmail_compose"],
+    phrase:
+      "save a screenshot, choose a file, attach it in the browser, and compose a Gmail message",
+  },
+  {
+    covers: ["label", "box", "line", "copy_region", "record"],
+    phrase:
+      "highlight things on screen, copy a region to the clipboard, and record a short clip",
+  },
+  {
+    covers: ["draw"],
+    phrase:
+      "draw on screen along a path of points, which is how it draws in Paint",
+  },
+  {
+    covers: ["run"],
+    phrase:
+      "run a shell command, which covers writing files, editing code, saving a file and downloading; anything destructive asks the person first",
+  },
+  {
+    covers: ["drives"],
+    phrase: "check the drives and how much space is left",
+  },
+  {
+    covers: ["install_app"],
+    platform: "win32",
+    phrase: "install an app by name on Windows, after checking the exact package",
+  },
+  {
+    covers: ["install_app"],
+    platform: "other",
+    phrase: "install an app by name on Windows only",
+  },
+  {
+    covers: ["whatsapp"],
+    phrase:
+      "read and send WhatsApp messages, one chat and one message at a time, after one QR scan with his phone",
+  },
+  {
+    covers: ["notes"],
+    phrase:
+      "write one file of class notes while it listens, off until he says start",
+  },
+  {
+    covers: ["rollback"],
+    phrase:
+      "go back one version if an update goes wrong, from the version's own installer",
+  },
+  {
+    covers: ["teach"],
+    phrase:
+      "write itself a new ability out of the actions it already has, keep it in its own folder, and remove it on request",
+  },
+  {
+    covers: ["wait"],
+    phrase: "wait for the screen to settle before the next step",
+  },
+];
+// The one thing it holds back on, always. Not a build limitation: a rule.
+const refusals = [
+  "change Windows security settings, disable Defender or bypass SmartScreen; the way past a warning is a signed build, not a workaround",
+];
 function capabilities(platform = process.platform) {
-  const can = [
-    "see the screen and read the buttons, links, boxes and labels on it",
-    "click, double-click and right-click a named control, scroll, and move the pointer",
-    "type text and press keyboard shortcuts, including Windows key combinations",
-    "open an app by name, and use the Start search for others",
-    "move, close, minimise, maximise, restore and snap windows, and show the desktop",
-    "save a screenshot, choose a file, attach it in the browser, and compose a Gmail message",
-    "highlight things on screen, copy a region to the clipboard, and record a short clip",
-    "check the drives and how much space is left",
-    "read and send WhatsApp messages, after one QR scan with his phone",
-    "go back one version if an update goes wrong, from the version's own installer",
-    "write itself a new ability out of the actions it already has, keep it in its own folder, and remove it on request",
-    "draw on screen along a path of points, which is how it draws in Paint",
-    "run a shell command, which covers writing files, editing code and downloads; anything destructive asks the person first",
-    platform === "win32"
-      ? "install an app by name on Windows, after checking the exact package"
-      : "install an app by name on Windows only",
-  ];
+  const windows = platform === "win32";
+  const can = abilityLines
+    .filter((line) => !line.platform || (line.platform === "win32") === windows)
+    .map((line) => line.phrase);
   const cannot = [
-    "change Windows security settings, disable Defender or bypass SmartScreen; the way past a warning is a signed build, not a workaround",
-    "download a file from the internet on its own",
-    "keep working after a task ends, or watch and listen in the background",
+    ...refusals,
+    "keep watching the screen or the microphone after a task ends; the background queue runs the tasks he queued, one after another, and nothing more",
   ];
   return { can, cannot };
 }
-
 const tool = {
   type: "function",
   name: "desktop",
@@ -635,4 +716,5 @@ module.exports = {
   tool,
   maxSteps,
   capabilities,
+  abilityLines,
 };
