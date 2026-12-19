@@ -29,8 +29,22 @@ window.readPulse((event) => {
 // A soft two-note chime, synthesized here so no file is needed: rising when
 // Jiwa starts listening, falling when it stops. Quiet, short and rounded,
 // like a smart speaker's acknowledgement.
+// The feeling the model chose colours the words it says, and it colours these
+// sounds too: the same two notes sit higher and closer together for happy,
+// lower and slower for sad, so a stop in the middle of a sad answer does not
+// arrive as a bright little ping.
+const feelings = {
+  neutral: [1, 1],
+  warm: [1.03, 0.96],
+  happy: [1.09, 1.08],
+  excited: [1.14, 1.16],
+  calm: [0.97, 0.86],
+  serious: [0.93, 0.9],
+  sad: [0.88, 0.78],
+  playful: [1.11, 1.12],
+};
 let audio;
-function chime(kind) {
+function chime(kind, emotion) {
   audio ??= new AudioContext();
   if (audio.state === "suspended") audio.resume();
   const start = audio.currentTime + 0.03;
@@ -39,6 +53,7 @@ function chime(kind) {
     off: [783.99, 523.25],
     complete: [523.25, 659.25],
   }[kind] || [659.25, 987.77];
+  const [pitch, pace] = feelings[emotion] || feelings.neutral;
   const out = audio.createGain();
   out.gain.value = 0.16;
   const soften = audio.createBiquadFilter();
@@ -46,7 +61,7 @@ function chime(kind) {
   soften.frequency.value = 3800;
   out.connect(soften).connect(audio.destination);
   notes.forEach((frequency, i) => {
-    const at = start + i * 0.12;
+    const at = start + i * (0.12 / pace);
     // A pure tone with faint overtones sounds like a soft bell, not a beep.
     for (const [overtone, level, ring] of [
       [1, 1, 0.9],
@@ -55,7 +70,7 @@ function chime(kind) {
     ]) {
       const tone = audio.createOscillator();
       tone.type = "sine";
-      tone.frequency.value = frequency * overtone;
+      tone.frequency.value = frequency * pitch * overtone;
       const env = audio.createGain();
       env.gain.setValueAtTime(0.0001, at);
       env.gain.exponentialRampToValueAtTime(level, at + 0.015);

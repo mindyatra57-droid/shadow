@@ -1299,8 +1299,10 @@ function stop(message = "") {
   const listened = voice;
   voice = busy = false;
   awaitingMic = false;
-  // The dashboard plays the closing chime and listens for Hey Jiwa again.
-  if (listened) hub?.notify("ended", "Voice session ended");
+  // The dashboard plays the closing chime and listens for Hey Jiwa again. The
+  // chime keeps the feeling of the answer that just ended.
+  if (listened)
+    hub?.notify("ended", "Voice session ended", Live.peekEmotion?.());
   visibility?.restore();
   presence?.setToolTip("Jiwa");
   globalShortcut.unregister("Escape");
@@ -3264,7 +3266,8 @@ function connect(voiceSession = false) {
     },
     stopAudio: () => ui("silence"),
     acknowledge: () => {
-      if (voice && config.liveReplies !== false) hub?.acknowledge();
+      if (voice && config.liveReplies !== false)
+        hub?.acknowledge(Live.peekEmotion?.());
     },
     numbers: (text) => {
       const command = numberCommand(text, numbers.active, config.language);

@@ -25,6 +25,11 @@ function takeEmotion() {
   replyEmotion = null;
   return value;
 }
+// The same feeling, read without using it up: a stop or a cancel that lands in
+// the same moment should sound like the answer it interrupted.
+function peekEmotion() {
+  return replyEmotion;
+}
 
 function toolSteps(call) {
   let parsed;
@@ -423,3 +428,4 @@ class Live {
 module.exports = Live;
 module.exports.instructions = instructions;
 module.exports.takeEmotion = takeEmotion;
+module.exports.peekEmotion = peekEmotion;

@@ -406,11 +406,11 @@ function start(adapter) {
   pulse.setContentProtection(true);
   pulse.loadFile(path.join(__dirname, "pulse.html"));
   w.on("restore", () => pulse.isDestroyed() || pulse.hide());
-  const notify = (kind, text = "") => {
+  const notify = (kind, text = "", emotion = lastEmotion) => {
     if (kind === "voice" || kind === "stop") disableWake();
-    if (kind === "voice") chime("on");
+    if (kind === "voice") chime("on", emotion);
     if (kind === "ended") {
-      chime("off");
+      chime("off", emotion);
       // Hands-free: listen for Hey Jiwa again once the AI voice session ends.
       if (wakeMode && !listener && !w.isDestroyed())
         setTimeout(() => {
@@ -816,7 +816,7 @@ function start(adapter) {
     web,
     window: w,
     occupied,
-    acknowledge: () => chime("complete"),
+    acknowledge: (emotion) => chime("complete", emotion ?? lastEmotion),
   };
 }
 module.exports = { start, translateCommand, search, chrome };
