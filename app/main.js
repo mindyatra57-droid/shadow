@@ -2340,34 +2340,41 @@ async function execute(steps, localOnly, resolveStep) {
           continue;
         }
         if (s.op === "export") {
-          const { exportZip } = require("./serve");
-          let job;
+          // Zipped here, in the app: no PowerShell and no shell command, so a
+          // file that is open in another program is left out and said, not a
+          // raw error from a program he never asked for.
+          const { zipFolder } = require("./serve");
+          let zipped;
           try {
-            job = exportZip(s.text, s.path);
+            zipped = await zipFolder(s.text, s.path);
           } catch (error) {
             result = error.message;
             hub?.notify("step", result);
             continue;
           }
-          const zipped = await new Promise((resolve) =>
-            execFile(
-              job.tool,
-              job.args,
-              { cwd: job.cwd, timeout: 120000 },
-              (error, stdout, stderr) =>
-                resolve({
-                  ok: !error,
-                  why: String(stderr || error?.message || "").slice(0, 200),
-                }),
-            ),
-          );
-          result = zipped.ok
-            ? "Made " +
-              s.path +
-              " from " +
-              s.text +
-              ". That is the whole site in one file: it is ready to publish, and putting it live is his step or yours, because no account of his lives inside this app."
-            : "I could not make the zip: " + zipped.why;
+          result =
+            "Made " +
+            zipped.path +
+            " from " +
+            s.text +
+            ": " +
+            zipped.files +
+            " file" +
+            (zipped.files === 1 ? "" : "s") +
+            " in one zip." +
+            (zipped.skipped.length
+              ? " " +
+                zipped.skipped.length +
+                " file" +
+                (zipped.skipped.length === 1 ? " was" : "s were") +
+                " open in another program and left out: " +
+                zipped.skipped
+                  .slice(0, 5)
+                  .map((one) => one.name)
+                  .join(", ") +
+                "."
+              : "") +
+            " That is the whole site in one file: it is ready to publish, and putting it live is his step or yours, because no account of his lives inside this app.";
           hub?.notify("step", result.slice(0, 300));
           continue;
         }
@@ -2384,7 +2391,9 @@ async function execute(steps, localOnly, resolveStep) {
           folder +
           " at " +
           localServer.url +
-          " on this PC only. Say \"stop the local page\" when you are done.";
+          " on this PC" +
+          (localServer.phone ? ", and at " + localServer.phone + " from his phone on the same WiFi" : "") +
+          ". An edit shows up on its own, without a refresh. Say \"stop the local page\" when you are done.";
         hub?.notify("step", result);
         try {
           memory()?.add("site", {
@@ -4117,4 +4126,7 @@ app.on("before-quit", () => {
 app.on("will-quit", () => {
   cleanup();
   globalShortcut.unregisterAll();
+  // A page served for him stops with the app, instead of answering on the
+  // network behind a window that is gone.
+  require("./serve").closeAll().catch(() => {});
 });
