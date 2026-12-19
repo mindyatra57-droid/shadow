@@ -92,8 +92,12 @@ const { Hotkey, labels } = require("./hotkey");
 const { useConnectorFolder, installConnector } = require("./connector");
 const codex = require("./codex");
 const whatsapp = require("./whatsapp");
+const { Notes } = require("./notes");
 // One WhatsApp session for the whole app. The profile, the QR and the send log
 // live in Shadow's own data folder, next to preferences.json.
+// Class notes: one writer for the app, and only while he has asked for it.
+// Off in a fresh install; the first ask says what it does before it starts.
+let notesSession = null;
 let whatsappService = null;
 function wa() {
   if (!whatsappService)
@@ -1779,6 +1783,49 @@ async function execute(steps, localOnly, resolveStep) {
         hub?.notify("step", report);
         continue;
       }
+      if (a === "notes") {
+        if (s.op === "stop") {
+          const file = notesSession ? notesSession.finish() : null;
+          notesSession = null;
+          result = file
+            ? "Class notes saved to " + file + "."
+            : "Class notes were not running.";
+          hub?.notify("step", result);
+          continue;
+        }
+        // Off unless he turns it on. The first ask explains, then asks.
+        if (config.classNotes !== true && !s.force) {
+          result =
+            'Class notes are off. Say "start class notes anyway" and I write down what is said into one file until you stop me. Nothing is recorded until you do, and the school and the teacher decide that with you.';
+          hub?.notify("step", result);
+          continue;
+        }
+        if (notesSession) {
+          result = "Class notes are already on: " + notesSession.file;
+          hub?.notify("step", result);
+          continue;
+        }
+        if (config.classNotes !== true) {
+          config = { ...config, classNotes: true };
+          write(config);
+        }
+        const folder = path.join(
+          app.getPath("documents"),
+          brand.name + " notes",
+        );
+        notesSession = new Notes({
+          folder,
+          title: "Class notes " + new Date().toLocaleDateString(),
+          enabled: true,
+        });
+        const file = notesSession.start();
+        result =
+          "Class notes on, writing to " +
+          file +
+          '. Say "stop class notes" when the class ends.';
+        hub?.notify("step", result);
+        continue;
+      }
       if (a === "whatsapp") {
         const service = wa();
         // Reading needs the session up; sending and linking do their own
@@ -2162,6 +2209,8 @@ function connect(voiceSession = false) {
     point: (text) => guard.point(text, config.language),
     partial: (text) => ui("partial", latin(text)),
     heard: (text) => {
+      // A class being written down hears everything, even in hands-free.
+      notesSession?.hear(text);
       if (!voice || reviewing()) return;
       const words = latin(text).slice(-160);
       ui("heard", words);

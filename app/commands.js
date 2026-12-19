@@ -168,6 +168,29 @@ function local(input, language, platform = process.platform) {
     )
   )
     return { action: "drives" };
+  // Class notes: off until he says so. The second form is the yes.
+  const notesOn =
+    /^(?:start|begin|chalu karo) (?:the )?(?:class |lecture )?notes?(?: anyway| please)?$/.exec(
+      text.trim(),
+    ) ||
+    /^(?:class |lecture )?notes? (?:start|shuru) (?:karo|kar do)$/.exec(
+      text.trim(),
+    );
+  if (notesOn)
+    return {
+      action: "notes",
+      op: "start",
+      force: /anyway/.test(text),
+    };
+  if (
+    /^(?:stop|end|finish|close) (?:the )?(?:class |lecture )?notes?$/.test(
+      text.trim(),
+    ) ||
+    /^(?:class |lecture )?notes? (?:stop|band) (?:karo|kar do)$/.test(
+      text.trim(),
+    )
+  )
+    return { action: "notes", op: "stop" };
   // "Install Firefox", "Firefox install karo".
   const install =
     /^(?:install|download and install) ([\s\S]{2,60})$/.exec(text.trim()) ||
@@ -281,6 +304,7 @@ const actions = [
   "drives",
   "install_app",
   "whatsapp",
+  "notes",
   "run",
   "move",
   "click",
@@ -453,6 +477,13 @@ function validate(steps) {
     if (a === "press") {
       s.text = normalizeShortcut(s.text);
       if (!chordOnly.test(s.text)) throw Error("Unsupported shortcut");
+    }
+    if (a === "notes") {
+      const op = s.op === undefined ? "start" : s.op;
+      if (!["start", "stop"].includes(op)) throw Error("Unsupported notes action");
+      s.op = op;
+      s.force = s.force === true;
+      delete s.text;
     }
     if (a === "whatsapp") {
       const op = s.op === undefined ? "status" : s.op;
