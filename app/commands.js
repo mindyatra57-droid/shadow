@@ -331,6 +331,9 @@ const actions = [
   "draw",
   "sketch",
   "plan",
+  "recall",
+  "video",
+  "serve",
   "double_click",
   "right_click",
   "scroll",
@@ -396,6 +399,21 @@ const abilityLines = [
     covers: ["draw"],
     phrase:
       "draw on screen along a path of points, which is how it draws in Paint",
+  },
+  {
+    covers: ["video"],
+    phrase:
+      "cut, join, caption, add sound to and reshape video with ffmpeg, and say where the file went",
+  },
+  {
+    covers: ["serve"],
+    phrase:
+      "serve a folder from this PC on a local address so the page can be opened in a browser, and stop it again",
+  },
+  {
+    covers: ["recall"],
+    phrase:
+      "look back through what it did before, by task, conversation, drawing, site or video, and say what happened",
   },
   {
     covers: ["plan"],
@@ -528,6 +546,13 @@ const tool = {
                 "set",
                 "next",
                 "done",
+                "cut",
+                "join",
+                "caption",
+                "audio",
+                "reel",
+                "start",
+                "stop",
               ],
               description:
                 "For whatsapp: status checks the link, unread lists chats with new messages, read opens one chat, send posts a message, link opens the QR window. Leave it out for status. For teach: add writes a new ability, remove deletes one by name, list says what exists.",
@@ -623,6 +648,51 @@ function validate(steps) {
     if (a === "press") {
       s.text = normalizeShortcut(s.text);
       if (!chordOnly.test(s.text)) throw Error("Unsupported shortcut");
+    }
+    if (a === "video") {
+      const op = s.op === undefined ? "" : s.op;
+      if (!["cut", "join", "caption", "audio", "reel"].includes(op))
+        throw Error("Say what to do with the video: cut, join, caption, audio or reel");
+      if (typeof s.file !== "string" || !s.file.trim() || s.file.length > 400)
+        throw Error("A video step needs the input file");
+      s.file = s.file.trim();
+      if (typeof s.path !== "string" || !s.path.trim() || s.path.length > 400)
+        throw Error("A video step needs the output path");
+      s.path = s.path.trim();
+      if (s.seconds !== undefined) {
+        const n = Number(s.seconds);
+        if (!Number.isFinite(n) || n <= 0 || n > 3600)
+          throw Error("Give the length in seconds, under an hour");
+        s.seconds = n;
+      }
+      if (op === "join" || op === "caption") {
+        if (typeof s.text !== "string" || !s.text.trim())
+          throw Error(
+            op === "join"
+              ? "A join needs the other files, one per line"
+              : "A caption needs the lines to show, one per line",
+          );
+        s.text = s.text.trim();
+      }
+      if (op === "audio" && (typeof s.text !== "string" || !s.text.trim()))
+        throw Error("Adding sound needs the sound file");
+    }
+    if (a === "serve") {
+      const op = s.op === undefined ? "start" : s.op;
+      if (!["start", "stop"].includes(op))
+        throw Error("Say whether to start or stop the local page");
+      s.op = op;
+      if (op === "start") {
+        if (typeof s.text !== "string" || !s.text.trim())
+          throw Error("Name the folder to serve");
+        s.text = s.text.trim().slice(0, 400);
+      } else delete s.text;
+    }
+    if (a === "recall") {
+      if (typeof s.text !== "string" || s.text.length > 300)
+        throw Error("Ask what to look for");
+      s.text = s.text.trim();
+      if (!s.text) throw Error("Ask what to look for");
     }
     if (a === "plan") {
       const op = s.op === undefined ? "set" : s.op;

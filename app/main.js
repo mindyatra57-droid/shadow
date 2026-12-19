@@ -96,6 +96,7 @@ const { Notes } = require("./notes");
 const rollback = require("./rollback");
 const { Abilities } = require("./abilities");
 const { Plan } = require("./plan");
+const { Memory } = require("./memory");
 // One WhatsApp session for the whole app. The profile, the QR and the send log
 // live in Shadow's own data folder, next to preferences.json.
 // Class notes: one writer for the app, and only while he has asked for it.
@@ -109,6 +110,20 @@ let abilitiesOn = false;
 // The plan for the task in front, so the bar can say which step is running and
 // a failure can name the step it happened on.
 let taskPlan = null;
+// Everything Shadow remembers, in its own folders under the data folder.
+let memoryStore = null;
+let memoryOn = false;
+// The local page served for a site that was just built, if one is running.
+let localServer = null;
+function memory() {
+  // Nothing is written before the app has its data folder.
+  if (!memoryOn) return null;
+  if (!memoryStore && typeof app.getPath === "function")
+    memoryStore = new Memory({
+      root: path.join(app.getPath("userData"), "memory"),
+    });
+  return memoryStore;
+}
 const noAbilities = {
   match: () => null,
   names: () => [],
@@ -1204,6 +1219,19 @@ function listeningTip() {
     : tr("Opensky · Listening");
 }
 function finish(message, kind = "done") {
+  // What was asked and what came of it, kept before anything else.
+  try {
+    const asked = String(request || "").trim();
+    if (asked && !/^(?:Cancelled|Action cancelled)$/.test(asked))
+      memory()?.add("task", {
+        asked,
+        result: String(message || "").slice(0, 300),
+        ok: kind === "done",
+        plan: taskPlan?.usable ? taskPlan.steps : undefined,
+      });
+  } catch {
+    console.warn("Could not write to memory.");
+  }
   // Hands-free: the model already heard that nothing changed and answered.
   if ((guard.unverified || guard.unverifiedClick) && reviewMode() !== "never") {
     kind = "notice";
@@ -1807,6 +1835,140 @@ async function execute(steps, localOnly, resolveStep) {
         result = "Drew the stroke.";
         continue;
       }
+      if (a === "video") {
+        const video = require("./video");
+        if (!video.available()) {
+          result =
+            "ffmpeg is not on this PC yet, so I cannot edit video. Say \"install ffmpeg\" and I will install it.";
+          hub?.notify("step", result);
+          continue;
+        }
+        const temp = (name) => path.join(app.getPath("temp"), "shadow-" + name);
+        let args;
+        if (s.op === "cut")
+          args = video.cut({
+            input: s.file,
+            start: 0,
+            duration: s.seconds,
+            output: s.path,
+          });
+        else if (s.op === "join")
+          args = video.join({
+            inputs: [s.file, ...s.text.split(/\r?\n/).map((t) => t.trim()).filter(Boolean)],
+            output: s.path,
+            listPath: temp("join.txt"),
+          });
+        else if (s.op === "caption")
+          args = video.caption({
+            input: s.file,
+            lines: s.text.split(/\r?\n/).map((t) => t.trim()).filter(Boolean),
+            output: s.path,
+            srtPath: temp("captions.srt"),
+          });
+        else if (s.op === "audio")
+          args = video.audio({
+            input: s.file,
+            sound: s.text.trim(),
+            output: s.path,
+          });
+        else
+          args = video.reel({
+            input: s.file,
+            output: s.path,
+            duration: s.seconds,
+          });
+        hub?.notify("step", "Working on the video");
+        const answer = await video.run(args);
+        result = answer.ok
+          ? "Saved " + s.path + "."
+          : answer.line;
+        hub?.notify("step", String(result).slice(0, 200));
+        try {
+          memory()?.add("video", {
+            note: s.op + " " + path.basename(s.file) + " -> " + s.path,
+            ok: answer.ok,
+          });
+        } catch {}
+        continue;
+      }
+      if (a === "serve") {
+        if (s.op === "stop") {
+          if (!localServer) {
+            result = "No local page is running.";
+          } else {
+            await localServer.close();
+            result = "Closed the local page.";
+            localServer = null;
+          }
+          hub?.notify("step", result);
+          continue;
+        }
+        const folder = s.text;
+        if (!fs.existsSync(folder) || !fs.statSync(folder).isDirectory()) {
+          result = "There is no folder at " + folder + ".";
+          hub?.notify("step", result);
+          continue;
+        }
+        if (localServer) await localServer.close();
+        localServer = await require("./serve").serve(folder);
+        result =
+          "Serving " +
+          folder +
+          " at " +
+          localServer.url +
+          " on this PC only. Say \"stop the local page\" when you are done.";
+        hub?.notify("step", result);
+        try {
+          memory()?.add("site", {
+            asked: String(request || "").slice(0, 200),
+            folder,
+            url: localServer.url,
+          });
+        } catch {}
+        continue;
+      }
+      if (a === "recall") {
+        const store = memory();
+        const hits = store ? store.find(s.text) : [];
+        if (!hits.length) {
+          result = "I have nothing on \"" + s.text + "\" yet.";
+          hub?.notify("step", result);
+          continue;
+        }
+        const when = (ms) =>
+          new Date(ms).toLocaleString([], {
+            day: "numeric",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+        const lines = hits.map(({ kind, entry }) => {
+          if (kind === "drawing")
+            return (
+              when(entry.at) +
+              ": drew " +
+              entry.lines +
+              " lines" +
+              (entry.note ? " (" + entry.note + ")" : "") +
+              (entry.reference ? ", reference kept at " + entry.reference : "")
+            );
+          if (kind === "task")
+            return (
+              when(entry.at) +
+              ": " +
+              (entry.asked || "") +
+              (entry.result ? " -> " + entry.result : "")
+            );
+          if (kind === "site")
+            return when(entry.at) + ": " + (entry.asked || entry.note || "a site");
+          if (kind === "video")
+            return when(entry.at) + ": " + (entry.note || entry.asked || "a video");
+          return when(entry.at) + ": " + (entry.said || entry.asked || "");
+        });
+        result = "Here is what I have:\n" + lines.join("\n");
+        hub?.notify("step", result.slice(0, 300));
+        continue;
+      }
       if (a === "plan") {
         if (s.op === "next") {
           result = taskPlan ? taskPlan.advance() : "There is no plan running.";
@@ -1882,6 +2044,17 @@ async function execute(steps, localOnly, resolveStep) {
           " (" +
           total +
           " points).";
+        try {
+          memory()?.rememberDrawing({
+            reference,
+            lines: paths.length,
+            points: total,
+            app: frontApp()?.name || "",
+            note: String(request || "").slice(0, 200),
+          });
+        } catch {
+          console.warn("Could not keep the drawing's reference.");
+        }
         hub?.notify("step", result);
         continue;
       }
@@ -2788,6 +2961,13 @@ ipcMain.on("command", (event, input) => {
   if (!input.trim()) return;
   if (waylandOnly) return waylandCommand(event, input);
   request = input;
+  // What he said, kept as a conversation line, separate from what was done
+  // about it.
+  try {
+    if (input) memory()?.add("chat", { said: String(input).slice(0, 300) });
+  } catch {
+    console.warn("Could not write to memory.");
+  }
   return submitBar(input).catch((err) => {
     console.error("Command failed", err?.name);
     stop("Command failed. Try again.");
@@ -3078,6 +3258,7 @@ else
     useConnectorFolder(path.join(app.getPath("userData"), "connector"));
     startWhatsApp();
     abilitiesOn = true;
+    memoryOn = true;
     // Remember this version so the next update has something to go back to.
     try {
       rollback.record(app.getPath("userData"), app.getVersion());
