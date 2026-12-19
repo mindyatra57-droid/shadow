@@ -148,3 +148,57 @@ async function installApp(name, { platform = process.platform, exec = run } = {}
 }
 
 module.exports = { drives, gb, installApp };
+
+// Commands that change or destroy something, or reach outside this machine.
+// These always ask first; everything else runs.
+const risky = [
+  /\brm\b|\brmdir\b|\bdel\b|\berase\b|remove-item/i,
+  /\bformat\b|diskpart|clean\b/i,
+  /\breg\s+delete\b|\bnet\s+user\b/i,
+  /\bshutdown\b|stop-computer|restart-computer/i,
+  /invoke-expression|\biex\b|\|\s*(?:sh|bash|powershell)\b/i,
+  /\bgit\s+push\s+(?:--force|-f)\b/i,
+  /\bnpm\s+publish\b|\bpip\s+install\b|\bwinget\s+uninstall\b/i,
+  />\s*[A-Za-z]:\\|>\s*\/(?:etc|usr|bin|var)\//i,
+  /\bmkfs\b|\bdd\s+if=/i,
+  /\bgit\s+reset\s+--hard\b/i,
+];
+
+function dangerous(command) {
+  return risky.some((pattern) => pattern.test(String(command || "")));
+}
+
+// One command, its output, and nothing left running behind it.
+async function runCommand(command, { platform = process.platform, exec = run, cwd } = {}) {
+  const text = String(command || "").trim();
+  if (!text) return { ok: false, text: "There was no command to run." };
+  const windows = platform === "win32";
+  const args = windows
+    ? [
+        "-NoProfile",
+        "-NonInteractive",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-Command",
+        text,
+      ]
+    : ["-lc", text];
+  try {
+    const { stdout, stderr } = await exec(windows ? "powershell" : "sh", args, {
+      windowsHide: true,
+      timeout: 120000,
+      maxBuffer: 4 * 1024 * 1024,
+      cwd,
+    });
+    const out = [stdout, stderr].filter(Boolean).join("\n").trim();
+    return { ok: true, text: (out || "(no output)").slice(0, 4000) };
+  } catch (error) {
+    const out = [error?.stdout, error?.stderr, error?.message]
+      .filter(Boolean)
+      .join("\n")
+      .trim();
+    return { ok: false, text: out.slice(0, 4000) || "The command failed." };
+  }
+}
+
+module.exports = { drives, gb, installApp, runCommand, dangerous };

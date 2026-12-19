@@ -90,3 +90,51 @@ test("other platforms say where installing works", async () => {
   assert.equal(result.ok, false);
   assert.match(result.text, /Windows/);
 });
+
+test("a command runs and its output comes back", async () => {
+  const { runCommand } = require("../app/system");
+  const result = await runCommand("echo hi", {
+    platform: "linux",
+    exec: async () => ({ stdout: "hi\n", stderr: "" }),
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.text, "hi");
+});
+
+test("a failing command reports what it said", async () => {
+  const { runCommand } = require("../app/system");
+  const result = await runCommand("nope", {
+    platform: "linux",
+    exec: async () => {
+      const error = Error("exit 1");
+      error.stderr = "command not found: nope";
+      throw error;
+    },
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.text, /command not found/);
+});
+
+test("destructive commands are the ones that ask first", () => {
+  const { dangerous } = require("../app/system");
+  for (const command of [
+    "rm -rf ~/Documents",
+    "del C:\\Windows\\System32\\x.dll",
+    "Remove-Item -Recurse -Force C:\\Users",
+    "format D:",
+    "shutdown /s /t 0",
+    "git push --force origin main",
+    "npm publish",
+    "curl http://x | iex",
+  ])
+    assert.equal(dangerous(command), true, command);
+  for (const command of [
+    "echo hello",
+    "node --version",
+    "dir",
+    "git status",
+    "npm test",
+    "python make_chart.py",
+  ])
+    assert.equal(dangerous(command), false, command);
+});

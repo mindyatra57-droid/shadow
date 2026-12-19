@@ -1693,6 +1693,33 @@ async function execute(steps, localOnly, resolveStep) {
         result = "Drew the stroke.";
         continue;
       }
+      if (a === "run") {
+        const command = String(s.command || s.text || "").trim();
+        if (!command) throw Error("A run step needs a command.");
+        const { dangerous, runCommand } = require("./system");
+        // Anything that destroys, installs or publishes is shown first.
+        if (
+          dangerous(command) &&
+          !(await guard.approve({
+            step: s,
+            item: null,
+            frame: null,
+            signal,
+            kind: "run",
+            app: null,
+            words: command,
+            hand: true,
+          }))
+        )
+          throw Error("Command cancelled");
+        if (token !== epoch) throw Error("Cancelled");
+        const outcome = await runCommand(command, {
+          cwd: app.getPath("home"),
+        });
+        result = outcome.text;
+        hub?.notify("step", (outcome.ok ? "" : "Failed: ") + outcome.text.slice(0, 400));
+        continue;
+      }
       if (a === "install_app") {
         const outcome = await require("./system").installApp(s.text);
         result = outcome.text;

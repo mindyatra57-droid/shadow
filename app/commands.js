@@ -280,6 +280,7 @@ const actions = [
   "open",
   "drives",
   "install_app",
+  "run",
   "move",
   "click",
   "draw",
@@ -311,13 +312,12 @@ function capabilities(platform = process.platform) {
     "highlight things on screen, copy a region to the clipboard, and record a short clip",
     "check the drives and how much space is left",
     "draw on screen along a path of points, which is how it draws in Paint",
+    "run a shell command, which covers writing files, editing code and downloads; anything destructive asks the person first",
     platform === "win32"
       ? "install an app by name on Windows, after checking the exact package"
       : "install an app by name on Windows only",
   ];
   const cannot = [
-    "run terminal or PowerShell commands",
-    "write files to disk, or edit code",
     "download a file from the internet on its own",
     "keep working after a task ends, or watch and listen in the background",
   ];
@@ -357,6 +357,11 @@ const tool = {
                 Object.keys(windows.apps).join(", ") +
                 "). For save_screenshot omit text or use desktop, documents, downloads, pictures or choose. For select_file give a basename or omit it for a picker. For gmail_compose provide one email address. Omit text for attach_file. Otherwise literal typing, label, shortcut or app name: " +
                 appNames.join(", "),
+            },
+            command: {
+              type: "string",
+              description:
+                "For run: the exact command line to execute. Windows runs it in PowerShell, macOS and Linux in sh. Anything that deletes, formats, shuts down, publishes or installs asks the person first.",
             },
             path: {
               type: "string",
