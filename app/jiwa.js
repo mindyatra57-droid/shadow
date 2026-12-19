@@ -746,6 +746,15 @@ function start(adapter) {
   w.loadFile(path.join(__dirname, "jiwa.html"));
   const occupied = () =>
     !!(openingPage || lab || dictation || pending || speaker);
+  // Say it in one line when an update landed, so he sees that it happened.
+  try {
+    const versionPath = path.join(app.getPath("userData"), "jiwa-version.txt");
+    const seen = fs.readFileSync(versionPath, "utf8").trim();
+    const now = app.getVersion();
+    if (seen && seen !== now)
+      setTimeout(() => notify("note", "Updated to " + now), 3000);
+    if (seen !== now) fs.writeFileSync(versionPath, now);
+  } catch {}
   // Come back on the wake word if it was on last time, once the window exists.
   try {
     const saved = fs.readFileSync(wakePath, "utf8").trim();
