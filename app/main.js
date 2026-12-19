@@ -342,6 +342,13 @@ const shared = () => {
   if (!display) throw Error("Can't verify the display selected in GNOME.");
   return display;
 };
+const { Queue } = require("./queue");
+// Background work: a queue Shadow works through when nothing else is running.
+let queue;
+const tasks = () =>
+  (queue ??= new Queue({
+    file: require("node:path").join(app.getPath("userData"), "queue.json"),
+  }));
 const apiKey = () => readKey(provider(), config, safeStorage, providerEnv);
 const guard = new Guard({
   access: platformAccess(),
@@ -1080,6 +1087,10 @@ function cancel() {
   if (!numbers.active) clearOverlay();
 }
 function stop(message = "") {
+  // The stop switch stops background work as well as the current task.
+  try {
+    queue?.stop();
+  } catch {}
   numbers.clear();
   shortcuts.reset();
   clearTimeout(idleTimer);
@@ -1121,6 +1132,8 @@ function finish(message, kind = "done") {
   end(kind, message);
   if (kind === "reply" || kind === "done")
     hub?.speakReply(message, Live.takeEmotion?.());
+  // Anything waiting in the queue starts once this task is done.
+  if (kind !== "notice") setTimeout(nextQueued, 900);
   ui("busy", false);
   if (!voice) {
     if (!numbers.active) globalShortcut.unregister("Escape");
@@ -2505,9 +2518,39 @@ ipcMain.on("next", (event, act) => {
           request,
   );
 });
+// Takes one task off the queue and runs it through the same path a spoken
+// command takes. One at a time, and never while something else is running.
+function nextQueued() {
+  // Never creates the queue: it only runs what he has actually added.
+  if (!queue || !queue.size || busy || voice || !hub) return;
+  const task = tasks().take();
+  if (!task) return;
+  hub.notify("step", "Background: " + task.text.slice(0, 60));
+  // The tray says what it is doing, so background work is never invisible.
+  presence?.setToolTip("Shadow — " + task.text.slice(0, 48));
+  run(task.text)
+    .then(() => tasks().done(task.id, "done"))
+    .catch((error) => tasks().fail(task.id, error?.message));
+}
+
 async function run(input) {
   acted = false;
   changedStreak = 0;
+  // Background work, in his own words: queue something, or ask what is left.
+  const added = /^(?:queue|add task|baad mein karo)[:\s]+([\s\S]+)$/i.exec(
+    String(input || "").trim(),
+  );
+  if (added) {
+    const task = tasks().add(added[1]);
+    end("reply", task ? "Added to the queue." : "Nothing to add.");
+    setTimeout(nextQueued, 600);
+    return;
+  }
+  if (/^(?:queue|tasks?)(?: status)?(?: dikhao| batao)?$/i.test(String(input || "").trim())) {
+    const left = tasks().size;
+    end("reply", left ? left + " task" + (left === 1 ? "" : "s") + " waiting." : "Nothing waiting.");
+    return;
+  }
   const command = numberCommand(
     jiwa.translateCommand(input),
     numbers.active,

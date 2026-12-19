@@ -318,6 +318,7 @@ function capabilities(platform = process.platform) {
       : "install an app by name on Windows only",
   ];
   const cannot = [
+    "change Windows security settings, disable Defender or bypass SmartScreen; the way past a warning is a signed build, not a workaround",
     "download a file from the internet on its own",
     "keep working after a task ends, or watch and listen in the background",
   ];
