@@ -3,14 +3,27 @@
   "shadow",
   "shado",
   "shadov",
-  "shadu",
   "shadou",
+  "shedow",
+  "chadow"
+ ],
+ "ignore": [
+  "shallow",
+  "sallow",
+  "saddle",
+  "shady",
+  "shade",
+  "shed",
   "sado",
   "sadho",
-  "shedow",
-  "chadow",
-  "shadho"
+  "shadho",
+  "shadu"
  ],
+ "confidence": {
+  "wake": 0.72,
+  "variant": 0.85,
+  "command": 0.58
+ },
  "commands": {
   "open notepad": [
    "open notepad",
