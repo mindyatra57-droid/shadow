@@ -111,4 +111,13 @@ class Queue {
   }
 }
 
-module.exports = { Queue };
+// A queued task runs while he is doing something else, so its end has to be
+// said out loud: what finished, and whether it finished.
+function notice(task, ok, reason = "") {
+  const what = String(task?.text || "").trim().slice(0, 60) || "Task";
+  if (ok) return "Background done: " + what;
+  const why = String(reason || "").trim().slice(0, 80);
+  return "Background failed: " + what + (why ? " (" + why + ")" : "");
+}
+
+module.exports = { Queue, notice };

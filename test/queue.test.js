@@ -52,3 +52,17 @@ test("empty text is not a task", () => {
   assert.equal(q.add("   "), null);
   assert.equal(q.size, 0);
 });
+
+test("a queued task that ends says what happened", () => {
+  const { notice } = require("../app/queue");
+  const task = { text: "export the site as a zip" };
+  assert.match(notice(task, true), /export the site as a zip/);
+  assert.match(notice(task, true), /done/i);
+  const failed = notice(task, false, "no space left on the disk");
+  assert.match(failed, /failed/i);
+  assert.match(failed, /export the site as a zip/);
+  assert.match(failed, /no space left/);
+  // One line, whatever he asked for.
+  assert.ok(notice({ text: "x".repeat(500) }, true).length < 120);
+  assert.match(notice({}, true), /Task/);
+});
