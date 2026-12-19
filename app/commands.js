@@ -3,6 +3,7 @@ const { shortcut } = require("./shortcuts");
 const { windowsApps } = require("./windows-apps");
 const windows = require("./window-control");
 const { fileActions, validateFile } = require("./task-files");
+const { KINDS } = require("./memory");
 const folders = ["desktop", "downloads", "documents", "pictures", "videos"];
 const programs = {
   calendar: ["Calendar", "outlookcal:"],
@@ -669,7 +670,7 @@ const tool = {
                 "fade",
               ],
               description:
-                "For whatsapp: status checks the link, unread lists chats with new messages, read opens one chat, send posts a message, link opens the QR window. Leave it out for status. For teach: add writes a new ability, remove deletes one by name, list says what exists.",
+                "For whatsapp: status checks the link, unread lists chats with new messages, read opens one chat, send posts a message, link opens the QR window. Leave it out for status. For teach: add writes a new ability, preview says what an ability would do without saving it, remove deletes one by name, list says what exists. For recall: find looks through what Shadow remembers, delete removes the entry it finds first, export writes everything to one plain file.",
             },
             chat: {
               type: "string",
@@ -689,6 +690,12 @@ const tool = {
             limit: {
               type: "integer",
               description: "For whatsapp read: how many recent messages, 1-50.",
+            },
+            kind: {
+              type: "string",
+              enum: KINDS,
+              description:
+                "For recall delete: only remove an entry of this kind. Leave it out to delete whichever entry matches.",
             },
             file: {
               type: "string",
@@ -929,10 +936,27 @@ function validate(steps) {
       } else delete s.text;
     }
     if (a === "recall") {
-      if (typeof s.text !== "string" || s.text.length > 300)
-        throw Error("Ask what to look for");
-      s.text = s.text.trim();
-      if (!s.text) throw Error("Ask what to look for");
+      const op = s.op === undefined ? "find" : s.op;
+      if (!["find", "delete", "export"].includes(op))
+        throw Error("Unsupported recall action");
+      s.op = op;
+      if (op === "export") {
+        delete s.text;
+        delete s.kind;
+        if (s.path !== undefined) {
+          if (typeof s.path !== "string" || !s.path.trim() || s.path.length > 400)
+            throw Error("Invalid export path");
+          s.path = s.path.trim();
+        }
+      } else {
+        if (typeof s.text !== "string" || !s.text.trim() || s.text.length > 300)
+          throw Error("Ask what to look for");
+        s.text = s.text.trim();
+        delete s.path;
+        if (s.kind !== undefined && !KINDS.includes(s.kind))
+          throw Error("Unknown memory kind");
+        if (s.kind === undefined) delete s.kind;
+      }
     }
     if (a === "plan") {
       const op = s.op === undefined ? "set" : s.op;

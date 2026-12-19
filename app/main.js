@@ -114,17 +114,44 @@ let taskPlan = null;
 // Everything Shadow remembers, in its own folders under the data folder.
 let memoryStore = null;
 let memoryOn = false;
+// The line his latest words were written to, so the answer lands on it.
+let chatAt = 0;
 // The local page served for a site that was just built, if one is running.
 let localServer = null;
 // What each app looked like when it was read, for this session.
 const appMaps = new inspect.Maps();
+// The key the machine already keeps, used to seal every memory line. Null on a
+// machine with no keyring: the files stay readable rather than the app refusing
+// to remember anything.
+function memoryCipher() {
+  try {
+    if (!safeStorage?.isEncryptionAvailable?.()) return null;
+    return {
+      seal: (text) => safeStorage.encryptString(text).toString("base64"),
+      open: (data) => safeStorage.decryptString(Buffer.from(data, "base64")),
+    };
+  } catch {
+    return null;
+  }
+}
 function memory() {
   // Nothing is written before the app has its data folder.
   if (!memoryOn) return null;
-  if (!memoryStore && typeof app.getPath === "function")
+  if (!memoryStore && typeof app.getPath === "function") {
     memoryStore = new Memory({
       root: path.join(app.getPath("userData"), "memory"),
+      cipher: memoryCipher(),
     });
+    // What was written before the seal existed is sealed now, in place, and
+    // still reads either way. A failure here is not worth losing a task over.
+    try {
+      const sealed = memoryStore.migrate();
+      if (sealed.lines)
+        console.log("Memory: sealed " + sealed.lines + " older entries.");
+    } catch {
+      console.warn("Could not seal older memory. It still reads.");
+    }
+  }
   return memoryStore;
 }
 const noAbilities = {
@@ -1265,15 +1292,23 @@ function finish(message, kind = "done") {
   // What was asked and what came of it, kept before anything else.
   try {
     const asked = String(request || "").trim();
-    if (asked && !/^(?:Cancelled|Action cancelled)$/.test(asked))
+    if (asked && !/^(?:Cancelled|Action cancelled)$/.test(asked)) {
       memory()?.add("task", {
         asked,
         result: String(message || "").slice(0, 300),
         ok: kind === "done",
         plan: taskPlan?.usable ? taskPlan.steps : undefined,
       });
+      // The other half of the conversation. The words he said are written when
+      // they arrive, so a crash keeps them; the answer goes on that same line.
+      const reply = String(message || "").slice(0, 300);
+      if (chatAt) memory()?.amend("chat", chatAt, { replied: reply });
+      else memory()?.add("chat", { said: asked.slice(0, 300), replied: reply });
+    }
   } catch {
     console.warn("Could not write to memory.");
+  } finally {
+    chatAt = 0;
   }
   // Hands-free: the model already heard that nothing changed and answered.
   if ((guard.unverified || guard.unverifiedClick) && reviewMode() !== "never") {
@@ -2335,12 +2370,6 @@ async function execute(steps, localOnly, resolveStep) {
       }
       if (a === "recall") {
         const store = memory();
-        const hits = store ? store.find(s.text) : [];
-        if (!hits.length) {
-          result = "I have nothing on \"" + s.text + "\" yet.";
-          hub?.notify("step", result);
-          continue;
-        }
         const when = (ms) =>
           new Date(ms).toLocaleString([], {
             day: "numeric",
@@ -2348,30 +2377,75 @@ async function execute(steps, localOnly, resolveStep) {
             hour: "2-digit",
             minute: "2-digit",
           });
-        const lines = hits.map(({ kind, entry }) => {
+        // One line per entry, said the way a conversation reads: what he asked
+        // and what Shadow answered, both halves, whichever kind it was kept as.
+        const line = (kind, entry) => {
+          const asked = entry.asked || entry.said || "";
+          const answered = entry.replied || entry.result || "";
+          const at = when(entry.at) + ": ";
           if (kind === "drawing")
             return (
-              when(entry.at) +
-              ": drew " +
+              at +
+              "drew " +
               entry.lines +
               " lines" +
               (entry.note ? " (" + entry.note + ")" : "") +
               (entry.reference ? ", reference kept at " + entry.reference : "")
             );
-          if (kind === "task")
-            return (
-              when(entry.at) +
-              ": " +
-              (entry.asked || "") +
-              (entry.result ? " -> " + entry.result : "")
-            );
           if (kind === "site")
-            return when(entry.at) + ": " + (entry.asked || entry.note || "a site");
+            return at + (asked || entry.note || "a site") + (answered ? " -> " + answered : "");
           if (kind === "video")
-            return when(entry.at) + ": " + (entry.note || entry.asked || "a video");
-          return when(entry.at) + ": " + (entry.said || entry.asked || "");
-        });
-        result = "Here is what I have:\n" + lines.join("\n");
+            return at + (entry.note || asked || "a video") + (answered ? " -> " + answered : "");
+          if (asked && answered) return at + asked + " -> " + answered;
+          return at + (asked || answered || "");
+        };
+        if (s.op === "export") {
+          if (!store) {
+            result = "Memory is not open yet, so there is nothing to export.";
+            hub?.notify("step", result);
+            continue;
+          }
+          const target =
+            s.path ||
+            path.join(
+              app.getPath("downloads"),
+              "shadow-memory-" + new Date().toISOString().slice(0, 10) + ".json",
+            );
+          const saved = store.export(target);
+          result =
+            "Exported " +
+            saved.count +
+            " entries to " +
+            saved.path +
+            ". That file is plain, not sealed: it is his own copy, so he can read it or keep it anywhere.";
+          hub?.notify("step", result.slice(0, 300));
+          continue;
+        }
+        if (s.op === "delete") {
+          if (!store) {
+            result = "Memory is not open yet.";
+            hub?.notify("step", result);
+            continue;
+          }
+          const hits = store.find(s.text, { limit: 1 });
+          const hit = hits[0];
+          const gone =
+            hit && (s.kind ? hit.kind === s.kind : true)
+              ? store.remove(hit.kind, hit.entry.at)
+              : false;
+          result = gone
+            ? "Deleted that one: " + line(hit.kind, hit.entry)
+            : "I could not find anything to delete for \"" + s.text + "\".";
+          hub?.notify("step", result.slice(0, 300));
+          continue;
+        }
+        const hits = store ? store.find(s.text) : [];
+        if (!hits.length) {
+          result = "I have nothing on \"" + s.text + "\" yet.";
+          hub?.notify("step", result);
+          continue;
+        }
+        result = "Here is what I have:\n" + hits.map(({ kind, entry }) => line(kind, entry)).join("\n");
         hub?.notify("step", result.slice(0, 300));
         continue;
       }
@@ -3411,7 +3485,10 @@ ipcMain.on("command", (event, input) => {
   // What he said, kept as a conversation line, separate from what was done
   // about it.
   try {
-    if (input) memory()?.add("chat", { said: String(input).slice(0, 300) });
+    if (input) {
+      const said = memory()?.add("chat", { said: String(input).slice(0, 300) });
+      chatAt = said?.at || 0;
+    }
   } catch {
     console.warn("Could not write to memory.");
   }
