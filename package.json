@@ -141,7 +141,9 @@
     "electron-updater": "6.8.11",
     "koffi": "^3.5.0",
     "tesseract-wasm": "0.11.0",
-    "ws": "^8.23.2"
+    "ws": "^8.23.2",
+    "qrcode": "^1.5.4",
+    "whatsapp-web.js": "^1.34.8"
   },
   "license": "MIT",
   "engines": {

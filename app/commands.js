@@ -280,6 +280,7 @@ const actions = [
   "open",
   "drives",
   "install_app",
+  "whatsapp",
   "run",
   "move",
   "click",
@@ -311,6 +312,7 @@ function capabilities(platform = process.platform) {
     "save a screenshot, choose a file, attach it in the browser, and compose a Gmail message",
     "highlight things on screen, copy a region to the clipboard, and record a short clip",
     "check the drives and how much space is left",
+    "read and send WhatsApp messages, after one QR scan with his phone",
     "draw on screen along a path of points, which is how it draws in Paint",
     "run a shell command, which covers writing files, editing code and downloads; anything destructive asks the person first",
     platform === "win32"
@@ -358,6 +360,21 @@ const tool = {
                 Object.keys(windows.apps).join(", ") +
                 "). For save_screenshot omit text or use desktop, documents, downloads, pictures or choose. For select_file give a basename or omit it for a picker. For gmail_compose provide one email address. Omit text for attach_file. Otherwise literal typing, label, shortcut or app name: " +
                 appNames.join(", "),
+            },
+            op: {
+              type: "string",
+              enum: ["status", "unread", "read", "send", "link"],
+              description:
+                "For whatsapp: status checks the link, unread lists chats with new messages, read opens one chat, send posts a message, link opens the QR window. Leave it out for status.",
+            },
+            chat: {
+              type: "string",
+              description:
+                "For whatsapp read and send: the chat name as it appears in WhatsApp, e.g. Rahul or Family group.",
+            },
+            limit: {
+              type: "integer",
+              description: "For whatsapp read: how many recent messages, 1-50.",
             },
             command: {
               type: "string",
@@ -436,6 +453,26 @@ function validate(steps) {
     if (a === "press") {
       s.text = normalizeShortcut(s.text);
       if (!chordOnly.test(s.text)) throw Error("Unsupported shortcut");
+    }
+    if (a === "whatsapp") {
+      const op = s.op === undefined ? "status" : s.op;
+      if (!["status", "unread", "read", "send", "link"].includes(op))
+        throw Error("Unsupported WhatsApp action");
+      s.op = op;
+      if (["read", "send"].includes(op)) {
+        if (typeof s.chat !== "string" || !s.chat.trim() || s.chat.length > 120)
+          throw Error("Invalid WhatsApp chat");
+        s.chat = s.chat.trim();
+      } else delete s.chat;
+      if (op === "send") {
+        if (typeof s.text !== "string" || !s.text.trim() || s.text.length > 4000)
+          throw Error("Invalid WhatsApp message");
+      }
+      if (op === "read") {
+        if (s.limit === undefined) s.limit = 10;
+        if (!Number.isInteger(s.limit) || s.limit < 1 || s.limit > 50)
+          throw Error("Read 1-50 WhatsApp messages");
+      } else delete s.limit;
     }
     if (a === "scroll" && (!Number.isInteger(s.dy) || Math.abs(s.dy) > 3000))
       throw Error("Invalid scroll amount");

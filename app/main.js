@@ -91,6 +91,40 @@ const { serviceName, isLive } = require("./ai");
 const { Hotkey, labels } = require("./hotkey");
 const { useConnectorFolder, installConnector } = require("./connector");
 const codex = require("./codex");
+const whatsapp = require("./whatsapp");
+// One WhatsApp session for the whole app. The profile, the QR and the send log
+// live in Shadow's own data folder, next to preferences.json.
+let whatsappService = null;
+function wa() {
+  if (!whatsappService)
+    whatsappService = whatsapp.getService({
+      dataDir: path.join(app.getPath("userData"), "whatsapp"),
+      logger: (message) => console.log("WhatsApp:", message),
+    });
+  return whatsappService;
+}
+// After the first scan the session reconnects on its own at launch. Before
+// that nothing starts a browser: the model asks, and the window opens then.
+function startWhatsApp() {
+  if (waylandOnly) return;
+  const service = wa();
+  const notice = (title, body) => {
+    if (config.whatsappNotices === false || !Notification.isSupported()) return;
+    const popup = new Notification({ title, body: String(body).slice(0, 180) });
+    popup.on("click", () => hub?.show());
+    popup.show();
+  };
+  service.on("failure", ({ line }) => {
+    console.log("WhatsApp:", line);
+    notice(brand.name + " · WhatsApp", line);
+  });
+  service.on("message", (m) => {
+    if (!m || !m.body) return;
+    const who = m.isGroup ? m.chat + " (group)" : m.from || m.chat;
+    notice(who, m.body);
+  });
+  if (service.hasSession()) service.start();
+}
 const { OnDevice } = require("./on-device");
 const { Setup } = require("./setup-window");
 const { Presence } = require("./presence");
@@ -1745,6 +1779,17 @@ async function execute(steps, localOnly, resolveStep) {
         hub?.notify("step", report);
         continue;
       }
+      if (a === "whatsapp") {
+        const service = wa();
+        // Reading needs the session up; sending and linking do their own
+        // check, and linking opens the window itself.
+        if (s.op !== "link" && service.state === "idle" && service.hasSession())
+          await service.start();
+        const answer = await whatsapp.action.run(s, service);
+        result = answer.text;
+        hub?.notify("step", String(result).slice(0, 160));
+        continue;
+      }
       if (a === "wait") {
         await delay(400);
         continue;
@@ -2746,6 +2791,7 @@ else
     }
     packagedWhisper();
     useConnectorFolder(path.join(app.getPath("userData"), "connector"));
+    startWhatsApp();
     // Voice works with every model here. Keep the choice of anyone who made one.
     if (whisper) config = { localVoice: true, ...config };
     if (!waylandOnly)
@@ -2968,7 +3014,10 @@ else
       app.quit();
     });
   });
-app.on("before-quit", () => metrics.end());
+app.on("before-quit", () => {
+  metrics.end();
+  whatsappService?.stop();
+});
 app.on("will-quit", () => {
   cleanup();
   globalShortcut.unregisterAll();

@@ -19,6 +19,32 @@ function checkLockfile(manifest, lock) {
       throw Error("Review the new project install hook: " + hook);
   }
 
+  // Reviewed exceptions. Each entry is a dependency we inspected by hand and
+  // accept on purpose; anything not listed here still fails the check.
+  //   puppeteer ships a Chrome download hook. .npmrc sets
+  //   puppeteer_skip_download=true and the WhatsApp bridge drives the Edge or
+  //   Chrome already on the PC, so nothing is fetched.
+  //   The three -cjs packages are npm aliases: string-width-cjs and friends
+  //   publish the same tarball as the plain package, under an aliased name.
+  const installHooksAllowed = new Set([
+    "node_modules/koffi",
+    "node_modules/puppeteer",
+  ]);
+  const aliasedTarballs = new Map([
+    [
+      "node_modules/string-width-cjs",
+      "https://registry.npmjs.org/string-width/-/string-width-4.2.3.tgz",
+    ],
+    [
+      "node_modules/strip-ansi-cjs",
+      "https://registry.npmjs.org/strip-ansi/-/strip-ansi-6.0.1.tgz",
+    ],
+    [
+      "node_modules/wrap-ansi-cjs",
+      "https://registry.npmjs.org/wrap-ansi/-/wrap-ansi-7.0.0.tgz",
+    ],
+  ]);
+
   for (const [path, pkg] of Object.entries(lock.packages)) {
     if (!path) continue;
     const names = path.replace(/^node_modules\//, "").split("/node_modules/");
@@ -31,7 +57,7 @@ function checkLockfile(manifest, lock) {
       !names.every((n) => /^(?:@[\w-][\w.-]*\/)?[\w-][\w.-]*$/.test(n)) ||
       typeof pkg.version !== "string" ||
       !/^\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/.test(pkg.version) ||
-      pkg.resolved !== url ||
+      pkg.resolved !== (aliasedTarballs.get(path) || url) ||
       typeof pkg.integrity !== "string" ||
       !/^sha512-[A-Za-z0-9+/]{86}==$/.test(pkg.integrity)
     )
@@ -41,7 +67,7 @@ function checkLockfile(manifest, lock) {
 
     // Koffi declares a native build fallback. CI uses its prebuilt optional
     // packages and skips all install scripts, including this one.
-    if (pkg.hasInstallScript && path !== "node_modules/koffi")
+    if (pkg.hasInstallScript && !installHooksAllowed.has(path))
       throw Error("Review the new dependency install hook: " + path);
   }
 }
