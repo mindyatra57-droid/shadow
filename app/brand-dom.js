@@ -3,6 +3,13 @@
 (function () {
   const brand = window.BRAND;
   if (!brand || typeof document === "undefined") return;
+  // Every name it has carried, from brand-data.js.
+  const oldNames = (brand.legacyNames || []).filter(Boolean);
+  const renamed = (text) =>
+    oldNames.reduce((words, old) => words.replaceAll(old, brand.name), text);
+  // Text a page writes after it has loaded (a card title, a button) is not in
+  // the document when the rename runs, so it comes through here instead.
+  window.brandText = renamed;
 
   function credit() {
     const line = document.createElement("div");
@@ -55,31 +62,55 @@
   // Rewrite the text once, here, so no page keeps the old name.
   function rename(node) {
     if (node.nodeType === 3) {
-      if (!/Jiwa|Opensky/.test(node.data)) return;
+      if (!oldNames.some((old) => node.data.includes(old))) return;
       const parent = node.parentElement;
       if (parent && parent.closest("script, style, pre, code")) return;
-      node.data = node.data.replaceAll("Opensky", brand.name).replaceAll("Jiwa", brand.name);
+      node.data = renamed(node.data);
       return;
     }
     if (node.nodeType !== 1) return;
     for (const attr of ["title", "aria-label", "placeholder", "alt"])
-      if (node.hasAttribute(attr) && /Jiwa|Opensky/.test(node.getAttribute(attr)))
-        node.setAttribute(
-          attr,
-          node.getAttribute(attr).replaceAll("Opensky", brand.name).replaceAll("Jiwa", brand.name),
-        );
+      if (
+        node.hasAttribute(attr) &&
+        oldNames.some((old) => node.getAttribute(attr).includes(old))
+      )
+        node.setAttribute(attr, renamed(node.getAttribute(attr)));
     for (const child of node.childNodes) rename(child);
+  }
+
+  // Panels, cards and dialogs write their words after the page has loaded, so
+  // the same rule runs again on whatever appears later. A renamed word leaves
+  // nothing to rename, so this settles after one pass over each new node.
+  function watch() {
+    if (typeof MutationObserver !== "function") return;
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        if (record.type === "characterData") rename(record.target);
+        else if (record.type === "attributes") {
+          const { target, attributeName } = record;
+          if (
+            target.hasAttribute(attributeName) &&
+            oldNames.some((old) => target.getAttribute(attributeName).includes(old))
+          )
+            target.setAttribute(attributeName, renamed(target.getAttribute(attributeName)));
+        } else for (const node of record.addedNodes) rename(node);
+      }
+    });
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ["title", "aria-label", "placeholder", "alt"],
+    });
   }
 
   function place() {
     document.title = brand.name;
     rename(document.body);
-    for (const input of document.querySelectorAll(
-      'input[placeholder*="Jiwa"], input[placeholder*="Opensky"]',
-    ))
-      input.placeholder = input.placeholder
-        .replaceAll("Opensky", brand.name)
-        .replaceAll("Jiwa", brand.name);
+    for (const input of document.querySelectorAll("input[placeholder]"))
+      if (oldNames.some((old) => input.placeholder.includes(old)))
+        input.placeholder = renamed(input.placeholder);
     const aside = document.querySelector("aside");
     if (!aside || aside.querySelector("[data-brand-about]")) return;
     const dialog = about();
@@ -97,7 +128,11 @@
     aside.insertBefore(button, theme || null);
   }
 
+  const start = () => {
+    place();
+    watch();
+  };
   if (document.readyState === "loading")
-    document.addEventListener("DOMContentLoaded", place);
-  else place();
+    document.addEventListener("DOMContentLoaded", start);
+  else start();
 })();

@@ -31,6 +31,12 @@ try {
 const log = [];
 const changed = (p) => log.push("  updated " + p);
 
+// Every name this app has carried: the ones brand.json records, plus the one it
+// is called right now, so a string that spells today's name is renamed too.
+const legacy = [...(brand.legacyNames || [])];
+if (previousName && previousName !== brand.name && !legacy.includes(previousName))
+  legacy.push(previousName);
+
 // 1. app/brand-data.js: the only copy of the name the app reads at runtime.
 const license = read("LICENSE").trim();
 const data = {
@@ -47,7 +53,7 @@ const data = {
   website: brand.website,
   repo: brand.repo,
   about: brand.about,
-  legacyNames: brand.legacyNames,
+  legacyNames: legacy,
   license,
 };
 if (

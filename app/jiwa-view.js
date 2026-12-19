@@ -30,11 +30,20 @@ function toast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => ($("toast").hidden = true), 4500);
 }
+// Text this page writes after load goes through the same rename as the page, so
+// the wake word it tells him to say is the one the app actually listens for.
+const say = (text) => {
+  const brand = window.BRAND;
+  if (!brand) return text;
+  const names = (brand.legacyNames || []).filter(Boolean);
+  return names.reduce((words, old) => words.replaceAll(old, brand.name), text);
+};
+
 function mode() {
   const live = $("mode").value === "live";
   $("modeInfo").textContent = live
-    ? "Say “Hey Jiwa, open Chrome” for a shortcut. For AI, say “Hey Jiwa” and wait for Listening. Your provider can receive audio and primary screen images. Charges may apply."
-    : "Only the listed commands run. No cloud audio. After 30 seconds of silence, say Hey Jiwa again.";
+    ? say("Say “Hey Jiwa, open Chrome” for a shortcut. For AI, say “Hey Jiwa” and wait for Listening. Your provider can receive audio and primary screen images. Charges may apply.")
+    : say("Only the listed commands run. No cloud audio. After 30 seconds of silence, say Hey Jiwa again.");
 }
 function paintUpdate(d) {
   const { phase, version, percent } = d.update || {};
@@ -64,15 +73,15 @@ function paintUpdate(d) {
     available: "Update available",
     manual: "Manual update",
     checking: "Checking for updates…",
-    installing: "Restarting Jiwa…",
+    installing: say("Restarting Jiwa…"),
     downloading: "Downloading update",
   };
   const hints = {
-    available: "Click to install and restart Jiwa.",
+    available: say("Click to install and restart Jiwa."),
     current: "Click to check again.",
     waiting: "End your session, then click to restart.",
     downloading:
-      "Jiwa will restart after the download unless a session is active.",
+      say("Jiwa will restart after the download unless a session is active."),
     offline: "Check your connection and click to retry.",
     retry: "Click to retry the installation.",
     manual: "Click to open the release page.",
@@ -82,7 +91,8 @@ function paintUpdate(d) {
   $("updateBar").hidden = !downloading;
   $("updateBar").value = percent || 0;
   $("updateHint").textContent =
-    "Jiwa " +
+    say("Jiwa") +
+    " " +
     (version || d.version) +
     (hints[phase] ? " · " + hints[phase] : "");
   $("daily").checked = d.daily && d.packaged;
@@ -106,8 +116,8 @@ function paint(d) {
     "Saved screenshots and chosen files appear here until you clear them or quit.";
   $("routineInfo").textContent =
     d.review === "never"
-      ? "Hands-free is on. Jiwa never asks for approval and fixes its own mistakes. Press Esc to stop."
-      : "Jiwa asks before some actions. Turn on hands-free to let it do everything you ask.";
+      ? say("Hands-free is on. Jiwa never asks for approval and fixes its own mistakes. Press Esc to stop.")
+      : say("Jiwa asks before some actions. Turn on hands-free to let it do everything you ask.");
   $("analyticsCard").hidden = !d.analyticsSupported;
   $("analytics").checked = !!d.analyticsEnabled;
   current = d;
@@ -170,7 +180,7 @@ function paint(d) {
     : listening
       ? "Mic on · Listening"
       : wake
-        ? "Mic on · Hey Jiwa"
+        ? say("Mic on · Hey Jiwa")
         : "Mic off";
   $("privacy").classList.toggle("on", wake || listening);
   $("state").textContent = d.startingMic
@@ -182,7 +192,7 @@ function paint(d) {
         : d.active
           ? "Working…"
           : wake
-            ? "Say “Hey Jiwa”"
+            ? say("Say “Hey Jiwa”")
             : "What can I do for you?";
   $("hint").textContent = d.startingMic
     ? "Wait for Listening before speaking."
@@ -197,7 +207,7 @@ function paint(d) {
             : wake
               ? d.wake === "armed"
                 ? "Wake to start AI voice and screen sharing."
-                : "Follow up within 30 seconds without repeating Hey Jiwa."
+                : say("Follow up within 30 seconds without repeating Hey Jiwa.")
               : "Type a command or use the microphone.";
   $("wave").classList.toggle("active", !!(listening || d.active || lab));
   const micModel =
@@ -212,7 +222,7 @@ function paint(d) {
   if (micModel && micModel !== d.model)
     $("detail").textContent = "Text: " + d.model + " · Voice: " + micModel;
   for (const b of all("[data-start]"))
-    b.textContent = wake ? "Turn off Hey Jiwa" : "Enable “Hey Jiwa”";
+    b.textContent = wake ? say("Turn off Hey Jiwa") : say("Enable “Hey Jiwa”");
   $("mode").disabled = wake;
   $("liveReplies").checked = d.liveReplies !== false;
   if (d.kind === "heard") {
@@ -290,8 +300,8 @@ for (const b of all("[data-start]"))
     }
     $("consent").textContent =
       $("mode").value === "live"
-        ? "Windows listens locally. Hey Jiwa followed by a listed shortcut runs it automatically. Nearby voices can trigger actions. Hey Jiwa alone starts sharing microphone audio and the primary display with your AI provider. Usage may cost money."
-        : "Your mic stays on locally until Stop. After “Hey Jiwa”, recognized app and navigation commands run automatically. Nearby voices can trigger actions. Say “go to sleep” for standby.";
+        ? say("Windows listens locally. Hey Jiwa followed by a listed shortcut runs it automatically. Nearby voices can trigger actions. Hey Jiwa alone starts sharing microphone audio and the primary display with your AI provider. Usage may cost money.")
+        : say("Your mic stays on locally until Stop. After “Hey Jiwa”, recognized app and navigation commands run automatically. Nearby voices can trigger actions. Say “go to sleep” for standby.");
     dialog.showModal();
   };
 $("cancel").onclick = () => dialog.close();

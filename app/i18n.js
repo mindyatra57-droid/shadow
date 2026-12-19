@@ -2300,11 +2300,21 @@ function setBrandName(name) {
   // null switches branding off, for tests that assert the source strings.
   brandName = name === null ? null : String(name);
 }
-// Source strings and translations both still say the original names.
+// Every name the app has carried, from brand-data.js in a window and from
+// brand.json in the main process.
+let legacyNames =
+  (typeof window !== "undefined" &&
+    window.BRAND &&
+    Array.isArray(window.BRAND.legacyNames) &&
+    window.BRAND.legacyNames) ||
+  ["Opensky", "Jiwa"];
+function setLegacyNames(list) {
+  if (Array.isArray(list)) legacyNames = list.filter(Boolean);
+}
+// Source strings and translations both still say an earlier name.
 function branded(text) {
-  return typeof text === "string" && brandName !== null
-    ? text.replaceAll("Opensky", brandName).replaceAll("Jiwa", brandName)
-    : text;
+  if (typeof text !== "string" || brandName === null) return text;
+  return legacyNames.reduce((words, old) => words.replaceAll(old, brandName), text);
 }
 
 function translate(locale, text, values = {}) {
@@ -2359,6 +2369,7 @@ if (typeof module !== "undefined")
   module.exports = {
     language,
     setBrandName,
+    setLegacyNames,
     branded,
     translate,
     translateDocument,

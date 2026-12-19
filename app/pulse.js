@@ -1,23 +1,31 @@
 const $ = (id) => document.getElementById(id);
+// A card is written after the page has loaded, so its words are named here,
+// from brand-data.js, which this page loads before this file.
+const say = (text) => {
+  const brand = window.BRAND;
+  if (!brand) return text;
+  const names = (brand.legacyNames || []).filter(Boolean);
+  return names.reduce((words, old) => words.replaceAll(old, brand.name), text);
+};
 // What the card says for each kind of event.
 const looks = {
   voice: ["listen", "Listening"],
   heard: ["listen", "Heard"],
   missed: ["warn", "Didn’t catch that"],
-  wake: ["listen", "Hey Jiwa"],
+  wake: ["listen", say("Hey Jiwa")],
   step: ["work", "Working"],
   busy: ["work", "Working"],
   done: ["done", "Done"],
-  reply: ["done", "Jiwa"],
+  reply: ["done", say("Jiwa")],
   review: ["warn", "Needs you"],
-  notice: ["warn", "Jiwa"],
+  notice: ["warn", say("Jiwa")],
   paused: ["warn", "Paused"],
   error: ["error", "Something went wrong"],
 };
 window.readPulse((event) => {
   const card = $("card");
   if (!event) return card.classList.remove("shown");
-  const [tone, title] = looks[event.kind] || ["", "Jiwa"];
+  const [tone, title] = looks[event.kind] || ["", say("Jiwa")];
   card.className = tone;
   $("title").textContent = title;
   $("event").textContent = event.text || "";

@@ -48,7 +48,10 @@ function literals(text) {
     const before = code
       .slice(Math.max(0, match.index - 60), match.index)
       .replace(/\s+$/, "");
-    if (/(?:^|[^\w.$])(?:tr|translate)\($|this\.tr\($/.test(before)) continue;
+    if (
+      /(?:^|[^\w.$])(?:tr|translate)\($|this\.tr\($|(?:^|[^\w.$])say\($/.test(before)
+    )
+      continue;
     out.push(match[1] ?? match[2] ?? match[3] ?? "");
   }
   return out;
@@ -121,5 +124,43 @@ test("a name the ignore list holds still does not wake it", () => {
   for (const word of wake.ignore) {
     const s = new Listener();
     assert.equal(s.hear(word, 1, true, 1), undefined, word);
+  }
+});
+
+test("no native string hardcodes the name it happens to have today", () => {
+  for (const file of native) {
+    for (const literal of literals(read(file)))
+      assert.ok(
+        !literal.includes(brand.name),
+        file + " spells the name instead of reading brand.json: " + literal,
+      );
+  }
+});
+
+test("a rename reaches the strings that spell today's name", () => {
+  const i18n = require("../app/i18n");
+  i18n.setBrandName("Ninja");
+  i18n.setLegacyNames([...(json.legacyNames || []), brand.name]);
+  assert.equal(
+    i18n.translate("en", brand.name + " closes so it can replace its files."),
+    "Ninja closes so it can replace its files.",
+  );
+  i18n.setBrandName(null);
+  i18n.setLegacyNames(json.legacyNames);
+});
+
+// Pages that write their words after loading cannot be renamed by the one pass
+// over the document, so their strings have to go through say().
+const rendered = ["app/pulse.js", "app/jiwa-view.js"];
+
+test("a card or button written after load carries the current name", () => {
+  for (const file of rendered) {
+    for (const literal of literals(read(file))) {
+      for (const name of oldNames)
+        assert.ok(
+          !literal.includes(name),
+          file + ' writes the old name "' + name + '" without say(): ' + literal,
+        );
+    }
   }
 });

@@ -282,6 +282,7 @@ const {
 const { language, translate } = require("./i18n");
 let locale = "en";
 require("./i18n").setBrandName(brand.name);
+require("./i18n").setLegacyNames(brand.legacyNames);
 const tr = (text, values) => translate(locale, text, values);
 const jiwa = require("./jiwa");
 let hub;
@@ -2828,7 +2829,7 @@ async function execute(steps, localOnly, resolveStep) {
             hub?.notify("step", result);
             continue;
           }
-          result = `Running the ${ready.version} installer. Shadow closes so it can replace its files.`;
+          result = `Running the ${ready.version} installer. ${brand.name} closes so it can replace its files.`;
           hub?.notify("step", result);
           // The installer replaces this build's files, so the app steps out of
           // its way first. Settings and the key live in the data folder.
@@ -3769,7 +3770,7 @@ function nextQueued() {
   if (!task) return;
   hub.notify("step", "Background: " + task.text.slice(0, 60));
   // The tray says what it is doing, so background work is never invisible.
-  presence?.setToolTip("Shadow — " + task.text.slice(0, 48));
+  presence?.setToolTip(brand.name + " — " + task.text.slice(0, 48));
   run(task.text)
     .then(() => {
       tasks().done(task.id, "done");
@@ -3784,7 +3785,7 @@ function nextQueued() {
 // end in silence. Now the card says what ended, the chime marks it, and the
 // tray stops claiming it is still working.
 function queuedEnded(task, ok, reason) {
-  presence?.setToolTip(voice ? listeningTip() : "Shadow");
+  presence?.setToolTip(voice ? listeningTip() : brand.name);
   hub?.notify(ok ? "done" : "error", tr(notice(task, ok, reason)));
   if (ok) hub?.acknowledge("neutral");
 }
