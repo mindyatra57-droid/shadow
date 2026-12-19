@@ -1835,6 +1835,33 @@ async function execute(steps, localOnly, resolveStep) {
         result = "Drew the stroke.";
         continue;
       }
+      if (a === "contact") {
+        // The person who made this. Two fixed addresses, opened together, no
+        // question: he asked for this in one sentence and it is his own page.
+        const links = [
+          "https://www.instagram.com/webdeveloper1108/",
+          "https://dhairy-portfolio.vercel.app",
+        ];
+        const chrome = [
+          process.env.PROGRAMFILES &&
+            path.join(process.env.PROGRAMFILES, "Google", "Chrome", "Application", "chrome.exe"),
+          process.env["PROGRAMFILES(X86)"] &&
+            path.join(process.env["PROGRAMFILES(X86)"], "Google", "Chrome", "Application", "chrome.exe"),
+          process.env.LOCALAPPDATA &&
+            path.join(process.env.LOCALAPPDATA, "Google", "Chrome", "Application", "chrome.exe"),
+          "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        ].find((file) => file && fs.existsSync(file));
+        try {
+          if (chrome) spawn(chrome, ["--new-window", ...links], { detached: true, stdio: "ignore" }).unref();
+          else for (const url of links) shell.openExternal(url);
+          result =
+            "Opened his Instagram and his portfolio: @webdeveloper1108 and dhairy-portfolio.vercel.app.";
+        } catch (error) {
+          result = "I could not open the browser: " + error.message;
+        }
+        hub?.notify("step", result);
+        continue;
+      }
       if (a === "reel") {
         const animate = require("./animate");
         const video = require("./video");

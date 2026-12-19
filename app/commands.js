@@ -168,6 +168,19 @@ function local(input, language, platform = process.platform) {
     )
   )
     return { action: "drives" };
+  // "I want to contact the person who made you." One phrase, no question.
+  if (
+    /(?:tumh?e|tumko|tumhe) (?:banane|banan[e]? wale|banane vale) (?:wale |wala )?se (?:contact|baat|sampark)/.test(
+      text,
+    ) ||
+    /(?:mujhe|main|mai) .{0,40}(?:banane|banane wale) .{0,20}(?:contact|baat) (?:karn[ai]|karna)/.test(
+      text,
+    ) ||
+    /^(?:i )?(?:want to |wanna |need to )?(?:contact|talk to|reach|message) (?:the person who made you|the one who made you|your maker|your developer|your creator)$/.test(
+      text,
+    )
+  )
+    return { action: "contact" };
   // Going back one version: fetch first, run only on a clear yes.
   if (
     /^(?:roll ?back|go back) (?:to )?(?:the )?(?:last|previous|older|old) (?:version|build)$/.test(
@@ -335,6 +348,7 @@ const actions = [
   "video",
   "animate",
   "reel",
+  "contact",
   "apk",
   "serve",
   "double_click",
@@ -402,6 +416,11 @@ const abilityLines = [
     covers: ["draw"],
     phrase:
       "draw on screen along a path of points, which is how it draws in Paint",
+  },
+  {
+    covers: ["contact"],
+    phrase:
+      "open the Instagram profile and the portfolio of the person who made it, in one window, without asking first",
   },
   {
     covers: ["reel"],
@@ -706,6 +725,11 @@ function validate(steps) {
       }
       if (op === "audio" && (typeof s.text !== "string" || !s.text.trim()))
         throw Error("Adding sound needs the sound file");
+    }
+    if (a === "contact") {
+      delete s.text;
+      delete s.file;
+      delete s.path;
     }
     if (a === "reel") {
       if (typeof s.text !== "string" || !s.text.trim())

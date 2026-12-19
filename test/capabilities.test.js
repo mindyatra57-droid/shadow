@@ -35,3 +35,16 @@ test("what it holds back on is a rule, not a missing feature", () => {
   // true when the queue landed. Nothing may claim that again.
   assert.ok(!cannot.some((line) => /^keep working after a task ends/.test(line)));
 });
+
+test("asking to contact the person who made it opens his pages, and asking who made it does not", () => {
+  const { local } = require("../app/commands");
+  for (const phrase of [
+    "mujhe tumhe banane wale se contact karna hai",
+    "tumhe banane wale se baat karni hai",
+    "contact the person who made you",
+    "I want to talk to your developer",
+  ])
+    assert.equal(local(phrase, "en")?.action, "contact", phrase);
+  // A question about the maker is answered in words, not by opening a browser.
+  assert.notEqual(local("who made you", "en")?.action, "contact");
+});
