@@ -122,3 +122,27 @@ test("a caption and a music bed are added only when they are given", () => {
 test("a reel with no photos is refused", () => {
   assert.throws(() => animate.photoReel({ photos: [], output: "a", listPath: "b" }), /at least one photo/);
 });
+
+test("one photo can hold longer than the rest", () => {
+  const fs = require("node:fs");
+  const os = require("node:os");
+  const path = require("node:path");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "shadow-reel2-"));
+  for (const name of ["a.jpg", "b.png"]) fs.writeFileSync(path.join(dir, name), "x");
+  const photos = animate.photosIn(dir);
+  const list = path.join(dir, "l.txt");
+  animate.photoReel({ photos, output: path.join(dir, "o.mp4"), listPath: list, durations: [2, 6] });
+  const body = fs.readFileSync(list, "utf8");
+  assert.match(body, /duration 2/);
+  assert.match(body, /duration 6/);
+});
+
+test("pictures it cannot read are named, not silently dropped", () => {
+  const fs = require("node:fs");
+  const os = require("node:os");
+  const path = require("node:path");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "shadow-reel3-"));
+  for (const name of ["a.jpg", "b.heic", "c.avif"]) fs.writeFileSync(path.join(dir, name), "x");
+  assert.deepEqual(animate.photosIn(dir).map((p) => path.basename(p)), ["a.jpg"]);
+  assert.deepEqual(animate.unreadableIn(dir).sort(), ["b.heic", "c.avif"]);
+});

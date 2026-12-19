@@ -93,3 +93,44 @@ test("a missing file list is a sentence, not a crash", async () => {
   assert.equal(answer.ok, false);
   assert.match(answer.line, /ffmpeg could not do that/);
 });
+
+test("a precise cut re-encodes so the cut lands on the exact second", () => {
+  const exact = video.cut({ input: "in.mp4", start: 10, duration: 5, output: "out.mp4", precise: true });
+  assert.ok(exact.includes("libx264"));
+  assert.ok(!exact.includes("copy"));
+  const fast = video.cut({ input: "in.mp4", start: 10, duration: 5, output: "out.mp4" });
+  assert.deepEqual(fast.slice(-2), ["copy", "out.mp4"]);
+});
+
+test("a long caption is wrapped, and its position can be chosen", () => {
+  const wrapped = video.wrap("this is a very long caption line that would run off the side of the frame", 20);
+  assert.ok(wrapped.split("\n").every((line) => line.length <= 20));
+  const dir = temp();
+  const args = video.caption({
+    input: "in.mp4",
+    lines: ["hello there"],
+    output: "out.mp4",
+    srtPath: path.join(dir, "s.srt"),
+    position: "top",
+    fontSize: 30,
+  });
+  const filter = args[args.indexOf("-vf") + 1];
+  assert.match(filter, /force_style='Alignment=8,FontSize=30'/);
+});
+
+test("a render can be stopped, and its half-made file removed", async () => {
+  const dir = temp();
+  const output = path.join(dir, "out.mp4");
+  fs.writeFileSync(output, "partial");
+  const controller2 = new AbortController();
+  const pending = video.run(["-y", "5", output], {
+    command: "sleep",
+    signal: controller2.signal,
+    timeout: 30000,
+  });
+  controller2.abort();
+  const stopped = await pending;
+  assert.equal(stopped.ok, false);
+  assert.equal(stopped.reason, "cancelled");
+  assert.equal(fs.existsSync(output), false);
+});

@@ -183,13 +183,18 @@ function fade({ input, output, seconds: length, in: fadeIn = 0.5, out: fadeOut =
 // optional music bed. The concat list is the reliable way to do this for any
 // number of pictures: a chain of cross-fades gets slower and flakier the longer
 // the list, and this stays one pass.
-const PHOTO_TYPES = [".jpg", ".jpeg", ".png", ".webp", ".heic", ".bmp", ".gif"];
+// What ffmpeg can read without a plugin on a normal Windows install. HEIC is
+// deliberately absent: Windows lists it as a photo but ffmpeg cannot decode it,
+// and a reel that silently drops half a folder is worse than one that says so.
+const PHOTO_TYPES = [".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif"];
+const UNREADABLE_TYPES = [".heic", ".heif", ".avif", ".tif", ".tiff", ".raw", ".dng"];
 
 function photoReel({
   photos,
   output,
   listPath,
   secondsPerPhoto = 3,
+  durations = [],
   caption = "",
   music = "",
   width = 1080,
@@ -202,10 +207,16 @@ function photoReel({
   if (!listPath) throw Error("A reel needs somewhere to write its photo list.");
   const each = seconds(secondsPerPhoto, "the time per photo");
   const lines = [];
-  for (const photo of photos) {
+  photos.forEach((photo, index) => {
+    // One photo can hold longer than the rest, which is what makes a reel feel
+    // edited rather than metronomic.
+    const hold =
+      Array.isArray(durations) && Number.isFinite(Number(durations[index]))
+        ? seconds(durations[index], "the time for photo " + (index + 1))
+        : each;
     lines.push("file '" + String(photo).replace(/'/g, "'\\''") + "'");
-    lines.push("duration " + each);
-  }
+    lines.push("duration " + hold);
+  });
   // The concat demuxer needs the last file once more, without a duration, or
   // the final photo is dropped.
   lines.push("file '" + String(photos[photos.length - 1]).replace(/'/g, "'\\''") + "'");
@@ -263,6 +274,20 @@ function photosIn(folder) {
     .map((name) => path.join(folder, name));
 }
 
+// Pictures in the folder that cannot be read, so the person is told rather than
+// left wondering why the reel came out short.
+function unreadableIn(folder) {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  try {
+    return fs
+      .readdirSync(folder)
+      .filter((name) => UNREADABLE_TYPES.includes(path.extname(name).toLowerCase()));
+  } catch {
+    return [];
+  }
+}
+
 function defaultOutput(folder, name = "animation") {
   return path.join(folder, name + "-" + Date.now() + ".mp4");
 }
@@ -270,7 +295,9 @@ function defaultOutput(folder, name = "animation") {
 module.exports = {
   photoReel,
   photosIn,
+  unreadableIn,
   PHOTO_TYPES,
+  UNREADABLE_TYPES,
   kenBurns,
   slideshow,
   movingText,

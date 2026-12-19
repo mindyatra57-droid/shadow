@@ -31,12 +31,28 @@ function stamp(value) {
   );
 }
 
-// One piece out of a longer file, without re-encoding where it is not needed.
-function cut({ input, start = 0, duration, output }) {
+// One piece out of a longer file. A stream copy is instant but lands on the
+// nearest keyframe, which can be a second or two off; `precise` re-encodes so
+// the cut is exactly where it was asked for.
+function cut({ input, start = 0, duration, output, precise = false }) {
   if (!input || !output) throw Error("A cut needs an input and an output.");
   const args = ["-y", "-ss", stamp(start), "-i", input];
   if (duration != null) args.push("-t", stamp(duration));
-  args.push("-c", "copy", output);
+  if (precise)
+    args.push(
+      "-c:v",
+      "libx264",
+      "-preset",
+      "veryfast",
+      "-crf",
+      "18",
+      "-c:a",
+      "aac",
+      "-b:a",
+      "160k",
+    );
+  else args.push("-c", "copy");
+  args.push(output);
   return args;
 }
 
@@ -105,23 +121,53 @@ function srt(lines, { secondsPerLine = 3 } = {}) {
     .join("\n");
 }
 
-function caption({ input, lines, output, srtPath, secondsPerLine = 3 }) {
+// Long lines are broken at word boundaries, because a subtitle that runs off
+// the frame is the same as no subtitle.
+function wrap(line, width = 42) {
+  const words = String(line).split(/\s+/).filter(Boolean);
+  const out = [];
+  let row = "";
+  for (const word of words) {
+    if (!row) row = word;
+    else if ((row + " " + word).length <= width) row += " " + word;
+    else {
+      out.push(row);
+      row = word;
+    }
+  }
+  if (row) out.push(row);
+  return out.join("\n");
+}
+
+function caption({
+  input,
+  lines,
+  output,
+  srtPath,
+  secondsPerLine = 3,
+  fontSize = 0,
+  position = "",
+}) {
   if (!input || !output) throw Error("A caption needs an input and an output.");
   if (!Array.isArray(lines) || !lines.length)
     throw Error("A caption needs at least one line.");
-  fs.writeFileSync(srtPath, srt(lines, { secondsPerLine }));
+  fs.writeFileSync(srtPath, srt(lines.map((line) => wrap(line)), { secondsPerLine }));
   // The path is used inside a filter, so the colons and backslashes Windows
   // paths have must be escaped or ffmpeg reads them as filter syntax.
   const escaped = srtPath
     .replace(/\\/g, "/")
     .replace(/:/g, "\\:")
     .replace(/'/g, "\\'");
+  // Bottom is the default; centre or top is one word away.
+  const alignment = position === "top" ? 8 : position === "middle" ? 5 : 2;
+  const style = ["Alignment=" + alignment];
+  if (fontSize) style.push("FontSize=" + Math.round(Number(fontSize)));
   return [
     "-y",
     "-i",
     input,
     "-vf",
-    "subtitles='" + escaped + "'",
+    "subtitles='" + escaped + "':force_style='" + style.join(",") + "'",
     "-c:a",
     "copy",
     output,
@@ -210,28 +256,54 @@ function available(command = "ffmpeg") {
   }
 }
 
-function run(args, { command = "ffmpeg", timeout = 10 * 60 * 1000 } = {}) {
+// Runs ffmpeg and can be stopped. A stop kills the process, which is the only
+// honest way to cancel a render: the output file is incomplete and is deleted.
+function run(args, { command = "ffmpeg", timeout = 10 * 60 * 1000, signal } = {}) {
   return new Promise((resolve) => {
-    execFile(command, args, { timeout, maxBuffer: 4 * 1024 * 1024 }, (error, stdout, stderr) => {
-      if (error)
-        return resolve({
-          ok: false,
-          line:
-            "ffmpeg could not do that: " +
-            String(stderr || error.message)
-              .split("\n")
-              .filter(Boolean)
-              .slice(-1)
-              .join(" ")
-              .slice(0, 200),
-        });
-      resolve({ ok: true, line: "Done.", output: stdout });
-    });
+    if (signal?.aborted) return resolve({ ok: false, reason: "cancelled", line: "Stopped." });
+    const child = execFile(
+      command,
+      args,
+      { timeout, maxBuffer: 4 * 1024 * 1024 },
+      (error, stdout, stderr) => {
+        if (stopped) return;
+        if (error)
+          return resolve({
+            ok: false,
+            line:
+              "ffmpeg could not do that: " +
+              String(stderr || error.message)
+                .split("\n")
+                .filter(Boolean)
+                .slice(-1)
+                .join(" ")
+                .slice(0, 200),
+          });
+        resolve({ ok: true, line: "Done.", output: stdout });
+      },
+    );
+    let stopped = false;
+    const abort = () => {
+      stopped = true;
+      try {
+        child.kill("SIGTERM");
+      } catch {}
+      // The partial file is not a video; do not leave it lying around.
+      const output = args[args.length - 1];
+      if (typeof output === "string" && !output.startsWith("-")) {
+        try {
+          fs.unlinkSync(output);
+        } catch {}
+      }
+      resolve({ ok: false, reason: "cancelled", line: "Stopped, and the half-made file was removed." });
+    };
+    signal?.addEventListener("abort", abort, { once: true });
   });
 }
 
 module.exports = {
   cut,
+  wrap,
   join,
   joinList,
   caption,
