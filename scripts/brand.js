@@ -160,22 +160,5 @@ if (fs.existsSync(icon)) {
   log.push("  icon: no file at " + brand.icon + " — keeping assets/icon.png");
 }
 
-// 7. The README header: name, tagline, credit.
-const readme = read("README.md");
-const header =
-  "<!-- generated:start brand -->\n# " + brand.name + "\n\n**" +
-  brand.tagline + "**\n\n" + brand.about.madeBy + " · [@" +
-  brand.instagram + "](https://www.instagram.com/" + brand.instagram +
-  "/) · [portfolio](" + brand.website + ")\n\n" +
-  "<!-- generated:end brand -->";
-const readmeMarked = /<!-- generated:start brand[\s\S]*?generated:end brand -->/;
-write(
-  "README.md",
-  readmeMarked.test(readme)
-    ? readme.replace(readmeMarked, header)
-    : header + "\n\n" + readme,
-);
-changed("README.md (header)");
-
 console.log("brand: " + brand.name + " (" + brand.appId + ")");
 console.log(log.length ? log.join("\n") : "  nothing changed");

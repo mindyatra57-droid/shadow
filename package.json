@@ -1,7 +1,7 @@
 {
   "name": "shadow",
   "productName": "Shadow",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "private": true,
   "description": "Voice assistant for Windows and macOS in Hindi, English and Hinglish",
   "author": "Dhairy Vairagi",

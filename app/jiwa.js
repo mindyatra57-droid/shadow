@@ -74,6 +74,41 @@ function start(adapter) {
       listener = null;
     }
   }
+  // Reports what the local recogniser can actually see: which recognisers are
+  // installed, whether the microphone opens, and whether speech is heard at all.
+  function checkWake() {
+    const { SystemRoot, APPDATA, LOCALAPPDATA, USERPROFILE, TEMP, PATH } =
+      process.env;
+    const child = spawn(
+      path.join(SystemRoot, "System32/WindowsPowerShell/v1.0/powershell.exe"),
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-File",
+        script("wake.ps1"),
+        "-Diagnose",
+      ],
+      {
+        env: { SystemRoot, APPDATA, LOCALAPPDATA, USERPROFILE, TEMP, PATH },
+        windowsHide: true,
+        stdio: ["ignore", "pipe", "ignore"],
+      },
+    );
+    const lines = [];
+    require("node:readline")
+      .createInterface({ input: child.stdout })
+      .on("line", (line) => {
+        if (lines.length < 12) lines.push(line);
+      });
+    child.on("error", () => notify("error", "Speech check could not run."));
+    child.on("exit", () => {
+      if (!lines.length) {
+        notify("error", "Speech check returned nothing.");
+        return;
+      }
+      for (const line of lines) notify("note", line);
+    });
+  }
   function enableWake(cloud) {
     wakeMode = cloud ? "live" : "local";
     const { Listener } = require("./wake");
@@ -100,8 +135,23 @@ function start(adapter) {
         );
       }
     };
+    let restarts = 0;
     child.on("error", failed);
-    child.on("exit", failed);
+    child.on("exit", (code) => {
+      if (listener !== child) return;
+      // A recogniser that quits is usually the microphone being taken by
+      // another app. Try twice before telling the person it is not working.
+      if (restarts < 2 && code !== 0) {
+        restarts += 1;
+        notify("wake", "Restarting local speech recognition");
+        disableWake();
+        setTimeout(() => {
+          if (!listener) enableWake(cloud);
+        }, 1200);
+        return;
+      }
+      failed();
+    });
     require("node:readline")
       .createInterface({ input: child.stdout })
       .on("line", async (line) => {
@@ -110,14 +160,24 @@ function start(adapter) {
           wakeState = cloud ? "armed" : "standby";
           notify(
             "wake",
-            cloud ? "Say Hey Jiwa to start AI voice" : "Say Hey Jiwa to wake",
+            cloud ? "Say Shadow to start AI voice" : "Say Shadow to wake",
           );
         };
         if (line === "READY") {
           standby();
           return;
         }
-        if (!line.startsWith("HEARD ")) return;
+        // The helper reports every attempt with its confidence, and says MATCH
+        // once the confidence clears its own threshold.
+        if (line.startsWith("ERROR ")) {
+          notify("error", line.slice(6));
+          return;
+        }
+        if (line.startsWith("HEARD ")) {
+          // Kept for the log only: a low-confidence guess is not a wake word.
+          return;
+        }
+        if (!line.startsWith("MATCH ")) return;
         const cmd = session.hear(line.slice(6), Date.now(), cloud);
         if (!cmd) return;
         if (cmd === "stop") {
@@ -563,6 +623,10 @@ function start(adapter) {
     if (op === "liveReplies" && typeof data === "boolean" && w.isFocused()) {
       adapter.liveReplies(data);
       return state();
+    }
+    if (op === "wake-check") {
+      checkWake();
+      return;
     }
     if (op === "speak") {
       speak = data === true;
