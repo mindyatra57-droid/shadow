@@ -103,4 +103,27 @@ function serve(folder, { port = 0, host = "127.0.0.1" } = {}) {
   });
 }
 
-module.exports = { serve, createServer, resolve, TYPES };
+// A folder as one zip, so it can be handed over or dragged into a host. No
+// account, no key, nothing published: the person does that step.
+function exportZip(folder, target) {
+  if (!fs.existsSync(folder) || !fs.statSync(folder).isDirectory())
+    throw Error("There is no folder at " + folder);
+  if (!target) throw Error("Where should the zip go?");
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  if (process.platform === "win32")
+    return {
+      tool: "powershell.exe",
+      args: [
+        "-NoProfile",
+        "-Command",
+        "Compress-Archive -Path '" +
+          path.join(folder, "*") +
+          "' -DestinationPath '" +
+          target +
+          "' -Force",
+      ],
+    };
+  return { tool: "zip", args: ["-r", "-q", target, "."], cwd: folder };
+}
+
+module.exports = { serve, createServer, resolve, exportZip, TYPES };

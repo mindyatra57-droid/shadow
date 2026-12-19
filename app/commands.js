@@ -567,6 +567,7 @@ const tool = {
                 "stop",
                 "check",
                 "build",
+                "export",
                 "move",
                 "slideshow",
                 "text",
@@ -739,10 +740,17 @@ function validate(steps) {
     }
     if (a === "serve") {
       const op = s.op === undefined ? "start" : s.op;
-      if (!["start", "stop"].includes(op))
-        throw Error("Say whether to start or stop the local page");
+      if (!["start", "stop", "export"].includes(op))
+        throw Error("Say whether to start, stop or export the local page");
       s.op = op;
-      if (op === "start") {
+      if (op === "export") {
+        if (typeof s.text !== "string" || !s.text.trim())
+          throw Error("Name the folder to export");
+        s.text = s.text.trim().slice(0, 400);
+        if (typeof s.path !== "string" || !s.path.trim())
+          throw Error("Say where the zip should go");
+        s.path = s.path.trim().slice(0, 400);
+      } else if (op === "start") {
         if (typeof s.text !== "string" || !s.text.trim())
           throw Error("Name the folder to serve");
         s.text = s.text.trim().slice(0, 400);

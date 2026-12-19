@@ -2056,6 +2056,38 @@ async function execute(steps, localOnly, resolveStep) {
           hub?.notify("step", result);
           continue;
         }
+        if (s.op === "export") {
+          const { exportZip } = require("./serve");
+          let job;
+          try {
+            job = exportZip(s.text, s.path);
+          } catch (error) {
+            result = error.message;
+            hub?.notify("step", result);
+            continue;
+          }
+          const zipped = await new Promise((resolve) =>
+            execFile(
+              job.tool,
+              job.args,
+              { cwd: job.cwd, timeout: 120000 },
+              (error, stdout, stderr) =>
+                resolve({
+                  ok: !error,
+                  why: String(stderr || error?.message || "").slice(0, 200),
+                }),
+            ),
+          );
+          result = zipped.ok
+            ? "Made " +
+              s.path +
+              " from " +
+              s.text +
+              ". That is the whole site in one file: it is ready to publish, and putting it live is his step or yours, because no account of his lives inside this app."
+            : "I could not make the zip: " + zipped.why;
+          hub?.notify("step", result.slice(0, 300));
+          continue;
+        }
         const folder = s.text;
         if (!fs.existsSync(folder) || !fs.statSync(folder).isDirectory()) {
           result = "There is no folder at " + folder + ".";
