@@ -161,11 +161,18 @@ function screenNote(screen) {
     .map((label) => clean(label))
     .filter(Boolean)
     .slice(0, 3);
-  if (!app && !labels.length) return "";
-  const parts = [];
-  if (app) parts.push("in " + app);
-  if (labels.length) parts.push("with " + labels.map((label) => '"' + label + '"').join(", "));
-  return " At that moment the screen showed " + parts.join(" ") + ".";
+  if (app && labels.length)
+    return (
+      " At that moment the screen showed " +
+      app +
+      ' with "' +
+      labels.join('", "') +
+      '".'
+    );
+  if (app) return " At that moment the app in front was " + app + ".";
+  if (labels.length)
+    return ' At that moment the screen showed "' + labels.join('", "') + '".';
+  return "";
 }
 
 // A stopped plan is written down, so it can be picked up where it stopped

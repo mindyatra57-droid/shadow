@@ -527,7 +527,7 @@ const abilityLines = [
   {
     covers: ["recall"],
     phrase:
-      "look back through what it did before, by task, conversation, drawing, site or video, and say what happened",
+      "look back through what it did before, by task, conversation, drawing, site or video, say what happened, forget one entry, and export all of it to a file",
   },
   {
     covers: ["plan"],

@@ -110,9 +110,13 @@ test("a failure says what was on screen at that moment", () => {
   );
   assert.equal(
     screenNote({ app: "Paint", labels: ["Brush", "Colour", "Canvas"] }),
-    ' At that moment the screen showed in Paint with "Brush", "Colour", "Canvas".',
+    ' At that moment the screen showed Paint with "Brush", "Colour", "Canvas".',
   );
-  assert.equal(screenNote({ app: "Chrome", labels: [] }), " At that moment the screen showed in Chrome.");
+  assert.equal(screenNote({ app: "Chrome", labels: [] }), " At that moment the app in front was Chrome.");
+  assert.equal(
+    screenNote({ labels: ["Save", "Cancel"] }),
+    ' At that moment the screen showed "Save", "Cancel".',
+  );
   // Nothing known says nothing, rather than something made up.
   assert.equal(screenNote({}), "");
   assert.equal(screenNote(), "");
