@@ -11,6 +11,31 @@ const path = require("node:path");
 const MAX_STEPS = 12;
 const MAX_LINE = 90;
 
+// The words worth matching on: what a step is about, not the verb every step
+// starts with. "open Paint" and "Opening Paint" are the same step.
+const NOISE = new Set([
+  "the", "and", "then", "with", "from", "into", "that", "this", "for", "its",
+  "his", "her", "our", "out", "new", "one", "all", "use", "make", "open",
+  "click", "type", "press", "wait", "save", "find", "search", "go", "get",
+  "put", "set", "start", "stop", "done", "next", "step", "again", "here",
+]);
+
+function meaningful(text) {
+  const out = new Set();
+  for (const word of String(text == null ? "" : text)
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)) {
+    if (word.length > 2 && !NOISE.has(word)) out.add(word);
+  }
+  return out;
+}
+
+function overlap(a, b) {
+  let shared = 0;
+  for (const word of a) if (b.has(word)) shared++;
+  return shared;
+}
+
 function clean(line) {
   return String(line == null ? "" : line)
     .replace(/^\s*(?:[-*\u2022]|\d+[.)])\s*/, "")
@@ -72,17 +97,24 @@ class Plan {
     return this.progress();
   }
 
-  // The bar follows the work, not the model's memory of it. With `total`
-  // actions to run and this one starting, the plan's step is the one those
-  // actions have reached: a model that never says "next" cannot leave the bar
-  // sitting on step 1 while the task runs to the end.
-  follow(index, total) {
-    if (!this.usable || this.finished || !total) return this.progress();
-    const at = Math.min(
-      this.steps.length - 1,
-      Math.max(0, Math.floor((Number(index) * this.steps.length) / Number(total))),
-    );
-    if (at > this.at) this.at = at;
+  // The bar follows the work, not the model's memory of it. The action being
+  // taken is matched against the plan's own words, and the plan moves to the
+  // step that work belongs to: a model that never says "next" cannot leave the
+  // bar sitting on step 1 while the task runs to the end.
+  track(text) {
+    if (!this.usable || this.finished) return this.progress();
+    const said = meaningful(text);
+    if (!said.size) return this.progress();
+    let best = this.at;
+    let bestScore = 0;
+    for (let i = this.at; i < this.steps.length; i++) {
+      const score = overlap(said, meaningful(this.steps[i]));
+      if (score > bestScore) {
+        bestScore = score;
+        best = i;
+      }
+    }
+    if (bestScore >= 1 && best > this.at) this.at = best;
     return this.progress();
   }
 

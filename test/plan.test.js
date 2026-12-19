@@ -73,26 +73,31 @@ test("the spoken plan numbers every step, in order", () => {
 test("the bar moves with the work, even when the model never says next", () => {
   const plan = Plan.parse("open the browser\nfind a picture\nopen Paint");
   assert.equal(plan.progress(), "Step 1 of 3: open the browser");
-  // Six actions run for three steps: the bar still reaches the last step
-  // instead of sitting on step 1.
-  plan.follow(0, 6);
-  assert.equal(plan.progress(), "Step 1 of 3: open the browser");
-  plan.follow(2, 6);
-  assert.equal(plan.progress(), "Step 2 of 3: find a picture");
-  plan.follow(5, 6);
+  // The action says which step it belongs to, so the bar moves on its own.
+  plan.track("Opening Paint");
   assert.equal(plan.progress(), "Step 3 of 3: open Paint");
-  // A repeated action never moves the plan backwards.
-  plan.follow(0, 6);
-  assert.equal(plan.progress(), "Step 3 of 3: open Paint");
-  // And it never runs past the end on its own.
-  plan.follow(99, 6);
+  // A repeated or earlier action never moves the plan backwards.
+  plan.track("opening the browser");
   assert.equal(plan.progress(), "Step 3 of 3: open Paint");
   assert.equal(plan.finished, false);
 });
 
+test("an action that names no step leaves the bar where it is", () => {
+  const plan = Plan.parse("open the browser\nfind a picture\nopen Paint");
+  plan.track("type hello");
+  assert.equal(plan.progress(), "Step 1 of 3: open the browser");
+  plan.track("");
+  assert.equal(plan.progress(), "Step 1 of 3: open the browser");
+  // The next step along is the one it can reach, not one it skipped over.
+  plan.track("finding a picture of a Goku");
+  assert.equal(plan.progress(), "Step 2 of 3: find a picture");
+  plan.track("open Paint");
+  assert.equal(plan.progress(), "Step 3 of 3: open Paint");
+});
+
 test("one line is not something to follow", () => {
   const plan = Plan.parse("just do it");
-  assert.equal(plan.follow(3, 5), "");
+  assert.equal(plan.track("doing it"), "");
   assert.equal(plan.at, 0);
 });
 

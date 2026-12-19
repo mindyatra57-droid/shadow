@@ -1657,7 +1657,15 @@ async function execute(steps, localOnly, resolveStep) {
     try {
       // The bar follows the actions that run, so it cannot stay on step 1
       // because the model forgot to say "next".
-      taskPlan?.follow(index, steps.length);
+      taskPlan?.track(
+        doing(step) +
+          " " +
+          (step.text || "") +
+          " " +
+          (step.target || "") +
+          " " +
+          (step.path || ""),
+      );
       hub?.notify(
         "step",
         (taskPlan?.usable ? taskPlan.progress() + " \u2014 " : "") +
