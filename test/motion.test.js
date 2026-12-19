@@ -104,3 +104,22 @@ test("a stroke starts from the screen's own origin", () => {
     { x: 0, y: 1080 },
   ]);
 });
+
+test("a point outside the area is held inside it, with the margin asked for", () => {
+  const area = { x: 100, y: 50, width: 800, height: 600 };
+  assert.deepEqual(
+    strokePoints(
+      [
+        [0, 0],
+        [1000, 1000],
+      ],
+      area,
+      undefined,
+      2,
+    ),
+    [
+      { x: 102, y: 52 },
+      { x: 898, y: 648 },
+    ],
+  );
+});

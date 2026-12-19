@@ -97,7 +97,7 @@ function quartz() {
       try {
         for (const p of points.slice(1)) {
           emit(mouse(null, 5, p, 0));
-          if (pace) await new Promise((r) => setTimeout(r, 6));
+          if (pace) await new Promise((r) => setTimeout(r, 15));
         }
       } finally {
         const last = points[points.length - 1];
@@ -130,6 +130,8 @@ function windows() {
   const send = lib.func("uint32_t SendInput(uint32_t, const void *, int)");
   const active = lib.func("void *GetForegroundWindow()");
   const focus = lib.func("int SetForegroundWindow(void *)");
+  const clientRect = lib.func("int GetClientRect(void *, void *)");
+  const clientToScreen = lib.func("int ClientToScreen(void *, void *)");
   const lastInput = lib.func("int GetLastInputInfo(void *)");
   const tick = ffi.load("kernel32.dll").func("uint32_t GetTickCount()");
   const info = Buffer.alloc(8);
@@ -154,6 +156,26 @@ function windows() {
   return {
     active,
     focus,
+    // The client area of the window in front, in the pixels the pointer moves
+    // in. A drawing lands here, not across the whole screen, and the title bar
+    // and window frame are outside it.
+    clientRect() {
+      const h = active();
+      if (!h) return null;
+      const r = Buffer.alloc(16);
+      if (!clientRect(h, r)) return null;
+      const width = r.readInt32LE(8) - r.readInt32LE(0);
+      const height = r.readInt32LE(12) - r.readInt32LE(4);
+      const origin = Buffer.alloc(8);
+      if (!clientToScreen(h, origin)) return null;
+      if (width < 120 || height < 120) return null;
+      return {
+        x: origin.readInt32LE(0),
+        y: origin.readInt32LE(4),
+        width,
+        height,
+      };
+    },
     typing: () => windowsTyping(held),
     enterHeld: () => held(13) < 0,
     waitForApprovalRelease: (options) => waitForApprovalRelease(held, options),

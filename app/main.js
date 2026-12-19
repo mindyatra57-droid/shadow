@@ -1769,18 +1769,25 @@ async function execute(steps, localOnly, resolveStep) {
           .slice(0, 200);
         if (points.length < 2)
           throw Error("A draw step needs at least two points on the 0-1000 grid.");
-        // The grid is in the same units as everything else the model sees, and
-        // the pointer is moved in physical pixels. On a scaled Windows display
-        // those are not the same number, and a stroke that skips the step lands
-        // shrunk towards the top left. Clicks already do this; a stroke has to
-        // as well.
-        const physical = strokePoints(
-          points,
-          bounds,
-          process.platform === "win32"
-            ? (p) => screen.dipToScreenPoint(p)
-            : undefined,
-        );
+        // A stroke goes onto the window in front, not across the whole screen:
+        // Paint has a ribbon above its canvas and a status bar under it, and a
+        // grid laid over the screen puts the top of the stroke in the ribbon.
+        // The window's client area is read first, the grid is laid over that,
+        // and every point is held inside it. When the platform cannot report
+        // the window, the screen is the fallback, converted to the units the
+        // pointer moves in.
+        const area =
+          driver.clientRect?.() ||
+          (process.platform === "win32"
+            ? screen.dipToScreenRect(null, primary().bounds)
+            : bounds);
+        // The bar is this app's own window. A stroke drawn while it still has
+        // the focus goes nowhere.
+        if (bar?.isFocused()) {
+          bar.hide();
+          await delay(150);
+        }
+        const physical = strokePoints(points, area, undefined, 2);
         await driver.drag(physical, { pace: true });
         result = "Drew the stroke.";
         continue;
