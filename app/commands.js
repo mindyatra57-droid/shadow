@@ -329,6 +329,8 @@ const actions = [
   "move",
   "click",
   "draw",
+  "sketch",
+  "plan",
   "double_click",
   "right_click",
   "scroll",
@@ -394,6 +396,16 @@ const abilityLines = [
     covers: ["draw"],
     phrase:
       "draw on screen along a path of points, which is how it draws in Paint",
+  },
+  {
+    covers: ["plan"],
+    phrase:
+      "write the plan for a task that takes several steps, in the person's own language, and follow it to the end",
+  },
+  {
+    covers: ["sketch"],
+    phrase:
+      "turn a picture file into a line drawing and draw it on the canvas, edge by edge, instead of guessing points",
   },
   {
     covers: ["run"],
@@ -513,6 +525,9 @@ const tool = {
                 "add",
                 "remove",
                 "list",
+                "set",
+                "next",
+                "done",
               ],
               description:
                 "For whatsapp: status checks the link, unread lists chats with new messages, read opens one chat, send posts a message, link opens the QR window. Leave it out for status. For teach: add writes a new ability, remove deletes one by name, list says what exists.",
@@ -525,6 +540,11 @@ const tool = {
             limit: {
               type: "integer",
               description: "For whatsapp read: how many recent messages, 1-50.",
+            },
+            file: {
+              type: "string",
+              description:
+                "For sketch: the picture to draw from, as a full path to an image file. Leave it out to use the picture on screen right now.",
             },
             command: {
               type: "string",
@@ -603,6 +623,26 @@ function validate(steps) {
     if (a === "press") {
       s.text = normalizeShortcut(s.text);
       if (!chordOnly.test(s.text)) throw Error("Unsupported shortcut");
+    }
+    if (a === "plan") {
+      const op = s.op === undefined ? "set" : s.op;
+      if (!["set", "next", "done"].includes(op))
+        throw Error("Unsupported plan action");
+      s.op = op;
+      if (op === "set") {
+        if (typeof s.text !== "string" || !s.text.trim() || s.text.length > 1200)
+          throw Error("A plan needs one line per step");
+        s.text = s.text.trim();
+      } else delete s.text;
+    }
+    if (a === "sketch") {
+      if (s.file !== undefined) {
+        if (typeof s.file !== "string" || s.file.length > 400)
+          throw Error("Invalid picture path");
+        s.file = s.file.trim();
+        if (!s.file) delete s.file;
+      }
+      delete s.path;
     }
     if (a === "teach") {
       const op = s.op === undefined ? "add" : s.op;

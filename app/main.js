@@ -95,6 +95,7 @@ const whatsapp = require("./whatsapp");
 const { Notes } = require("./notes");
 const rollback = require("./rollback");
 const { Abilities } = require("./abilities");
+const { Plan } = require("./plan");
 // One WhatsApp session for the whole app. The profile, the QR and the send log
 // live in Shadow's own data folder, next to preferences.json.
 // Class notes: one writer for the app, and only while he has asked for it.
@@ -105,6 +106,9 @@ let rollbackReady = null;
 // Abilities Shadow wrote for itself, kept in its own data folder.
 let abilitiesStore = null;
 let abilitiesOn = false;
+// The plan for the task in front, so the bar can say which step is running and
+// a failure can name the step it happened on.
+let taskPlan = null;
 const noAbilities = {
   match: () => null,
   names: () => [],
@@ -1171,6 +1175,9 @@ function stop(message = "") {
   } catch {}
   numbers.clear();
   shortcuts.reset();
+  // A stopped task takes its plan with it: nothing should say "step 2 of 5"
+  // after the person pressed stop.
+  taskPlan = null;
   clearTimeout(idleTimer);
   clearTimeout(escapeTimer);
   cancel();
@@ -1496,7 +1503,9 @@ async function execute(steps, localOnly, resolveStep) {
     try {
       hub?.notify(
         "step",
-        doing(step) + (step.target ? " · " + step.target.slice(0, 40) : ""),
+        (taskPlan?.usable ? taskPlan.progress() + " \u2014 " : "") +
+          doing(step) +
+          (step.target ? " \u00b7 " + step.target.slice(0, 40) : ""),
       );
       if (resolveStep && !retargeted) {
         await check();
@@ -1796,6 +1805,84 @@ async function execute(steps, localOnly, resolveStep) {
         const physical = strokePoints(points, area, undefined, 2);
         await driver.drag(physical, { pace: true });
         result = "Drew the stroke.";
+        continue;
+      }
+      if (a === "plan") {
+        if (s.op === "next") {
+          result = taskPlan ? taskPlan.advance() : "There is no plan running.";
+        } else if (s.op === "done") {
+          result = taskPlan?.usable ? taskPlan.progress() : "There was no plan.";
+          taskPlan = null;
+        } else {
+          taskPlan = Plan.parse(s.text);
+          result = taskPlan.usable
+            ? taskPlan.spoken()
+            : "That was one step, so there is nothing to plan.";
+          hub?.notify("plan", {
+            title: "Plan",
+            steps: taskPlan.steps,
+            progress: taskPlan.progress(),
+          });
+        }
+        hub?.notify("step", String(result).slice(0, 200));
+        continue;
+      }
+      if (a === "sketch") {
+        // A picture becomes a drawing here, not in the model's head: edges,
+        // one-pixel skeleton, ordered paths, then the same stroke plumbing a
+        // hand-drawn path uses.
+        const { pathsFromBitmap } = require("./sketch");
+        const reference = s.file || taskFiles.current;
+        if (!reference)
+          throw Error(
+            "A sketch needs a picture: save or choose one first, or name a file.",
+          );
+        if (!fs.existsSync(reference))
+          throw Error("I cannot find that picture: " + reference);
+        const picture = nativeImage.createFromPath(reference);
+        if (picture.isEmpty()) throw Error("That file is not a picture I can read.");
+        const size = picture.getSize();
+        const width = Math.min(700, size.width);
+        const height = Math.max(1, Math.round((size.height * width) / size.width));
+        const small = width === size.width ? picture : picture.resize({ width, height });
+        const paths = pathsFromBitmap(
+          small.toBitmap(),
+          width,
+          small.getSize().height,
+        );
+        if (!paths.length)
+          throw Error(
+            "I could not find any lines in that picture. A drawing with clear outlines works best.",
+          );
+        const area =
+          driver.clientRect?.() ||
+          (process.platform === "win32"
+            ? screen.dipToScreenRect(null, primary().bounds)
+            : bounds);
+        if (bar?.isFocused()) {
+          bar.hide();
+          await delay(150);
+        }
+        const total = paths.reduce((n, path) => n + path.length, 0);
+        let drawn = 0;
+        for (const path of paths) {
+          if (token !== epoch) throw Error("Cancelled");
+          const points = strokePoints(path, area, undefined, 3);
+          // Continuous strokes: the button goes down once per path and comes
+          // up at the end of it, so the pen never lifts mid-line.
+          await driver.drag(points, { pace: 9 });
+          drawn += path.length;
+          hub?.notify("step", `Drawing ${drawn} of ${total} points`);
+        }
+        result =
+          "Drew " +
+          paths.length +
+          " lines from " +
+          path.basename(reference) +
+          " (" +
+          total +
+          " points).";
+        hub?.notify("step", result);
         continue;
       }
       if (a === "run") {
@@ -2193,8 +2280,17 @@ function failedStep(step, error) {
   const why = String(error?.message || "Unknown error")
     .replace(/^Paused · /, "")
     .slice(0, 200);
+  // Name the step of the plan it belongs to, so the person hears which step
+  // stopped rather than "something went wrong".
+  const where = taskPlan?.usable ? taskPlan.where() + " " : "";
   return (
-    "The " + step.action + " step did not work: " + why + "." + fixItYourself
+    where +
+    "The " +
+    step.action +
+    " step did not work: " +
+    why +
+    "." +
+    fixItYourself
   );
 }
 // The screen moved on between the model's look and the input. Nothing was
