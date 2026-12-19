@@ -196,7 +196,8 @@ test("local vision rejects unsupported model actions without executing them", as
     { answer: "", steps: [{ action: "shell" }] },
   ]);
   await client.ask("look");
-  assert.deepEqual(events, ["Unsupported action"]);
+  assert.equal(events.length, 1);
+  assert.match(events[0], /^Unsupported action/);
   // One retry that names the reason, then the error.
   assert.equal(calls.length, 2);
   assert.match(

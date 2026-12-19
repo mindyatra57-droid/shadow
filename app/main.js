@@ -2119,7 +2119,9 @@ async function execute(steps, localOnly, resolveStep) {
           "step",
           "Making a reel from " + photos.length + " photos",
         );
-        const answer = await video.run(args);
+        // The same stop that ends a task ends a render: the signal kills
+        // ffmpeg and the half-made file goes with it.
+        const answer = await video.run(args, { signal });
         if (answer.ok) {
           result =
             "Made the reel from " +
@@ -2335,7 +2337,9 @@ async function execute(steps, localOnly, resolveStep) {
             duration: s.seconds,
           });
         hub?.notify("step", "Working on the video");
-        const answer = await video.run(args);
+        // The same stop that ends a task ends a render: the signal kills
+        // ffmpeg and the half-made file goes with it.
+        const answer = await video.run(args, { signal });
         result = answer.ok
           ? "Saved " + s.path + "."
           : answer.line;
@@ -2413,7 +2417,9 @@ async function execute(steps, localOnly, resolveStep) {
           " at " +
           localServer.url +
           " on this PC" +
-          (localServer.phone ? ", and at " + localServer.phone + " from his phone on the same WiFi" : "") +
+          (localServer.phone
+            ? ", and at " + localServer.phone + " from his phone on the same WiFi, which means anyone on that WiFi can read this folder while it runs"
+            : "") +
           ". An edit shows up on its own, without a refresh. Say \"stop the local page\" when you are done.";
         hub?.notify("step", result);
         try {
@@ -3068,6 +3074,33 @@ async function execute(steps, localOnly, resolveStep) {
       }
       if (localOnly && error?.changed && reviewMode() === "never")
         return movedTargetNote;
+      // The map said the control was here and it is not. Read the window again
+      // instead of clicking where something used to be.
+      if (
+        error?.changed === undefined &&
+        s?.action?.includes("click") &&
+        /not found|could not find|no match/i.test(String(error?.message || ""))
+      ) {
+        const app = frontApp()?.name;
+        const known = app ? appMaps.get(app) : null;
+        if (app && known) {
+          const frame = await media("frame").catch(() => null);
+          const read = frame
+            ? await require("./pointing").readWords(frame, signal).catch(() => null)
+            : null;
+          if (read) {
+            const fresh = inspect.mapOf(read);
+            appMaps.remember(app, fresh);
+            result = [
+              result,
+              app + " has changed since I looked: " + inspect.describe(fresh, { limit: 12 }),
+            ]
+              .filter(Boolean)
+              .join(" ");
+            break;
+          }
+        }
+      }
       const next = await recoverChange(error, step, {
         localOnly,
         token,

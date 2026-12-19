@@ -76,7 +76,7 @@ function appName(text) {
 }
 // Every desktop driver accepts these chords.
 const chordPattern =
-  "(?:(?:primary|ctrl|alt|shift|meta)\\s*\\+\\s*){0,4}(?:[a-z0-9,./=[\\]-]|space|enter|tab|escape|backspace|delete|home|end|left|right|up|down|pageup|pagedown)";
+  "(?:(?:primary|ctrl|alt|shift|meta)\\s*\\+\\s*){0,4}(?:[a-z0-9,./=[\\]-]|f(?:[1-9]|1[0-2])|space|enter|tab|escape|backspace|delete|home|end|left|right|up|down|pageup|pagedown|insert|printscreen)";
 const chordOnly = new RegExp("^" + chordPattern + "$", "i");
 // Models and people spell the same keys many ways. Map every alias onto a
 // canonical chord the drivers and chordPattern already accept.
@@ -748,7 +748,10 @@ function validate(steps, limit = maxSteps) {
     throw Error(`Expected 1–${limit} actions`);
   for (const s of steps) {
     if (s?.action === "left_click") s.action = "click";
-    if (!s || !actions.includes(s.action)) throw Error("Unsupported action");
+    if (!s || !actions.includes(s.action))
+      throw Error(
+        "Unsupported action. Use one of: " + actions.slice(0, 40).join(", "),
+      );
     const { action: a, x, y, w, h } = s;
     if (fileActions.includes(a)) validateFile(s);
     if (windows.operations.includes(a)) {
@@ -761,7 +764,7 @@ function validate(steps, limit = maxSteps) {
     }
     if (
       ["open", "type", "press", "label"].includes(a) &&
-      (typeof s.text !== "string" || !s.text || s.text.length > 5000)
+      (typeof s.text !== "string" || !s.text || s.text.length > 20000)
     )
       throw Error("Invalid text");
     // An optional hint for local targeting. Drop anything unusable instead

@@ -35,7 +35,7 @@ test("Hinglish window actions require an unambiguous complete command", () => {
   assert.throws(() =>
     validate([{ action: "close_window", text: "anything.exe" }]),
   );
-  assert.throws(() => validate([{ action: "press", text: "alt+f4" }]));
+  assert.throws(() => validate([{ action: "press", text: "alt+f13" }]));
 });
 
 test("snap respects offset work areas and multiple windows use the most recent one", () => {

@@ -40,6 +40,24 @@ const keys = {
   0, 11, 8, 2, 14, 3, 5, 4, 34, 38, 40, 37, 46, 45, 31, 35, 12, 15, 1, 17, 32,
   9, 13, 7, 16, 6,
 ].forEach((code, i) => (keys[String.fromCharCode(97 + i)] = [code, 65 + i]));
+// The function keys: every one of the twelve, because a person says "F5" and
+// means it, and refusing it is the same fault as refusing an app name.
+[
+  [122, 112],
+  [120, 113],
+  [99, 114],
+  [118, 115],
+  [96, 116],
+  [97, 117],
+  [98, 118],
+  [100, 119],
+  [101, 120],
+  [109, 121],
+  [103, 122],
+  [111, 123],
+].forEach((pair, i) => (keys["f" + (i + 1)] = pair));
+keys.insert = [114, 45];
+keys.printscreen = [105, 44];
 [29, 18, 19, 20, 21, 23, 22, 26, 28, 25].forEach(
   (code, i) => (keys[i] = [code, 48 + i]),
 );
