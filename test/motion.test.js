@@ -1,6 +1,11 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { humanPath, duration, settleBeforeClick } = require("../app/motion");
+const {
+  humanPath,
+  duration,
+  settleBeforeClick,
+  strokePoints,
+} = require("../app/motion");
 
 // A repeatable random source.
 function seeded(seed) {
@@ -62,4 +67,40 @@ test("an overshoot near the edge stays on the screen", () => {
   );
   assert.ok(route.every((p) => p.x <= 1279));
   assert.equal(route.at(-1).x, 1279);
+});
+
+test("a stroke on the 0-1000 grid lands in the units the pointer moves in", () => {
+  // 1920x1080 at 150% scaling: the screen reports 1280x720, the pointer moves
+  // in 1920x1080. Without the conversion the stroke is drawn at two thirds of
+  // its intended position, which is what "drawing is off" looks like.
+  const bounds = { x: 0, y: 0, width: 1280, height: 720 };
+  const scale = (p) => ({ x: Math.round(p.x * 1.5), y: Math.round(p.y * 1.5) });
+  const grid = [
+    [500, 500],
+    [0, 0],
+    [1000, 1000],
+    [250, 750],
+  ];
+  const plain = strokePoints(grid, bounds);
+  assert.deepEqual(plain, [
+    { x: 640, y: 360 },
+    { x: 0, y: 0 },
+    { x: 1280, y: 720 },
+    { x: 320, y: 540 },
+  ]);
+  const scaled = strokePoints(grid, bounds, scale);
+  assert.deepEqual(scaled, [
+    { x: 960, y: 540 },
+    { x: 0, y: 0 },
+    { x: 1920, y: 1080 },
+    { x: 480, y: 810 },
+  ]);
+});
+
+test("a stroke starts from the screen's own origin", () => {
+  const bounds = { x: -1920, y: 0, width: 1920, height: 1080 };
+  assert.deepEqual(strokePoints([[0, 0], [1000, 1000]], bounds), [
+    { x: -1920, y: 0 },
+    { x: 0, y: 1080 },
+  ]);
 });

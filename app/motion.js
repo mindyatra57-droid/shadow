@@ -117,4 +117,23 @@ function wheelPath(dy) {
   }
   return result;
 }
-module.exports = { humanPath, duration, settleBeforeClick, wheelPath };
+// A stroke written on the 0-1000 grid, in the units the screen reports, then
+// handed to the pointer in the units the pointer moves in. Those are the same
+// number only on an unscaled display, which is why the conversion is a step of
+// its own and not an afterthought.
+function strokePoints(points, bounds, convert = (p) => p) {
+  return points.map(([x, y]) =>
+    convert({
+      x: bounds.x + Math.round((x * bounds.width) / 1000),
+      y: bounds.y + Math.round((y * bounds.height) / 1000),
+    }),
+  );
+}
+
+module.exports = {
+  humanPath,
+  duration,
+  settleBeforeClick,
+  wheelPath,
+  strokePoints,
+};

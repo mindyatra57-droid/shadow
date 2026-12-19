@@ -171,7 +171,12 @@ const {
   needsReview,
   missedClick,
 } = require("./controls/guard");
-const { humanPath, settleBeforeClick, wheelPath } = require("./motion");
+const {
+  humanPath,
+  settleBeforeClick,
+  wheelPath,
+  strokePoints,
+} = require("./motion");
 const { Answer } = require("./controls/answer");
 const { frontApp } = require("./controls/front");
 const { operations, planWindow } = require("./window-control");
@@ -1769,14 +1774,13 @@ async function execute(steps, localOnly, resolveStep) {
         // those are not the same number, and a stroke that skips the step lands
         // shrunk towards the top left. Clicks already do this; a stroke has to
         // as well.
-        const stroke = points.map(([x, y]) => ({
-          x: bounds.x + Math.round((x * bounds.width) / 1000),
-          y: bounds.y + Math.round((y * bounds.height) / 1000),
-        }));
-        const physical =
+        const physical = strokePoints(
+          points,
+          bounds,
           process.platform === "win32"
-            ? stroke.map((p) => screen.dipToScreenPoint(p))
-            : stroke;
+            ? (p) => screen.dipToScreenPoint(p)
+            : undefined,
+        );
         await driver.drag(physical, { pace: true });
         result = "Drew the stroke.";
         continue;
