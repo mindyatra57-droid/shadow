@@ -204,13 +204,51 @@ function simplify(points, epsilon = 1.4) {
   ];
 }
 
+// Dark ink on light paper: the strokes themselves, not their two edges. Line
+// art is the case that matters here, and tracing the ink gives one path per
+// stroke instead of a path down each side of it.
+function ink(gray, width, height) {
+  let total = 0;
+  let light = 0;
+  for (let i = 0; i < gray.length; i++) {
+    total += gray[i];
+    if (gray[i] > 200) light += 1;
+  }
+  const mean = total / Math.max(1, gray.length);
+  let variance = 0;
+  for (let i = 0; i < gray.length; i++) {
+    const d = gray[i] - mean;
+    variance += d * d;
+  }
+  const deviation = Math.sqrt(variance / Math.max(1, gray.length));
+  const threshold = Math.max(60, Math.min(200, Math.round(mean - deviation * 0.6)));
+  const binary = new Uint8Array(gray.length);
+  for (let i = 0; i < gray.length; i++) binary[i] = gray[i] < threshold ? 1 : 0;
+  return { binary, threshold, lightShare: light / Math.max(1, gray.length) };
+}
+
 // The whole pipeline: pixels in, paths on the 0-1000 grid out, longest first,
-// with a hard cap on the total so one drawing cannot run for minutes.
-function pathsFromBitmap(bitmap, width, height, { maxPoints = 2400 } = {}) {
+// with a hard cap on the total so one drawing cannot run for minutes. Line art
+// is traced from its ink; a photograph is traced from its edges, because ink
+// thresholding a photo turns it into a black rectangle.
+function pathsFromBitmap(
+  bitmap,
+  width,
+  height,
+  { maxPoints = 2400, mode = "auto", minLength = 6 } = {},
+) {
   if (!width || !height) return [];
   const gray = grayscale(bitmap, width, height);
-  const skeleton = thin(edges(gray, width, height), width, height);
-  const paths = trace(skeleton, width, height);
+  const marked = ink(gray, width, height);
+  const useInk = mode === "ink" || (mode === "auto" && marked.lightShare > 0.55);
+  const skeleton = thin(
+    useInk ? marked.binary : edges(gray, width, height),
+    width,
+    height,
+  );
+  const paths = trace(skeleton, width, height).filter(
+    (path) => path.length >= minLength,
+  );
   const scaled = [];
   let budget = maxPoints;
   for (const path of paths) {
@@ -228,6 +266,7 @@ function pathsFromBitmap(bitmap, width, height, { maxPoints = 2400 } = {}) {
 }
 
 module.exports = {
+  ink,
   grayscale,
   edges,
   thin,

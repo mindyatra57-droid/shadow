@@ -70,14 +70,31 @@ test("a blank picture draws nothing at all", () => {
 });
 
 test("a busy picture is capped so one drawing cannot run for minutes", () => {
+  // Many continuous lines: real strokes, more of them than the budget allows.
   const marks = [];
-  for (let y = 2; y < 62; y += 3) for (let x = 2; x < 62; x += 2) marks.push([x, y]);
+  for (let y = 2; y < 62; y += 4) for (let x = 2; x < 62; x++) marks.push([x, y]);
   const paths = sketch.pathsFromBitmap(picture(64, 64, marks), 64, 64, {
     maxPoints: 60,
   });
   const total = paths.reduce((n, path) => n + path.length, 0);
   assert.ok(total <= 60, "kept inside the budget");
   assert.ok(paths.length > 0);
+});
+
+test("specks of noise are not strokes", () => {
+  // A scattering of single dark pixels is what a photo edge map looks like.
+  const marks = [];
+  for (let y = 2; y < 62; y += 3) for (let x = 2; x < 62; x += 2) marks.push([x, y]);
+  const paths = sketch.pathsFromBitmap(picture(64, 64, marks), 64, 64);
+  assert.equal(paths.length, 0);
+});
+
+test("line art is traced from its ink, one path per stroke, not two", () => {
+  const marks = [];
+  for (let i = 8; i < 56; i++) marks.push([i, i]);
+  const paths = sketch.pathsFromBitmap(picture(64, 64, marks), 64, 64, { mode: "ink" });
+  assert.equal(paths.length, 1);
+  assert.ok(paths[0].length <= 4);
 });
 
 test("the longest path comes first, so the shape appears before the detail", () => {
