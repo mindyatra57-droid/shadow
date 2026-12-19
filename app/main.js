@@ -94,6 +94,7 @@ const codex = require("./codex");
 const whatsapp = require("./whatsapp");
 const { Notes } = require("./notes");
 const rollback = require("./rollback");
+const { Abilities } = require("./abilities");
 // One WhatsApp session for the whole app. The profile, the QR and the send log
 // live in Shadow's own data folder, next to preferences.json.
 // Class notes: one writer for the app, and only while he has asked for it.
@@ -101,6 +102,30 @@ const rollback = require("./rollback");
 let notesSession = null;
 // An older installer that has been fetched and is waiting for a clear yes.
 let rollbackReady = null;
+// Abilities Shadow wrote for itself, kept in its own data folder.
+let abilitiesStore = null;
+let abilitiesOn = false;
+const noAbilities = {
+  match: () => null,
+  names: () => [],
+  add: () => {
+    throw Error("There is no data folder to keep an ability in.");
+  },
+  remove: () => false,
+};
+function learned() {
+  // Off until the app has its data folder: the abilities live there, and
+  // nothing is read before there is somewhere to read from.
+  if (!abilitiesOn) return noAbilities;
+  if (!abilitiesStore) {
+    if (typeof app.getPath !== "function") return noAbilities;
+    abilitiesStore = new Abilities({
+      file: path.join(app.getPath("userData"), "abilities.json"),
+      validate,
+    });
+  }
+  return abilitiesStore;
+}
 let whatsappService = null;
 function wa() {
   if (!whatsappService)
@@ -236,6 +261,7 @@ function setupHandler(name, fn) {
   if (!waylandOnly) ipcMain.handle(name, fn);
 }
 const shortcuts = new LocalCommands();
+shortcuts.learned = learned;
 // Keep overlay bounds and input transparency under XWayland. Hyprland handles
 // actual input and capture, including native Wayland clients.
 // GNOME does the same through its desktop portal.
@@ -1794,6 +1820,46 @@ async function execute(steps, localOnly, resolveStep) {
         hub?.notify("step", report);
         continue;
       }
+      if (a === "teach") {
+        const store = learned();
+        if (s.op === "list") {
+          const names = store.names();
+          result = names.length
+            ? "I have written " +
+              names.length +
+              " of my own abilities: " +
+              names.join(", ") +
+              "."
+            : "I have not written any abilities for myself yet.";
+          hub?.notify("step", result);
+          continue;
+        }
+        if (s.op === "remove") {
+          const gone = store.remove(s.text);
+          result = gone
+            ? "Removed " + s.text + "."
+            : "I have no ability called " + s.text + ".";
+          hub?.notify("step", result);
+          continue;
+        }
+        // Every step goes through the same validator a normal call uses, so an
+        // ability can never do more than the app could already do by hand.
+        const saved = store.add({
+          name: s.ability.name,
+          phrase: s.ability.phrase,
+          steps: s.ability.steps,
+        });
+        result =
+          'Learned "' +
+          saved.name +
+          '": say "' +
+          saved.phrase +
+          '" and I run it. Say "remove the ' +
+          saved.name +
+          ' ability" to take it back out.';
+        hub?.notify("step", result);
+        continue;
+      }
       if (a === "rollback") {
         if (s.op === "confirm") {
           const ready = rollbackReady;
@@ -2758,7 +2824,11 @@ async function run(input) {
       const result =
         step.action === "numbers"
           ? await navigate(step.command)
-          : await act([step], true);
+          : step.action === "ability"
+            ? // An ability is a list of ordinary steps, so it runs through the
+              // same path, with the same review and the same guard.
+              await act(step.steps, false)
+            : await act([step], true);
       if (token === epoch) {
         shortcuts.completed(step);
         const done = tr("Done");
@@ -2894,6 +2964,7 @@ else
     packagedWhisper();
     useConnectorFolder(path.join(app.getPath("userData"), "connector"));
     startWhatsApp();
+    abilitiesOn = true;
     // Remember this version so the next update has something to go back to.
     try {
       rollback.record(app.getPath("userData"), app.getVersion());

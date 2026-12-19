@@ -303,6 +303,11 @@ class LocalCommands {
           )))
     )
       return { action: "scroll", dy: previous.direction * 200 };
+    // An ability Shadow wrote for itself answers before anything else, but
+    // only on its exact words, so it cannot shadow an ordinary command.
+    const learned = this.learned?.().match(input);
+    if (learned)
+      return { action: "ability", name: learned.name, steps: learned.steps };
     return local(input, language);
   }
   completed(step) {
@@ -319,6 +324,7 @@ const actions = [
   "whatsapp",
   "notes",
   "rollback",
+  "teach",
   "run",
   "move",
   "click",
@@ -352,6 +358,7 @@ function capabilities(platform = process.platform) {
     "check the drives and how much space is left",
     "read and send WhatsApp messages, after one QR scan with his phone",
     "go back one version if an update goes wrong, from the version's own installer",
+    "write itself a new ability out of the actions it already has, keep it in its own folder, and remove it on request",
     "draw on screen along a path of points, which is how it draws in Paint",
     "run a shell command, which covers writing files, editing code and downloads; anything destructive asks the person first",
     platform === "win32"
@@ -400,11 +407,34 @@ const tool = {
                 "). For save_screenshot omit text or use desktop, documents, downloads, pictures or choose. For select_file give a basename or omit it for a picker. For gmail_compose provide one email address. Omit text for attach_file. Otherwise literal typing, label, shortcut or app name: " +
                 appNames.join(", "),
             },
+            ability: {
+              type: "object",
+              description:
+                "For teach add: the ability to write for yourself. name is what it is called, phrase is the exact words that start it, steps is the same list of actions a normal call uses.",
+              properties: {
+                name: { type: "string" },
+                phrase: { type: "string" },
+                steps: {
+                  type: "array",
+                  maxItems: maxSteps,
+                  items: { type: "object" },
+                },
+              },
+            },
             op: {
               type: "string",
-              enum: ["status", "unread", "read", "send", "link"],
+              enum: [
+                "status",
+                "unread",
+                "read",
+                "send",
+                "link",
+                "add",
+                "remove",
+                "list",
+              ],
               description:
-                "For whatsapp: status checks the link, unread lists chats with new messages, read opens one chat, send posts a message, link opens the QR window. Leave it out for status.",
+                "For whatsapp: status checks the link, unread lists chats with new messages, read opens one chat, send posts a message, link opens the QR window. Leave it out for status. For teach: add writes a new ability, remove deletes one by name, list says what exists.",
             },
             chat: {
               type: "string",
@@ -492,6 +522,46 @@ function validate(steps) {
     if (a === "press") {
       s.text = normalizeShortcut(s.text);
       if (!chordOnly.test(s.text)) throw Error("Unsupported shortcut");
+    }
+    if (a === "teach") {
+      const op = s.op === undefined ? "add" : s.op;
+      if (!["add", "remove", "list"].includes(op))
+        throw Error("Unsupported teach action");
+      s.op = op;
+      if (op === "add") {
+        const ability = s.ability;
+        if (!ability || typeof ability !== "object")
+          throw Error("A teach step needs the ability to write");
+        if (
+          typeof ability.name !== "string" ||
+          !ability.name.trim() ||
+          ability.name.length > 60
+        )
+          throw Error("Invalid ability name");
+        if (
+          typeof ability.phrase !== "string" ||
+          !ability.phrase.trim() ||
+          ability.phrase.length > 120
+        )
+          throw Error("Invalid ability phrase");
+        if (
+          !Array.isArray(ability.steps) ||
+          !ability.steps.length ||
+          ability.steps.length > maxSteps
+        )
+          throw Error("An ability has 1-" + maxSteps + " steps");
+        ability.steps = validate(ability.steps);
+        s.ability = {
+          name: ability.name.trim(),
+          phrase: ability.phrase.trim(),
+          steps: ability.steps,
+        };
+      } else if (op === "remove") {
+        if (typeof s.text !== "string" || !s.text.trim())
+          throw Error("Name the ability to remove");
+        s.text = s.text.trim().slice(0, 60);
+      } else delete s.ability;
+      delete s.command;
     }
     if (a === "rollback") {
       const op = s.op === undefined ? "prepare" : s.op;
