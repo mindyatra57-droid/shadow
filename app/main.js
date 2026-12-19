@@ -1583,6 +1583,17 @@ async function openProgram(name) {
   else await shell.openExternal(target);
 }
 // What the bar says while something happens. Never the words being typed.
+// A locked key store is not an empty memory: saying "nothing found" would be a
+// lie about his own record, so the reason is said instead.
+function lockedMemory(count) {
+  return (
+    "I cannot open " +
+    count +
+    " remembered " +
+    (count === 1 ? "entry" : "entries") +
+    " on this PC: the Windows key store is locked. Nothing is lost; they open once it does."
+  );
+}
 function doing({ action, text }) {
   if (operations.includes(action))
     return action.replace("_", " ") + " · " + text;
@@ -2516,20 +2527,16 @@ async function execute(steps, localOnly, resolveStep) {
               : false;
           result = gone
             ? "Deleted that one: " + line(hit.kind, hit.entry)
-            : "I could not find anything to delete for \"" + s.text + "\".";
+            : store.locked
+              ? lockedMemory(store.locked)
+              : "I could not find anything to delete for \"" + s.text + "\".";
           hub?.notify("step", result.slice(0, 300));
           continue;
         }
         const hits = store ? store.find(s.text) : [];
         if (!hits.length) {
-          // A locked key store is not an empty memory, and saying nothing found
-          // would be a lie about his own record.
           result = store?.locked
-            ? "I cannot open " +
-              store.locked +
-              " remembered " +
-              (store.locked === 1 ? "entry" : "entries") +
-              " on this PC: the Windows key store is locked. Nothing is lost; they open once it does."
+            ? lockedMemory(store.locked)
             : "I have nothing on \"" + s.text + "\" yet.";
           hub?.notify("step", result);
           continue;
