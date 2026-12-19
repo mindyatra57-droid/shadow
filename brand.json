@@ -7,7 +7,7 @@
   "description": "Voice assistant for Windows and macOS in Hindi, English and Hinglish",
   "accent": "#6d5bd0",
   "accentLight": "#4b3aa8",
-  "icon": "assets/brand/icon.png",
+  "icon": "assets/icon.png",
   "author": "Dhairy Vairagi",
   "instagram": "webdeveloper1108",
   "website": "https://dhairy-portfolio.vercel.app",

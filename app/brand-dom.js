@@ -63,12 +63,16 @@
   function rename(node) {
     if (node.nodeType === 3) {
       if (!oldNames.some((old) => node.data.includes(old))) return;
+      // Chrome only. What he typed, what the AI said, a file path or a
+      // remembered line is his own text and stays exactly as it is.
       const parent = node.parentElement;
-      if (parent && parent.closest("script, style, pre, code")) return;
+      if (parent && parent.closest("script, style, pre, code, textarea, [data-brand-keep]"))
+        return;
       node.data = renamed(node.data);
       return;
     }
     if (node.nodeType !== 1) return;
+    if (node.closest("[data-brand-keep]")) return;
     for (const attr of ["title", "aria-label", "placeholder", "alt"])
       if (
         node.hasAttribute(attr) &&
@@ -88,6 +92,7 @@
         if (record.type === "characterData") rename(record.target);
         else if (record.type === "attributes") {
           const { target, attributeName } = record;
+          if (target.closest("[data-brand-keep]")) continue;
           if (
             target.hasAttribute(attributeName) &&
             oldNames.some((old) => target.getAttribute(attributeName).includes(old))

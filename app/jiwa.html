@@ -81,7 +81,7 @@
         <div class="center">
           <div id="wave"></div>
           <h1 id="state">What can I do for you?</h1>
-          <p id="hint">Type a command or use the microphone.</p>
+          <p id="hint" data-brand-keep>Type a command or use the microphone.</p>
           <form>
             <input
               id="prompt"
@@ -120,7 +120,7 @@
         </div>
         <footer>
           <span>Floating bar <kbd id="hotkey"></kbd></span
-          ><button data-tab="history" id="latest">View activity</button>
+          ><button data-tab="history" id="latest" data-brand-keep>View activity</button>
         </footer>
       </section>
       <section id="voice" hidden>
@@ -193,7 +193,7 @@
             <button id="showFile" hidden>Show in folder</button>
             <button id="forgetFile" hidden>Clear</button>
           </div>
-          <small id="taskFile" role="status"></small>
+          <small id="taskFile" role="status" data-brand-keep></small>
         </article>
         <p>Choose how Jiwa understands your screen.</p>
         <article>
@@ -246,7 +246,7 @@
         <p>Recent events on this device. Cleared on exit.</p>
         <button data-op="demo" id="demo" hidden>Test Freefall offline</button>
         <button id="clear">Clear</button>
-        <div id="feed" role="log"></div>
+        <div id="feed" role="log" data-brand-keep></div>
       </section>
     </main>
     <dialog>
@@ -256,7 +256,7 @@
       <button id="cancel">Cancel</button>
       <button class="primary" id="allow">Enable microphone</button>
     </dialog>
-    <div id="toast" hidden role="status"></div>
+    <div id="toast" data-brand-keep hidden role="status"></div>
     <script src="jiwa-view.js"></script>
       <script src="brand-dom.js"></script>
   </body>

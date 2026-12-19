@@ -164,3 +164,30 @@ test("a card or button written after load carries the current name", () => {
     }
   }
 });
+
+test("the icon brand.json names is a file that exists", () => {
+  assert.ok(
+    fs.existsSync(path.join(root, json.icon)),
+    "brand.json names " + json.icon + ", which is not there",
+  );
+});
+
+test("his own words are marked so they are never renamed", () => {
+  const areas = [
+    ["app/pulse.html", "event"],
+    ["app/bar.html", "words"],
+    ["app/jiwa.html", "hint"],
+    ["app/jiwa.html", "taskFile"],
+    ["app/jiwa.html", "feed"],
+    ["app/jiwa.html", "toast"],
+    ["app/jiwa.html", "latest"],
+  ];
+  for (const [file, id] of areas) {
+    const tag = new RegExp('<(\\w+)[^>]*id="' + id + '"[^>]*>').exec(read(file));
+    assert.ok(tag, file + " has no #" + id);
+    assert.ok(
+      tag[0].includes("data-brand-keep"),
+      file + " #" + id + " shows his own words and would be renamed",
+    );
+  }
+});
