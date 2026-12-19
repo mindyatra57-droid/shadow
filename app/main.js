@@ -43,7 +43,7 @@ if (waylandOnly && !wayland) {
 
 const fs = require("node:fs");
 const path = require("node:path");
-const { execFile } = require("node:child_process");
+const { execFile, spawn } = require("node:child_process");
 const { promisify } = require("node:util");
 const { setTimeout: delay } = require("node:timers/promises");
 const {
@@ -93,11 +93,14 @@ const { useConnectorFolder, installConnector } = require("./connector");
 const codex = require("./codex");
 const whatsapp = require("./whatsapp");
 const { Notes } = require("./notes");
+const rollback = require("./rollback");
 // One WhatsApp session for the whole app. The profile, the QR and the send log
 // live in Shadow's own data folder, next to preferences.json.
 // Class notes: one writer for the app, and only while he has asked for it.
 // Off in a fresh install; the first ask says what it does before it starts.
 let notesSession = null;
+// An older installer that has been fetched and is waiting for a clear yes.
+let rollbackReady = null;
 let whatsappService = null;
 function wa() {
   if (!whatsappService)
@@ -1783,6 +1786,48 @@ async function execute(steps, localOnly, resolveStep) {
         hub?.notify("step", report);
         continue;
       }
+      if (a === "rollback") {
+        if (s.op === "confirm") {
+          const ready = rollbackReady;
+          rollbackReady = null;
+          if (!ready) {
+            result =
+              'Say "roll back" first and I fetch the older installer; nothing runs until you say "roll back now".';
+            hub?.notify("step", result);
+            continue;
+          }
+          if (!fs.existsSync(ready.path)) {
+            result =
+              'The older installer is gone from the disk. Say "roll back" again.';
+            hub?.notify("step", result);
+            continue;
+          }
+          result = `Running the ${ready.version} installer. Shadow closes so it can replace its files.`;
+          hub?.notify("step", result);
+          // The installer replaces this build's files, so the app steps out of
+          // its way first. Settings and the key live in the data folder.
+          setTimeout(() => {
+            try {
+              spawn(ready.path, [], { detached: true, stdio: "ignore" }).unref();
+            } catch (error) {
+              console.warn("Could not start the older installer:", error.message);
+            }
+            app.quit();
+          }, 900);
+          continue;
+        }
+        const answer = await rollback.prepare({
+          userData: app.getPath("userData"),
+          repo: brand.repo,
+          current: app.getVersion(),
+        });
+        rollbackReady = answer.ok
+          ? { path: answer.path, version: answer.version }
+          : null;
+        result = answer.line;
+        hub?.notify("step", String(result).slice(0, 300));
+        continue;
+      }
       if (a === "notes") {
         if (s.op === "stop") {
           const file = notesSession ? notesSession.finish() : null;
@@ -2841,6 +2886,12 @@ else
     packagedWhisper();
     useConnectorFolder(path.join(app.getPath("userData"), "connector"));
     startWhatsApp();
+    // Remember this version so the next update has something to go back to.
+    try {
+      rollback.record(app.getPath("userData"), app.getVersion());
+    } catch {
+      console.warn("Could not record the running version.");
+    }
     // Voice works with every model here. Keep the choice of anyone who made one.
     if (whisper) config = { localVoice: true, ...config };
     if (!waylandOnly)

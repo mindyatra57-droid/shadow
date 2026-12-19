@@ -168,6 +168,19 @@ function local(input, language, platform = process.platform) {
     )
   )
     return { action: "drives" };
+  // Going back one version: fetch first, run only on a clear yes.
+  if (
+    /^(?:roll ?back|go back) (?:to )?(?:the )?(?:last|previous|older|old) (?:version|build)$/.test(
+      text.trim(),
+    ) ||
+    /^(?:roll ?back|undo the update|revert the update)$/.test(text.trim()) ||
+    /^(?:purana|pichla) version (?:wapas|vapas) (?:lao|la do|karo)$/.test(
+      text.trim(),
+    )
+  )
+    return { action: "rollback", op: "prepare" };
+  if (/^(?:roll ?back|go back) now$/.test(text.trim()))
+    return { action: "rollback", op: "confirm" };
   // Class notes: off until he says so. The second form is the yes.
   const notesOn =
     /^(?:start|begin|chalu karo) (?:the )?(?:class |lecture )?notes?(?: anyway| please)?$/.exec(
@@ -305,6 +318,7 @@ const actions = [
   "install_app",
   "whatsapp",
   "notes",
+  "rollback",
   "run",
   "move",
   "click",
@@ -337,6 +351,7 @@ function capabilities(platform = process.platform) {
     "highlight things on screen, copy a region to the clipboard, and record a short clip",
     "check the drives and how much space is left",
     "read and send WhatsApp messages, after one QR scan with his phone",
+    "go back one version if an update goes wrong, from the version's own installer",
     "draw on screen along a path of points, which is how it draws in Paint",
     "run a shell command, which covers writing files, editing code and downloads; anything destructive asks the person first",
     platform === "win32"
@@ -403,7 +418,7 @@ const tool = {
             command: {
               type: "string",
               description:
-                "For run: the exact command line to execute. Windows runs it in PowerShell, macOS and Linux in sh. Anything that deletes, formats, shuts down, publishes or installs asks the person first.",
+                "For whatsapp send: the message to post. For run: the exact command line to execute. Windows runs it in PowerShell, macOS and Linux in sh. Anything that deletes, formats, shuts down, publishes or installs asks the person first.",
             },
             path: {
               type: "string",
@@ -477,6 +492,13 @@ function validate(steps) {
     if (a === "press") {
       s.text = normalizeShortcut(s.text);
       if (!chordOnly.test(s.text)) throw Error("Unsupported shortcut");
+    }
+    if (a === "rollback") {
+      const op = s.op === undefined ? "prepare" : s.op;
+      if (!["prepare", "confirm"].includes(op))
+        throw Error("Unsupported rollback action");
+      s.op = op;
+      delete s.text;
     }
     if (a === "notes") {
       const op = s.op === undefined ? "start" : s.op;
