@@ -5,6 +5,7 @@
     <title>Shadow Studio</title>
     <link rel="stylesheet" href="brand.css" />
     <style>
+    [hidden] { display: none !important; }
       :root {
         --paper: #fbfaf7;
         --ink: #1b1b1f;
@@ -62,7 +63,16 @@
         <button id="clear" data-act="clear">Clear</button>
       </div>
       <div class="group">
-        <button id="save" data-act="save">Save to Desktop</button>
+        <label>Format
+          <select id="format" data-act="format">
+            <option value="png">PNG</option>
+            <option value="jpeg">JPEG</option>
+          </select>
+        </label>
+        <label id="qualityRow" hidden>Quality
+          <input id="quality" type="range" min="40" max="100" value="92" data-act="quality" />
+        </label>
+        <button id="save" data-act="save">Save</button>
         <span id="status" role="status" data-brand-keep></span>
       </div>
     </header>

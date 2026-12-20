@@ -118,3 +118,11 @@ test("a stroke from outside is read as points, or refused", () => {
   assert.throws(() => paint.readStroke([]), /at least one point/);
   assert.equal(paint.readStroke([[1, 2], ["x", "y"]]).length, 1);
 });
+
+test("a drawing saves as PNG by default and as a JPEG when asked", () => {
+  const moment = new Date("2026-12-20T10:00:00Z");
+  assert.equal(paint.fileName(moment, "png"), "Shadow-drawing-2026-12-20T10-00-00.png");
+  assert.equal(paint.fileName(moment, "jpeg"), "Shadow-drawing-2026-12-20T10-00-00.jpeg");
+  assert.equal(paint.fileName(moment, "JPG"), "Shadow-drawing-2026-12-20T10-00-00.jpeg");
+  assert.throws(() => paint.extensionFor("gif"), /PNG or JPEG/);
+});

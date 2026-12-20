@@ -189,10 +189,19 @@ function near(a, b, tolerance) {
   );
 }
 
-// What a saved drawing is called, and where it goes.
-function fileName(stamp = new Date()) {
+// What a saved drawing is called, and in which format. PNG is the default; a
+// JPEG is there when he wants a smaller file.
+const FORMATS = { png: "image/png", jpeg: "image/jpeg", jpg: "image/jpeg" };
+
+function extensionFor(format) {
+  const name = String(format || "png").toLowerCase();
+  if (!FORMATS[name]) throw Error("A drawing saves as PNG or JPEG.");
+  return name === "jpg" ? "jpeg" : name;
+}
+
+function fileName(stamp = new Date(), format = "png") {
   const iso = new Date(stamp).toISOString().replace(/[:.]/g, "-").slice(0, 19);
-  return "Shadow-drawing-" + iso + ".png";
+  return "Shadow-drawing-" + iso + "." + extensionFor(format);
 }
 
 // A stroke is a list of points; this is the shape the app sends and the shape
@@ -224,6 +233,8 @@ if (typeof window !== "undefined") window.PaintCore = {
   mix,
   floodFill,
   fileName,
+  extensionFor,
+  FORMATS,
   readStroke,
   clamp,
 };
@@ -237,6 +248,8 @@ module.exports = {
   mix,
   floodFill,
   fileName,
+  extensionFor,
+  FORMATS,
   readStroke,
   clamp,
 };

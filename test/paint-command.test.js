@@ -46,3 +46,36 @@ test("a style is one of the three, and nothing else", () => {
   const steps = validate([{ action: "paint", op: "mode", text: "watercolour" }]);
   assert.equal(steps[0].mode, "watercolour");
 });
+
+test("every field the drawing and the other new actions need is in the schema", () => {
+  const { tool } = require("../app/commands");
+  const fields = tool.parameters.properties.steps.items.properties;
+  for (const name of [
+    "points",
+    "to",
+    "name",
+    "body",
+    "count",
+    "days",
+    "mode",
+    "colour",
+    "size",
+    "opacity",
+    "page",
+    "volume",
+    "fraction",
+    "query",
+    "tags",
+    "source",
+  ])
+    assert.ok(fields[name], name + " is missing from the tool schema, so the model cannot send it");
+  assert.equal(fields.points.items.type, "object", "a point is an object Gemini can describe");
+});
+
+test("a stroke written as objects is read the same as pairs", () => {
+  const { validate } = require("../app/commands");
+  const steps = validate([
+    { action: "paint", op: "stroke", points: [{ x: 10, y: 20 }, { x: 30, y: 40 }] },
+  ]);
+  assert.equal(steps[0].points.length, 2);
+});

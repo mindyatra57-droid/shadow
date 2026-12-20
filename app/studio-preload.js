@@ -1,8 +1,9 @@
-// The one thing the drawing page may ask the app for: save this picture.
+// The one thing the drawing page may ask the app for: save this picture, as
+// a PNG or a JPEG, through the save dialog.
 const { contextBridge, ipcRenderer } = require("electron");
 
-contextBridge.exposeInMainWorld("studioSave", (dataUrl) =>
-  ipcRenderer.invoke("studio:save", dataUrl),
+contextBridge.exposeInMainWorld("studioSave", (payload) =>
+  ipcRenderer.invoke("studio:save", payload),
 );
 contextBridge.exposeInMainWorld("studioOnSaved", (handler) => {
   if (typeof handler !== "function") return;

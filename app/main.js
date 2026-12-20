@@ -3106,7 +3106,8 @@ async function execute(steps, localOnly, resolveStep) {
       }
       if (a === "paint") {
         // Shadow's own drawing app: the stroke is drawn on a real canvas, by
-        // the same code a hand uses, and the save is a PNG on the Desktop.
+        // the same code a hand uses, and the save is a PNG or JPEG in Downloads
+        // unless a path says otherwise.
         const op = s.op || "open";
         if (op === "open") {
           studio.open();
@@ -3121,8 +3122,13 @@ async function execute(steps, localOnly, resolveStep) {
           continue;
         }
         if (op === "save") {
-          const saved = await studio.save();
-          result = "Saved the drawing to " + saved.path + ".";
+          const saved = await studio.save({ path: s.path || null, format: s.format || "png", quality: s.quality });
+          result =
+            "Saved the drawing as " +
+            String(saved.format || "png").toUpperCase() +
+            " to " +
+            saved.path +
+            ".";
           hub?.notify("step", result);
           continue;
         }

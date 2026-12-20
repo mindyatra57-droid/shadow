@@ -4,7 +4,7 @@
 // the same controls it shows (window.STUDIO.apply), so there is no clicking at
 // a guess and no coordinate that drifts when the window moves. A stroke Shadow
 // draws is a stroke on the canvas, and a save is a PNG on the Desktop.
-const { app, BrowserWindow, ipcMain, shell } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, shell } = require("electron");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const core = require("./paint-core");
@@ -12,34 +12,64 @@ const core = require("./paint-core");
 let windowRef = null;
 let wired = false;
 
-function desktop() {
+// Downloads is where he asked for his drawings, and the fallback is Pictures.
+function downloads() {
   try {
-    return app.getPath("desktop");
+    return app.getPath("downloads");
   } catch {
     return app.getPath("pictures");
   }
 }
 
-async function writePNG(dataUrl) {
+const MAGIC = {
+  png: "89504e470d0a1a0a",
+  jpeg: "ffd8ff",
+};
+
+// A drawing, as a file. PNG or JPEG, to the path he or Shadow names, and to
+// Downloads with a dated name when nobody chose.
+async function writeImage(dataUrl, { target = null, format = null, quality } = {}) {
   const text = String(dataUrl || "");
-  const prefix = "data:image/png;base64,";
-  if (!text.startsWith(prefix)) throw Error("The canvas did not send a picture.");
-  const bytes = Buffer.from(text.slice(prefix.length), "base64");
-  if (bytes.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a")
-    throw Error("That is not a PNG.");
-  const file = path.join(desktop(), core.fileName());
+  const match = /^data:(image\/(png|jpeg));base64,([A-Za-z0-9+/=\s]+)$/.exec(text);
+  if (!match) throw Error("The canvas did not send a picture.");
+  const kind = match[2] === "jpeg" ? "jpeg" : "png";
+  const bytes = Buffer.from(match[3], "base64");
+  if (!bytes.subarray(0, 8).toString("hex").startsWith(MAGIC[kind]))
+    throw Error("That is not a " + kind.toUpperCase() + ".");
+  const wanted = format ? core.extensionFor(format) : kind;
+  let file = target ? path.resolve(String(target)) : path.join(downloads(), core.fileName(new Date(), wanted));
+  // A path with no extension gets the one for the format; a path with the wrong
+  // one keeps its name and the bytes are what the format says.
+  if (!path.extname(file)) file += "." + wanted;
   await fs.mkdir(path.dirname(file), { recursive: true });
   await fs.writeFile(file, bytes, { mode: 0o644 });
-  return { ok: true, path: file, bytes: bytes.length };
+  return { ok: true, path: file, bytes: bytes.length, format: wanted, quality: kind === "jpeg" ? Number(quality) || 0.92 : null };
+}
+
+// Kept for the older caller: a PNG in Downloads.
+async function writePNG(dataUrl) {
+  return writeImage(dataUrl, { format: "png" });
 }
 
 function wire() {
   if (wired) return;
   wired = true;
   // The page's own Save button comes through here.
-  ipcMain.handle("studio:save", async (event, dataUrl) => {
+  // The window's own Save button: he picks the folder and the name.
+  ipcMain.handle("studio:save", async (event, payload) => {
     try {
-      const answer = await writePNG(dataUrl);
+      const dataUrl = typeof payload === "string" ? payload : payload?.dataUrl;
+      const format = typeof payload === "object" && payload?.format ? core.extensionFor(payload.format) : "png";
+      const picked = await dialog.showSaveDialog(windowRef, {
+        title: "Save the drawing",
+        defaultPath: path.join(downloads(), core.fileName(new Date(), format)),
+        filters:
+          format === "jpeg"
+            ? [{ name: "JPEG picture", extensions: ["jpg", "jpeg"] }]
+            : [{ name: "PNG picture", extensions: ["png"] }],
+      });
+      if (picked.canceled || !picked.filePath) return { ok: false, canceled: true };
+      const answer = await writeImage(dataUrl, { target: picked.filePath, format });
       if (windowRef && !windowRef.isDestroyed())
         windowRef.webContents.send("studio:saved", answer.path);
       return answer;
@@ -109,8 +139,16 @@ async function state() {
   return call("window.STUDIO.state()");
 }
 
-async function snapshot() {
-  return call("document.getElementById('canvas').toDataURL('image/png')");
+async function snapshot(format = "png", quality = 0.92) {
+  const kind = core.extensionFor(format);
+  const type = kind === "jpeg" ? "image/jpeg" : "image/png";
+  const q = Math.max(0.3, Math.min(1, Number(quality) || 0.92));
+  return call(
+    "document.getElementById('canvas').toDataURL(" +
+      JSON.stringify(type) +
+      (kind === "jpeg" ? ", " + q : "") +
+      ")",
+  );
 }
 
 // The window as it looks, for checking a drawing actually landed on the page.
@@ -120,10 +158,11 @@ async function capture() {
   return image.toPNG();
 }
 
-async function save() {
+// Shadow's save: where he said, or Downloads with a dated name.
+async function save({ path: target = null, format = "png", quality = 0.92 } = {}) {
   open();
-  const dataUrl = await snapshot();
-  return writePNG(dataUrl);
+  const dataUrl = await snapshot(format, quality);
+  return writeImage(dataUrl, { target, format, quality });
 }
 
 function close() {
@@ -131,4 +170,4 @@ function close() {
   windowRef = null;
 }
 
-module.exports = { open, close, apply, controls, state, snapshot, capture, save, ready, writePNG };
+module.exports = { open, close, apply, controls, state, snapshot, capture, save, ready, writePNG, writeImage, call };

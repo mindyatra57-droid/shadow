@@ -13,6 +13,8 @@ const paper = getComputedStyle(document.documentElement).getPropertyValue("--pap
 const state = {
   mode: "sketch",
   erase: false,
+  format: "png",
+  quality: 0.92,
   colour: "#1b1b1f",
   size: 8,
   opacity: 1,
@@ -268,6 +270,14 @@ document.getElementById("clear").addEventListener("click", () => {
   clearPaper();
   status("Cleared");
 });
+document.getElementById("format").addEventListener("change", (event) => {
+  state.format = event.target.value === "jpeg" ? "jpeg" : "png";
+  document.getElementById("qualityRow").hidden = state.format !== "jpeg";
+  status(state.format === "jpeg" ? "Saving as JPEG" : "Saving as PNG");
+});
+document.getElementById("quality").addEventListener("input", (event) => {
+  state.quality = Math.max(0.4, Number(event.target.value) / 100);
+});
 document.getElementById("save").addEventListener("click", () => {
   window.STUDIO.save();
 });
@@ -381,7 +391,27 @@ window.STUDIO = {
         clearPaper();
         return { ok: true };
       }
-      if (act === "snapshot") return { ok: true, data: canvas.toDataURL("image/png") };
+      if (act === "format") {
+        state.format = core.extensionFor(command.format);
+        document.getElementById("format").value = state.format;
+        document.getElementById("qualityRow").hidden = state.format !== "jpeg";
+        return { ok: true, format: state.format };
+      }
+      if (act === "quality") {
+        state.quality = Math.max(0.4, Math.min(1, Number(command.quality) || state.quality));
+        document.getElementById("quality").value = String(Math.round(state.quality * 100));
+        return { ok: true, quality: state.quality };
+      }
+      if (act === "snapshot") {
+        const jpeg = state.format === "jpeg";
+        return {
+          ok: true,
+          data: jpeg
+            ? canvas.toDataURL("image/jpeg", state.quality)
+            : canvas.toDataURL("image/png"),
+          format: state.format,
+        };
+      }
       if (act === "save") {
         window.STUDIO.save();
         return { ok: true };
@@ -393,12 +423,15 @@ window.STUDIO = {
   },
 
   save() {
-    const data = canvas.toDataURL("image/png");
+    const jpeg = state.format === "jpeg";
+    const data = jpeg
+      ? canvas.toDataURL("image/jpeg", state.quality)
+      : canvas.toDataURL("image/png");
     if (!window.studioSave) {
       status("Saving needs the app window.");
       return Promise.resolve({ ok: false });
     }
-    return window.studioSave(data)
+    return window.studioSave({ dataUrl: data, format: state.format })
       .then((answer) => {
         status(answer && answer.path ? "Saved to " + answer.path : "Could not save.");
         return answer;

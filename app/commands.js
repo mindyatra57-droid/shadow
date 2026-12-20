@@ -864,6 +864,99 @@ const tool = {
               type: "number",
               description: "Recording length, 1–15 seconds",
             },
+            points: {
+              type: "array",
+              maxItems: 4000,
+              description:
+                "For paint stroke: the line to draw, as points on the drawing canvas (0 to 1400 across, 0 to 900 down). Two points make a line; more make a curve.",
+              items: {
+                type: "object",
+                properties: {
+                  x: { type: "number" },
+                  y: { type: "number" },
+                },
+                required: ["x", "y"],
+              },
+            },
+            to: {
+              type: "string",
+              description:
+                "For file copy and file move, and explorer copy and move: the full path it goes to. A folder that already exists takes the file inside it.",
+            },
+            name: {
+              type: "string",
+              description:
+                "For file rename: the new file name, without a path. For music makePlaylist and addShowing: the playlist name. For note: the note's title. For teach add: the ability's name.",
+            },
+            body: {
+              type: "string",
+              description:
+                "For file write: the text to put in the file. Leave it out only when appending.",
+            },
+            count: {
+              type: "number",
+              description:
+                "How many: web search results (1-10), cards to make (1-40), songs or notes to list.",
+            },
+            days: {
+              type: "number",
+              description: "For study plan: how many days before the exam, 1-180.",
+            },
+            mode: {
+              type: "string",
+              enum: ["sketch", "paint", "watercolour", "off", "all", "one"],
+              description:
+                "For paint: the drawing style, sketch, paint or watercolour. For music repeat: off, all or one.",
+            },
+            colour: {
+              type: "string",
+              description: "For paint and fill: a hex colour such as #1b1b1f.",
+            },
+            size: {
+              type: "number",
+              description: "For paint: the brush width in pixels, 1 to 400.",
+            },
+            opacity: {
+              type: "number",
+              description: "For paint: how solid the stroke is, 0.05 to 1.",
+            },
+            page: {
+              type: "number",
+              description: "For reader page: which page to turn to, counted from 1.",
+            },
+            volume: {
+              type: "number",
+              description: "For music volume: 0 to 1.",
+            },
+            fraction: {
+              type: "number",
+              description: "For music seek: how far into the song, 0 to 1.",
+            },
+            query: {
+              type: "string",
+              description:
+                "For file find: what to look for, part of a name or a type such as *.pdf.",
+            },
+            tags: {
+              type: "array",
+              maxItems: 8,
+              description: "For note add: a few words to find the note by later.",
+              items: { type: "string" },
+            },
+            format: {
+              type: "string",
+              description:
+                "A saved picture's format: png or jpeg. PNG is the default; jpeg makes a smaller file.",
+            },
+            quality: {
+              type: "number",
+              description: "For a jpeg picture: quality from 0.4 (smallest) to 1 (best). 0.92 is the default.",
+            },
+            source: {
+              type: "string",
+              description:
+                "For note add and cards make: where this came from, such as a file name or a page address.",
+            },
             effect: {
               type: "string",
               enum: effects,
@@ -1080,6 +1173,25 @@ function validate(steps, limit = maxSteps) {
           if (!Number.isFinite(n) || n <= 0 || n > 1) throw Error("Opacity is between 0 and 1");
           s.opacity = n;
         }
+      }
+      if (op === "save") {
+        if (s.path !== undefined) {
+          if (typeof s.path !== "string" || !s.path.trim())
+            throw Error("A save path is a folder and a file name");
+          s.path = s.path.trim();
+        }
+        if (s.format !== undefined) {
+          const kind = String(s.format).toLowerCase();
+          if (!["png", "jpg", "jpeg"].includes(kind))
+            throw Error("A drawing saves as PNG or JPEG");
+          s.format = kind === "jpg" ? "jpeg" : kind;
+        }
+        if (s.quality !== undefined) {
+          const n = Number(s.quality);
+          if (!Number.isFinite(n) || n < 0.4 || n > 1) throw Error("Picture quality is 0.4 to 1");
+          s.quality = n;
+        }
+        delete s.text;
       }
       if (op === "fill") {
         for (const field of ["x", "y"]) {
