@@ -4661,6 +4661,23 @@ else
         return choose("settings");
       visibility.showOnReady(show, voice);
     });
+    // A window that dies is not him closing the app. A crashed page is brought
+    // back, so a bad reply can never leave him with an app that shut itself.
+    bar.webContents.on("render-process-gone", (event, details) => {
+      survive(
+        Error("the bar's page stopped (" + (details && details.reason) + ")"),
+        "renderer",
+      );
+      if (!bar || bar.isDestroyed()) return;
+      setTimeout(() => {
+        try {
+          bar.reload();
+        } catch {}
+      }, 400);
+    });
+    bar.on("unresponsive", () => {
+      survive(Error("the bar stopped answering"), "unresponsive");
+    });
     bar.on("closed", () => {
       cleanup();
       app.quit();
