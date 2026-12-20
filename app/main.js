@@ -96,6 +96,7 @@ const { Notes } = require("./notes");
 const knowledge = require("./knowledge");
 const studio = require("./studio");
 const music = require("./music-window");
+const { Watch } = require("./network");
 const { Index } = require("./vector");
 const { Tokens } = require("./tokens");
 const rollback = require("./rollback");
@@ -235,6 +236,40 @@ function rebuildIndex() {
   idx.rebuild(entries);
   idx.save();
   return idx.size;
+}
+// The internet can go and come back. When it goes and the model on this PC is
+// ready, Shadow answers on that instead of dead-ending, and moves back when the
+// connection returns. He is told once each way, in one sentence.
+let netWatch = null;
+let offlineProvider = null;
+function localModelReady() {
+  try {
+    return onDevice?.state?.().state === "ready";
+  } catch {
+    return false;
+  }
+}
+function watchConnection() {
+  if (netWatch) return;
+  netWatch = new Watch({
+    onOffline: () => {
+      if (provider() === "here" || !localModelReady()) return;
+      offlineProvider = provider();
+      config = { ...config, provider: "here" };
+      write(config);
+      hub?.notify("note", "The internet dropped, so I am answering on the model on this PC.");
+      refreshSettings();
+    },
+    onOnline: () => {
+      if (!offlineProvider) return;
+      config = { ...config, provider: offlineProvider };
+      offlineProvider = null;
+      write(config);
+      hub?.notify("note", "The internet is back, so I am on " + serviceName(provider()) + " again.");
+      refreshSettings();
+    },
+  });
+  netWatch.start();
 }
 const noAbilities = {
   match: () => null,
@@ -895,6 +930,14 @@ function settings() {
     shortcutKeys: labels(shortcut),
     shortcutFixed: !!driver.gnome,
     show: config.show || "both",
+    // The offline model: whether it can run here, how far a download has got.
+    offline: (() => {
+      try {
+        return onDevice?.state?.() || null;
+      } catch {
+        return null;
+      }
+    })(),
     // Names and dates only: a token itself never leaves the vault.
     signIns: tokens()?.list() || [],
     signInsAvailable: Boolean(tokens()?.available),
@@ -4243,6 +4286,7 @@ else
     memoryOn = true;
     // The index over what is already remembered is built once, after the first
     // window is up, so nothing he asks waits for it.
+    watchConnection();
     setTimeout(() => {
       try {
         rebuildIndex();

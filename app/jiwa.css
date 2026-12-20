@@ -403,6 +403,38 @@ label {
 #updates {
   position: relative;
   z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* The offline model sits beside Update, at the top, where he looked for it. */
+#offlineModel {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line, #8884);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#offlineModel:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+#offlineModel[data-state="ready"] {
+  color: var(--good, #2f9e44);
+  border-color: currentColor;
+}
+#offlineModel[data-state="getting"] {
+  color: var(--accent);
+  cursor: progress;
+}
+#offlineModel[data-state="full"],
+#offlineModel[data-state="unsupported"] {
+  opacity: 0.6;
 }
 #upgrade {
   display: grid;

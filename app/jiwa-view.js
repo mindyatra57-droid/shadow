@@ -105,6 +105,7 @@ $("upgrade").onclick = () => {
 $("daily").onchange = () => action("daily", $("daily").checked);
 function paint(d) {
   paintUpdate(d);
+  paintOffline(d);
   paintTokens(d);
   $("routine").checked = d.review === "never";
   $("routine").disabled = !!d.active;
@@ -285,6 +286,65 @@ $("addToken").onclick = async () => {
   } finally {
     $("addToken").disabled = false;
   }
+};
+// The offline model, at the top where he can find it: one press gets it.
+let offlinePoll = null;
+function paintOffline(d) {
+  const button = $("offlineModel");
+  const label = $("offlineLabel");
+  if (!button || !label) return;
+  const info = d.offline;
+  if (!info) {
+    button.hidden = true;
+    return;
+  }
+  button.hidden = false;
+  const percent = info.total ? Math.round((info.done / info.total) * 100) : 0;
+  if (info.state === "ready") {
+    label.textContent = "Offline ready";
+    button.title = "The offline model is on this PC. Shadow keeps working without internet.";
+    button.dataset.state = "ready";
+  } else if (info.state === "getting" || info.state === "checking") {
+    label.textContent = info.state === "checking" ? "Checking…" : "Offline " + percent + "%";
+    button.title = "Downloading the offline model. Press to cancel.";
+    button.dataset.state = "getting";
+  } else if (!info.supported) {
+    label.textContent = "Offline model";
+    button.title = "This PC cannot run the offline model yet.";
+    button.dataset.state = "unsupported";
+  } else if (info.storage < info.needs.storage) {
+    label.textContent = "Offline model";
+    button.title = "Not enough free disk for the offline model (needs " + info.needs.storage + " GB).";
+    button.dataset.state = "full";
+  } else {
+    label.textContent = "Offline model";
+    button.title = "Download the offline model, so Shadow keeps working without internet.";
+    button.dataset.state = "idle";
+  }
+  if ((info.state === "getting" || info.state === "checking") && !offlinePoll)
+    offlinePoll = setInterval(async () => {
+      const still = await action("onDevice", "state");
+      if (!still) {
+        clearInterval(offlinePoll);
+        offlinePoll = null;
+      }
+    }, 1500);
+  if (info.state !== "getting" && info.state !== "checking" && offlinePoll) {
+    clearInterval(offlinePoll);
+    offlinePoll = null;
+  }
+}
+$("offlineModel").onclick = async () => {
+  const info = current?.offline;
+  if (info && (info.state === "getting" || info.state === "checking")) {
+    await action("onDevice", "cancel");
+    return;
+  }
+  if (info && info.state === "ready") {
+    toast("The offline model is already on this PC.");
+    return;
+  }
+  await action("onDevice", "download");
 };
 function paintTokens(d) {
   const list = $("tokenList");
