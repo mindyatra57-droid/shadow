@@ -50,6 +50,9 @@ app.whenReady().then(async () => {
   // The copy-error action the bar offers when something fails.
   await run("window.sky.fire('ui', 'copyError', { path: '/tmp/audit/last-error.txt' })");
   await wait(400);
+  await run("window.sky.fire('ui', 'secret', { mode: 'set' })");
+  await wait(300);
+  out.secretPlaceholder = await run("document.getElementById('prompt').placeholder");
   out.copyError = await run(
     "(document.getElementById('words') && document.getElementById('words').textContent) || ''",
   );

@@ -6,6 +6,13 @@ const os = require("node:os");
 const path = require("node:path");
 const { EventEmitter } = require("node:events");
 const { setImmediate: tick } = require("node:timers/promises");
+// A command reaches the model after a few async hops; wait for the count the
+// test is about instead of guessing at one tick.
+async function settle(count, list, ms = 400) {
+  const until = Date.now() + ms;
+  while (list.length < count && Date.now() < until)
+    await new Promise((done) => setTimeout(done, 5));
+}
 
 function loadCommand(t, Client, driver = {}, cursor) {
   const ipcMain = new EventEmitter();
@@ -73,9 +80,9 @@ test("a late typed command failure cannot stop its replacement", async (t) => {
   }
   const command = loadCommand(t, Client);
   const first = command({}, "Describe this picture");
-  await tick();
+  await settle(1, attempts);
   const second = command({}, "Describe the other picture");
-  await tick();
+  await settle(2, attempts);
   assert.equal(attempts.length, 2);
   attempts[0].reject(Error("stale"));
   await first;
@@ -87,7 +94,7 @@ test("a late typed command failure cannot stop its replacement", async (t) => {
   // OpenAI Realtime interrupts synchronously at the start of ask().
   restartOnAsk = true;
   const third = command({}, "Describe the last picture");
-  await tick();
+  await settle(3, attempts);
   attempts[2].reject(Error("current after restart"));
   await third;
   assert.deepEqual(errors, ["current", "current after restart"]);

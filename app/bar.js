@@ -618,6 +618,21 @@ sky.on("ui", async (name, data) => {
       closeSheet();
       input.focus();
       break;
+    case "secret": {
+      // He is being asked for the owner password: say so where he types, and
+      // do not keep what he says on screen.
+      const mode = data && data.mode;
+      input.placeholder =
+        mode === "old"
+          ? "Say the owner password you have now"
+          : mode === "new"
+            ? "Say the new owner password"
+            : "Say the password you want for self-update";
+      input.value = "";
+      input.focus();
+      announce(input.placeholder);
+      break;
+    }
     case "copyError": {
       // One press puts the whole error on his clipboard; the bar says so.
       const answer = await sky.invoke("copyError", data && data.path);

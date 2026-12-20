@@ -20,12 +20,15 @@ function electron(script, timeout = 120000) {
     ["-a", path.join(root, "node_modules", ".bin", "electron"), path.join(root, "scripts", script)],
     { cwd: root, encoding: "utf8", timeout, maxBuffer: 40 * 1024 * 1024 },
   );
-  return (out.stdout || "") + (out.stderr || "");
+  // stdout and stderr are kept apart: a long JSON line must not be cut in two
+  // by a warning the window wrote at the same moment.
+  return { all: (out.stdout || "") + (out.stderr || ""), out: out.stdout || "" };
 }
 // A window writes noise to stderr as well as its result, so each audit script
 // prints its answer on one marked line and only that line is read.
 function marked(text) {
-  const line = String(text || "")
+  const body = text && typeof text === "object" ? text.out || "" : text;
+  const line = String(body || "")
     .split("\n")
     .reverse()
     .find((one) => one.startsWith("AUDIT-JSON "));
@@ -37,7 +40,7 @@ function marked(text) {
   }
 }
 function json(text) {
-  return marked(text);
+  return marked(text.out || text);
 }
 
 // 1. the test suite: the same nine known failures, no more
@@ -106,7 +109,7 @@ if (want("2")) {
 if (want("1")) {
   ran.push("audit-ops");
   const text = electron("audit-ops.js");
-  const rows = marked(text);
+  const rows = marked(text.out);
   if (!Array.isArray(rows)) fail("ops", "no result");
   else
     for (const row of rows) {
@@ -120,15 +123,15 @@ if (want("1")) {
 if (want("1")) {
   ran.push("check-save-formats");
   const text = electron("check-save-formats.js");
-  if (!/"format": "png"[\s\S]*?"exists": true/.test(text)) fail("save", "no PNG on disk");
-  if (!/"format": "jpeg"[\s\S]*?"exists": true/.test(text)) fail("save", "no JPEG on disk");
+  if (!/"format": "png"[\s\S]*?"exists": true/.test(text.all)) fail("save", "no PNG on disk");
+  if (!/"format": "jpeg"[\s\S]*?"exists": true/.test(text.all)) fail("save", "no JPEG on disk");
 }
 
 // 6. the plus button and the files it carries
 if (want("1")) {
   ran.push("check-attach");
   const text = electron("check-attach.js");
-  const result = marked(text);
+  const result = marked(text.out);
   if (!result) fail("attach", "no result");
   else {
     if (result.buttonExists !== true) fail("attach", "there is no + button");
@@ -138,6 +141,8 @@ if (want("1")) {
     if (!sent || !Array.isArray(sent[2]) || sent[2][0] !== "/tmp/att/photo.png") fail("attach", "the file paths did not travel with the words");
     if (result.chipsAfter !== true) fail("attach", "the chips stayed after sending");
     if (!/Error copied/.test(String(result.copyError || ""))) fail("attach", "the copy-error action did not answer");
+    if (!/self-update/i.test(String(result.secretPlaceholder || "")))
+      fail("attach", "the bar does not ask for the owner password in plain words");
   }
 }
 
@@ -145,7 +150,7 @@ if (want("1")) {
 if (want("1")) {
   ran.push("check-overlay");
   const text = electron("check-overlay.js");
-  const result = marked(text);
+  const result = marked(text.out);
   if (!result) fail("overlay", "no result");
   else {
     if (!Array.isArray(result.marks) || result.marks.length !== 3) fail("overlay", "not every mark was drawn");
@@ -184,7 +189,7 @@ if (want("1")) {
 if (want("1")) {
   ran.push("check-playlist");
   const text = electron("check-playlist.js");
-  const result = marked(text);
+  const result = marked(text.out);
   if (!result) fail("playlist", "no result");
   else {
     if (!result.made || result.made.ok !== true) fail("playlist", "the folder was not saved as a playlist");
@@ -200,8 +205,8 @@ if (want("1")) {
 if (want("1")) {
   ran.push("check-study-apps");
   const text = electron("check-study-apps.js");
-  if (/cards from page/.test(text) === false) fail("study", "the study apps did not run");
-  if (/reader open again/.test(text) === false) fail("study", "the reader did not open a PDF");
+  if (/cards from page/.test(text.all) === false) fail("study", "the study apps did not run");
+  if (/reader open again/.test(text.all) === false) fail("study", "the reader did not open a PDF");
 }
 
 console.log(ran.join("\n"));
