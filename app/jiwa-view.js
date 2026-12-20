@@ -105,6 +105,7 @@ $("upgrade").onclick = () => {
 $("daily").onchange = () => action("daily", $("daily").checked);
 function paint(d) {
   paintUpdate(d);
+  paintTokens(d);
   $("routine").checked = d.review === "never";
   $("routine").disabled = !!d.active;
   $("chooseFile").disabled = !!d.active;
@@ -265,6 +266,50 @@ $("routine").onchange = async () => {
 };
 for (const id of ["chooseFile", "showFile", "forgetFile"])
   $(id).onclick = () => action(id);
+// Sign-ins: the name is shown, the token never is.
+$("addToken").onclick = async () => {
+  const service = $("tokenService").value.trim();
+  const token = $("tokenValue").value;
+  if (!service || !token) {
+    $("tokenNote").textContent = "A name and a token are both needed.";
+    return;
+  }
+  $("addToken").disabled = true;
+  try {
+    const ok = await action("setToken", { service, token });
+    $("tokenNote").textContent = ok ? "Saved " + service + "." : "That was not saved.";
+    if (ok) {
+      $("tokenService").value = "";
+      $("tokenValue").value = "";
+    }
+  } finally {
+    $("addToken").disabled = false;
+  }
+};
+function paintTokens(d) {
+  const list = $("tokenList");
+  if (!list) return;
+  list.replaceChildren();
+  for (const item of d.signIns || []) {
+    const row = document.createElement("li");
+    const name = document.createElement("span");
+    name.textContent = item.service + " · " + new Date(item.at).toLocaleDateString("en-GB");
+    const forget = document.createElement("button");
+    forget.type = "button";
+    forget.textContent = "Forget";
+    forget.onclick = async () => {
+      forget.disabled = true;
+      await action("removeToken", item.service);
+    };
+    row.append(name, forget);
+    list.append(row);
+  }
+  $("signIns").hidden = false;
+  $("tokenNote").textContent = d.signInsAvailable
+    ? ""
+    : "This PC's key store is locked, so nothing is stored.";
+  $("addToken").disabled = !d.signInsAvailable;
+}
 $("analytics").onchange = async () => {
   const box = $("analytics");
   box.disabled = true;

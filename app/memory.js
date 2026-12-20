@@ -12,7 +12,9 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const KINDS = ["task", "chat", "drawing", "site", "video"];
+// note, card, source and topic are what he writes down and what Shadow reads:
+// they are kept with the same seal, in the same folder, and export with the rest.
+const KINDS = ["task", "chat", "drawing", "site", "video", "note", "card", "source", "topic"];
 const MAX_TEXT = 400;
 
 function stamp(ms) {

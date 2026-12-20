@@ -195,6 +195,32 @@
           </div>
           <small id="taskFile" role="status" data-brand-keep></small>
         </article>
+        <article id="signIns">
+          <small>Sign-ins</small>
+          <p>
+            A token for a service he signs into, sealed with this PC's key and
+            never shown again. It is only ever used by the action that needs it.
+          </p>
+          <div class="fileRow">
+            <input
+              id="tokenService"
+              type="text"
+              placeholder="Service name"
+              autocomplete="off"
+              data-brand-keep
+            />
+            <input
+              id="tokenValue"
+              type="password"
+              placeholder="Token"
+              autocomplete="off"
+              data-brand-keep
+            />
+            <button id="addToken">Save</button>
+          </div>
+          <ul id="tokenList" data-brand-keep></ul>
+          <small id="tokenNote" role="status" data-brand-keep></small>
+        </article>
         <p>Choose how Jiwa understands your screen.</p>
         <article>
           <small>Current connection</small>

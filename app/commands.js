@@ -417,6 +417,13 @@ const actions = [
   "inspect",
   "apk",
   "serve",
+  "web",
+  "file",
+  "pdf",
+  "note",
+  "cards",
+  "study",
+  "token",
   "double_click",
   "right_click",
   "scroll",
@@ -581,6 +588,38 @@ const abilityLines = [
   {
     covers: ["wait"],
     phrase: "wait for the screen to settle before the next step",
+  },
+  {
+    covers: ["web"],
+    phrase:
+      "search the web and read a page's words, and say where the answer came from",
+  },
+  {
+    covers: ["file"],
+    phrase:
+      "list, find, read, write, copy, move, rename, delete a file or make a folder, by name",
+  },
+  {
+    covers: ["pdf"],
+    phrase: "read the words of a PDF, page by page",
+  },
+  {
+    covers: ["note"],
+    phrase: "keep a note, find one again, and delete one",
+  },
+  {
+    covers: ["cards"],
+    phrase: "make flashcards from a note, a file or a page, and ask them back",
+  },
+  {
+    covers: ["study"],
+    phrase:
+      "read a syllabus into topics, plan the days before an exam, and ask questions from it",
+  },
+  {
+    covers: ["token"],
+    phrase:
+      "keep a sign-in token for a service sealed on this PC, list which are kept, and forget one; adding one happens in Settings",
   },
 ];
 // The one thing it holds back on, always. Not a build limitation: a rule.
@@ -845,6 +884,71 @@ function validate(steps, limit = maxSteps) {
       }
       if (op === "audio" && (typeof s.text !== "string" || !s.text.trim()))
         throw Error("Adding sound needs the sound file");
+    }
+    if (a === "web") {
+      if (!["search", "read", "open", "research"].includes(s.op || "search"))
+        throw Error("Say whether to search, read a page, or research a question");
+      if (typeof s.text !== "string" || !s.text.trim() || s.text.length > 400)
+        throw Error("Say what to look up, or which page to read");
+      s.text = s.text.trim();
+      if (s.count !== undefined) {
+        const n = Number(s.count);
+        if (!Number.isFinite(n) || n < 1 || n > 10) throw Error("Ask for 1 to 10 results");
+        s.count = n;
+      }
+    }
+    if (a === "file") {
+      const op = s.op || "list";
+      if (
+        !["list", "find", "read", "write", "copy", "move", "rename", "delete", "folder"].includes(op)
+      )
+        throw Error(
+          "Say what to do with the files: list, find, read, write, copy, move, rename, delete or folder",
+        );
+      s.op = op;
+      for (const field of ["text", "to", "name", "body", "query"])
+        if (s[field] !== undefined) {
+          if (typeof s[field] !== "string" || s[field].length > 20000)
+            throw Error("Invalid " + field + " for a file step");
+          s[field] = s[field];
+        }
+      if (op === "write" && typeof s.body !== "string" && typeof s.value !== "string")
+        throw Error("Say what to put in the file");
+    }
+    if (a === "pdf") {
+      if (typeof s.text !== "string" || !s.text.trim() || s.text.length > 400)
+        throw Error("Say which PDF to read");
+      s.text = s.text.trim();
+    }
+    if (a === "note" || a === "cards") {
+      if (!["add", "list", "find", "delete", "review", "make"].includes(s.op || (a === "note" ? "list" : "make")))
+        throw Error("Say what to do: " + (a === "note" ? "add, list, find or delete" : "make or review"));
+      if (typeof s.text === "string") s.text = s.text.trim();
+      if (s.count !== undefined) {
+        const n = Number(s.count);
+        if (!Number.isFinite(n) || n < 1 || n > 40) throw Error("Ask for 1 to 40");
+        s.count = n;
+      }
+    }
+    if (a === "study") {
+      if (!["syllabus", "plan", "quiz"].includes(s.op || "syllabus"))
+        throw Error("Say what to do: syllabus, plan or quiz");
+      if (typeof s.text !== "string" || !s.text.trim() || s.text.length > 20000)
+        throw Error("Give the syllabus, a file, or the topic list");
+      s.text = s.text.trim();
+      if (s.days !== undefined) {
+        const n = Number(s.days);
+        if (!Number.isFinite(n) || n < 1 || n > 180) throw Error("Give the days, 1 to 180");
+        s.days = n;
+      }
+    }
+    if (a === "token") {
+      if (!["list", "remove", "delete"].includes(s.op || "list"))
+        throw Error("Tokens are listed or removed here; add one in Settings");
+      if (typeof s.text === "string") s.text = s.text.trim();
+      // A value never travels through a step.
+      delete s.value;
+      delete s.body;
     }
     if (a === "inspect") {
       if (s.text !== undefined) {

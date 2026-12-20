@@ -93,6 +93,9 @@ const { useConnectorFolder, installConnector } = require("./connector");
 const codex = require("./codex");
 const whatsapp = require("./whatsapp");
 const { Notes } = require("./notes");
+const knowledge = require("./knowledge");
+const { Index } = require("./vector");
+const { Tokens } = require("./tokens");
 const rollback = require("./rollback");
 const { Abilities, describeStep } = require("./abilities");
 const {
@@ -173,6 +176,63 @@ function memory() {
     }
   }
   return memoryStore;
+}
+// The index over notes, cards, pages he read and what Shadow remembers. Built
+// once, saved beside memory, and refreshed when something is added.
+let indexStore = null;
+function index() {
+  if (!memoryOn || typeof app.getPath !== "function") return null;
+  if (!indexStore) {
+    indexStore = new Index({ file: path.join(app.getPath("userData"), "index.json") });
+    indexStore.load();
+  }
+  return indexStore;
+}
+// Sign-in tokens for services he connects, sealed with the same key as memory.
+let tokenStore = null;
+function tokens() {
+  if (!memoryOn || typeof app.getPath !== "function") return null;
+  if (!tokenStore)
+    tokenStore = new Tokens({
+      file: path.join(app.getPath("userData"), "tokens.json"),
+      cipher: memoryCipher(),
+    });
+  return tokenStore;
+}
+// Everything already remembered goes into the index once, so a question can be
+// answered by meaning on the first day and not only after something new is
+// written. Runs in the background of the first task; nothing waits on it.
+function rebuildIndex() {
+  const store = memory();
+  const idx = index();
+  if (!store || !idx) return 0;
+  const entries = [];
+  for (const kind of ["task", "chat", "note", "card", "source", "topic"]) {
+    let list = [];
+    try {
+      list = store.list(kind, { limit: 500 });
+    } catch {
+      continue;
+    }
+    for (const entry of list) {
+      const text =
+        entry.text ||
+        [entry.title, entry.asked, entry.result, entry.said, entry.replied, entry.front, entry.back]
+          .filter(Boolean)
+          .join(" ");
+      if (!text) continue;
+      entries.push({
+        collection: kind,
+        id: String(entry.at),
+        text: String(text).slice(0, 4000),
+        title: entry.title || entry.asked || "",
+        at: entry.at,
+      });
+    }
+  }
+  idx.rebuild(entries);
+  idx.save();
+  return idx.size;
 }
 const noAbilities = {
   match: () => null,
@@ -833,6 +893,9 @@ function settings() {
     shortcutKeys: labels(shortcut),
     shortcutFixed: !!driver.gnome,
     show: config.show || "both",
+    // Names and dates only: a token itself never leaves the vault.
+    signIns: tokens()?.list() || [],
+    signInsAvailable: Boolean(tokens()?.available),
     startAtLogin: loginStatus.enabled,
     startAtLoginAvailable: loginStatus.available,
     startAtLoginError: loginStatus.error,
@@ -891,6 +954,20 @@ handle("startAtLogin", (enabled) => {
   }
   // Recorded, so the install default never overrules a real choice.
   write({ ...config, startAtLogin: enabled });
+  refreshSettings();
+  return settings();
+});
+handle("setToken", ({ service, token } = {}) => {
+  const vault = tokens();
+  if (!vault) throw Error("The token vault is not open yet.");
+  vault.set(service, token);
+  refreshSettings();
+  return settings();
+});
+handle("removeToken", (service) => {
+  const vault = tokens();
+  if (!vault) throw Error("The token vault is not open yet.");
+  vault.remove(service);
   refreshSettings();
   return settings();
 });
@@ -2536,9 +2613,24 @@ async function execute(steps, localOnly, resolveStep) {
         }
         const hits = store ? store.find(s.text) : [];
         if (!hits.length) {
-          result = store?.locked
-            ? lockedMemory(store.locked)
-            : "I have nothing on \"" + s.text + "\" yet.";
+          // No word matched. The index weighs the words it does know and can
+          // find the closest thing, which is what "what did I ask about rent"
+          // needs when the entry says "lease".
+          const close = store && !store.locked ? index()?.search(s.text, { limit: 5 }) || [] : [];
+          if (close.length) {
+            result =
+              "Nothing with that word. The closest I have:\n" +
+              close
+                .map(
+                  (hit, i) =>
+                    i + 1 + ". " + (hit.title || String(hit.text).slice(0, 80)) + " · " + hit.collection,
+                )
+                .join("\n");
+          } else {
+            result = store?.locked
+              ? lockedMemory(store.locked)
+              : "I have nothing on \"" + s.text + "\" yet.";
+          }
           hub?.notify("step", result);
           continue;
         }
@@ -2868,6 +2960,29 @@ async function execute(steps, localOnly, resolveStep) {
           ? { path: answer.path, version: answer.version }
           : null;
         result = answer.line;
+        hub?.notify("step", String(result).slice(0, 300));
+        continue;
+      }
+      if (knowledge.ACTIONS.has(a)) {
+        // Looking things up, reading a file or a page, notes, cards, study and
+        // the sign-in list all answer in one sentence and never guess.
+        const asked =
+          typeof ask === "function"
+            ? ask
+            : null;
+        const answer = await knowledge.run(
+          { ...s, action: a },
+          {
+            memory: memory(),
+            index: index(),
+            tokens: tokens(),
+            folder: app.getPath("downloads"),
+            ask: asked,
+            notify: (text) => hub?.notify("step", String(text)),
+            signal,
+          },
+        );
+        result = answer.result;
         hub?.notify("step", String(result).slice(0, 300));
         continue;
       }
@@ -4030,6 +4145,15 @@ else
     startWhatsApp();
     abilitiesOn = true;
     memoryOn = true;
+    // The index over what is already remembered is built once, after the first
+    // window is up, so nothing he asks waits for it.
+    setTimeout(() => {
+      try {
+        rebuildIndex();
+      } catch (error) {
+        console.warn("Could not build the index:", error.message);
+      }
+    }, 5000);
     // Remember this version so the next update has something to go back to.
     try {
       rollback.record(app.getPath("userData"), app.getVersion());
