@@ -185,6 +185,20 @@ test("a terminal command comes back with what it printed", async () => {
   assert.match(answer, /all tests passed/);
 });
 
+test("a command that was stopped is not reported as a failure", async () => {
+  const terminal = fake({
+    ok: false,
+    stopped: true,
+    code: 1,
+    text: "Stopped after 0.2 s.",
+    output: "",
+    listing: { cwd: "/tmp", prompt: "$", output: "", running: false, pending: null, status: "", history: [], shell: "sh" },
+  });
+  const answer = await apps.execute("terminal", { op: "run", command: "sleep 10" }, { terminal });
+  assert.match(answer, /^Stopped sleep 10\./);
+  assert.ok(!/Failed/.test(answer));
+});
+
 test("a command that changes something waits for the person", async () => {
   const terminal = fake({
     ok: true,
@@ -215,6 +229,16 @@ test("the editor reports the file it opened, and a save says so", async () => {
     /Opened main\.js: 240 lines of javascript/,
   );
   assert.match(await apps.execute("editor", { op: "save" }, { editor }), /Saved main\.js/);
+});
+
+test("sorting backwards says which way backwards is", async () => {
+  const explorer = fake((command) => ({
+    ok: true,
+    sort: { by: command.text, dir: -1 },
+    listing: { dir: "d", summary: "", rows: [], showing: [] },
+  }));
+  assert.match(await apps.execute("explorer", { op: "sort", text: "size" }, { explorer }), /Sorted by size, largest first\./);
+  assert.match(await apps.execute("explorer", { op: "sort", text: "name" }, { explorer }), /Sorted by name, Z to A\./);
 });
 
 test("an app that is not one of the three is refused by name", async () => {

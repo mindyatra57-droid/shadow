@@ -96,7 +96,10 @@ async function driveExplorer(app, op, step) {
   }
   if (op === "sort") {
     const answer = need(await app.handle({ act: "sort", text: step.text }));
-    return "Sorted by " + answer.sort.by + (answer.sort.dir === -1 ? ", largest first." : ".");
+    const by = answer.sort.by;
+    const backwards = answer.sort.dir === -1;
+    const how = { name: "Z to A", size: "largest first", when: "newest first", kind: "by type" };
+    return "Sorted by " + by + (backwards ? ", " + how[by] + "." : ".");
   }
   if (op === "close") {
     need(await app.handle({ act: "close" }));
@@ -113,12 +116,16 @@ async function driveTerminal(app, op, step) {
   }
   if (op === "run") {
     const answer = await app.handle({ act: "run", command });
-    need(answer);
+    if (answer && answer.ok === false && answer.code === undefined)
+      throw Error(answer.reason || "That did not work.");
     if (answer.waiting) return waiting(answer, "Run " + command + ".");
     const output = String(answer.output || "").trim();
     const head = output ? output.split("\n").slice(-12).join("\n") : "";
+    // A command that was stopped, or that ran out of time, did not fail: it
+    // ended because someone ended it, and saying "failed" would be wrong.
+    const lead = answer.ok ? "Ran " : answer.stopped ? "Stopped " : "Failed: ";
     return (
-      (answer.ok ? "Ran " : "Failed: ") +
+      lead +
       command +
       ". " +
       answer.text +
