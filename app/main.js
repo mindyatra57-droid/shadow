@@ -4307,6 +4307,47 @@ function cleanup() {
   onDevice?.close();
   setup?.close();
 }
+// Nothing a single request does should take the app down. An error that gets
+// this far is written down and said in the bar, and the app stays up: closing
+// itself leaves him with nothing to read and nothing to retry.
+let lastErrorAt = 0;
+// A provider's own words are not his words. Anything that reads like plumbing
+// is said plainly, so the bar never answers with a code.
+function plain(error) {
+  const text = String((error && error.message) || error || "").trim();
+  if (!text) return "";
+  if (/Unsupported tool request|Unsupported action|Unsupported request/i.test(text))
+    return "The reply from the model did not fit what I can do. Try again.";
+  if (/Unexpected token|not valid JSON|JSON at position/i.test(text))
+    return "The model sent back something I could not read. Try again.";
+  if (/ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ETIMEDOUT|socket hang up|fetch failed/i.test(text))
+    return "I could not reach the model. Check the internet connection and try again.";
+  return text.length > 240 ? text.slice(0, 240) + "\u2026" : text;
+}
+function survive(error, kind) {
+  const now = Date.now();
+  const text = (error && (error.stack || error.message)) || String(error || "unknown");
+  console.error(kind + ": " + text);
+  try {
+    const folder = app.getPath("userData");
+    fs.mkdirSync(folder, { recursive: true });
+    fs.appendFileSync(
+      path.join(folder, "last-error.txt"),
+      new Date().toISOString() + " " + kind + "\n" + text + "\n\n",
+    );
+  } catch {}
+  // A loop of the same failure would otherwise fill the bar; one line is enough.
+  if (now - lastErrorAt < 1500) return;
+  lastErrorAt = now;
+  try {
+    stop("Something went wrong. " + plain(error));
+  } catch {}
+}
+if (typeof process.on === "function") {
+  process.on("uncaughtException", (error) => survive(error, "uncaught"));
+  process.on("unhandledRejection", (reason) => survive(reason, "unhandled"));
+}
+
 if (relaunch) {
   app.relaunch({
     // An AppImage unmounts its own executable when it exits.

@@ -22,14 +22,24 @@ function electron(script, timeout = 120000) {
   );
   return (out.stdout || "") + (out.stderr || "");
 }
-function json(text) {
-  const at = text.search(/\n\{\s*\n?\s*"found"/);
+// A window writes noise to stderr before and after the JSON, so the object is
+// cut out by trying the closing braces from the end.
+function loose(text, marker, open = "{") {
+  const at = text.indexOf(marker);
   if (at < 0) return null;
-  try {
-    return JSON.parse(text.slice(text.indexOf("{", at)));
-  } catch {
-    return null;
+  const from = text.lastIndexOf(open, at);
+  const body = text.slice(from);
+  for (let end = body.length; end > 0; end--) {
+    const last = body[end - 1];
+    if (last !== "}" && last !== "]") continue;
+    try {
+      return JSON.parse(body.slice(0, end));
+    } catch {}
   }
+  return null;
+}
+function json(text) {
+  return loose(text, '"found"');
 }
 
 // 1. the test suite: the same nine known failures, no more
@@ -98,16 +108,14 @@ if (want("2")) {
 if (want("1")) {
   ran.push("audit-ops");
   const text = electron("audit-ops.js");
-  const at = text.indexOf("[\n [");
-  let rows = null;
-  try {
-    rows = JSON.parse(text.slice(at));
-  } catch {}
-  if (!rows) fail("ops", "no result");
+  const rows = loose(text, '"paint stroke"', "[");
+  if (!Array.isArray(rows)) fail("ops", "no result");
   else
-    for (const [name, answer] of rows)
+    for (const row of rows) {
+      const [name, answer] = row;
       if (name.startsWith("paint") && name !== "paint state after clear" && (!answer || answer.ok !== true))
         fail("ops", name + " answered " + JSON.stringify(answer));
+    }
 }
 
 // 5. saving a drawing as PNG and as JPEG
@@ -122,11 +130,7 @@ if (want("1")) {
 if (want("1")) {
   ran.push("check-attach");
   const text = electron("check-attach.js");
-  const at = text.indexOf("{");
-  let result = null;
-  try {
-    result = JSON.parse(text.slice(at));
-  } catch {}
+  const result = loose(text, '"buttonExists"');
   if (!result) fail("attach", "no result");
   else {
     if (result.buttonExists !== true) fail("attach", "there is no + button");

@@ -216,7 +216,7 @@ class ChatCompletions {
           !message.tool_calls[0]?.id ||
           message.tool_calls[0].function?.name !== tool.name
         )
-          throw Error("Unsupported tool request.");
+          throw Error("The reply from the model had a tool call I could not read. Try again.");
         const call = message.tool_calls[0];
         if (typeof call.id !== "string" || seen.has(call.id))
           throw Error("Paused · Duplicate tool request.");

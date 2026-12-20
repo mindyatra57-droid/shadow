@@ -128,7 +128,9 @@ test("a tool response to a discussion cannot dispatch input", async () => {
   );
   f.client.history = prior.slice();
   await f.client.ask(question);
-  assert.deepEqual(f.errors, ["Unsupported tool request."]);
+  assert.deepEqual(f.errors, [
+    "The reply from the model had a tool call I could not read. Try again.",
+  ]);
   assert.deepEqual([f.frames, f.actions, f.answers], [[], [], []]);
 });
 

@@ -84,10 +84,10 @@ function appendTool(call, part) {
     (part.index !== undefined && part.index !== 0) ||
     (part.type != null && part.type !== "function")
   )
-    throw Error("Unsupported tool request.");
+    throw Error("The reply from the model had a tool call I could not read. Try again.");
   if (part.id != null) {
     if (typeof part.id !== "string" || (call.id && call.id !== part.id))
-      throw Error("Unsupported tool request.");
+      throw Error("The reply from the model had a tool call I could not read. Try again.");
     call.id = part.id;
   }
   const fn = part.function ?? {};
@@ -182,7 +182,7 @@ async function readMessage(response, signal, onText, label = "the model") {
     }
     if (delta.tool_calls != null) {
       if (!Array.isArray(delta.tool_calls) || delta.tool_calls.length > 1)
-        throw Error("Unsupported tool request.");
+        throw Error("The reply from the model had a tool call I could not read. Try again.");
       if (delta.tool_calls.length) {
         call ??= {
           id: "",
@@ -205,7 +205,7 @@ async function readMessage(response, signal, onText, label = "the model") {
         !call.function.name.trim() ||
         !object(parse(call.function.arguments))
       )
-        throw Error("Unsupported tool request.");
+        throw Error("The reply from the model had a tool call I could not read. Try again.");
       message.tool_calls = [call];
     } else if (choice.finish_reason !== "stop") invalid();
     return message;
