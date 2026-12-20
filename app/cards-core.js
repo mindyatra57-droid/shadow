@@ -34,7 +34,7 @@ function parse(text, { limit = MAX_CARDS } = {}) {
     const question = clip(front, MAX_FRONT);
     const answer = clip(back, MAX_BACK);
     if (!question || !answer) return;
-    if (question.length < 3 || answer.length < 2) return;
+    if (question.length < 3 || answer.length < 1) return;
     if (cards.some((card) => card.front.toLowerCase() === question.toLowerCase())) return;
     cards.push({ front: question, back: answer });
   };

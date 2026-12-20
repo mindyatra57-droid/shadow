@@ -23,6 +23,7 @@ function view() {
     title: book.title || "",
     pageCount: book.pageCount,
     scanned: book.scanned,
+    damaged: Boolean(book.damaged),
     reason: book.reason,
     pages: book.pages.map((page) => ({
       number: page.number,
@@ -86,7 +87,14 @@ function load(file) {
     throw error;
   }
   book = next;
-  return { file: full, pages: book.pageCount, scanned: book.scanned, title: book.title };
+  return {
+    file: full,
+    pages: book.pageCount,
+    scanned: book.scanned,
+    damaged: Boolean(book.damaged),
+    reason: book.reason,
+    title: book.title,
+  };
 }
 
 async function show() {

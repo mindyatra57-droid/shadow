@@ -17,6 +17,16 @@ const RISKY = [
   { pattern: />\s*[A-Za-z]:\\|>\s*\/(?:etc|usr|bin|var|boot)\//i, why: "writes outside your own folders" },
   { pattern: /\btaskkill\b|\bkillall\b|\bkill\s+-9\b|stop-process/i, why: "stops other programs" },
   { pattern: /\bmv\s+\/|\bmove\s+[A-Za-z]:\\/i, why: "moves files across the disk" },
+  // A command hidden in an encoded string is still the command it hides.
+  { pattern: /(?:powershell|pwsh)[^\n]*\s-(?:e|ec|enc|enco|encod|encode|encodedcommand)\b/i, why: "runs code it was handed in a coded form" },
+  { pattern: /\bvssadmin\b[^\n]*\bdelete\b|\bwbadmin\b[^\n]*\bdelete\b|\bwevtutil\b[^\n]*\bcl\b/i, why: "erases backups or the record of what happened" },
+  { pattern: /\bbcdedit\b|\bbootrec\b|\bbootsect\b/i, why: "changes how the PC starts" },
+  { pattern: /\bcipher\b[^\n]*\/w|cipher\s+\/w/i, why: "wipes free space on the disk" },
+  { pattern: /\bsc\s+(?:stop|delete|config)\b|\bnet\s+stop\b|\bservice\s+\w+\s+stop\b/i, why: "stops a service, including the one that guards this PC" },
+  { pattern: /\bnetsh\s+(?:advfirewall|firewall)\b|\bSet-MpPreference\b|\bAdd-MpPreference\b/i, why: "changes the firewall or the virus guard" },
+  { pattern: /\bschtasks\b[^\n]*\/create|\bRegister-ScheduledTask\b/i, why: "makes something run by itself later" },
+  { pattern: /\bwmic\b|\bGet-WmiObject\b/i, why: "reaches deep into this PC's settings" },
+  { pattern: /\battrib\s+[^\n]*[+-][sh]|\bicacls\b[^\n]*\/grant/i, why: "hides a file or changes who may open it" },
 ];
 
 // The words that make a command run something else, or run in another folder.

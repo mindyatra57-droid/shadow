@@ -416,6 +416,16 @@ function unescapePdf(text) {
 const PICTURES_ONLY =
   "This PDF has no words in it that I can read. Its pages are pictures, or its font carries no table, so I can show you the pages but cannot search or read them out.";
 
+// A file that stops in the middle is not a whole document, and reading it as
+// one is worse than saying so: half a chapter can look like the whole thing.
+const INCOMPLETE =
+  "This PDF is not complete: the file ends before the document does. I can show the pages that survived, but some are missing and nothing should be trusted from it.";
+
+function complete(bytes) {
+  const tail = bytes.subarray(Math.max(0, bytes.length - 4096)).toString("latin1");
+  return tail.includes("%%EOF");
+}
+
 function open(bytes, { maxText = MAX_TEXT } = {}) {
   const map = objects(bytes);
   const order = pageOrder(map, bytes);
@@ -434,13 +444,15 @@ function open(bytes, { maxText = MAX_TEXT } = {}) {
     (page) => page.words >= 8 && page.readable >= 0.5 && page.plain >= 0.55,
   );
   const scanned = pages.length > 0 && withWords.length === 0;
+  const whole = complete(bytes);
   return {
     title: titleOf(map, bytes),
     pageCount: pages.length,
     pages,
     scanned,
+    damaged: !whole,
     words: pages.reduce((total, page) => total + page.words, 0),
-    reason: scanned ? PICTURES_ONLY : "",
+    reason: scanned ? PICTURES_ONLY : whole ? "" : INCOMPLETE,
   };
 }
 
@@ -530,5 +542,6 @@ module.exports = {
   pictureOf,
   png,
   PICTURES_ONLY,
+  INCOMPLETE,
   MAX_PAGES,
 };

@@ -196,6 +196,7 @@ async function apply(command = {}) {
   if (act === "save") {
     const answer = await bridge.do({
       act: "save",
+      path: state.path,
       text: value(),
       overwrite: command.overwrite === true,
     });

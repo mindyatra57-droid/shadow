@@ -53,7 +53,7 @@ const ROLES = [
   {
     role: "write",
     does: "write and edit text and code",
-    inside: { app: "editor", action: null },
+    inside: { app: "editor", action: "editor" },
     outside: ["VS Code", "Visual Studio Code", "code", "Sublime Text"],
   },
   {

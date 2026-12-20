@@ -24,9 +24,12 @@ test("the answer says which app does it, and whether it is Shadow's own", () => 
   assert.equal(draw.app, "studio");
   assert.equal(draw.action, "paint");
   assert.match(draw.line, /my own studio app/);
+  // Writing is Shadow's own editor, not a program it drives: the map used to
+  // leave the action empty, which pointed the model at VS Code.
   const write = apps.answer("vs code");
-  assert.equal(write.app, null);
-  assert.match(write.line, /drive VS Code/);
+  assert.equal(write.app, "editor");
+  assert.equal(write.action, "editor");
+  assert.match(write.line, /my own editor app/);
 });
 
 test("an app Shadow has no job for says so plainly", () => {

@@ -89,8 +89,15 @@ async function openFile(target) {
   };
 }
 
-async function saveText(text, { overwrite = false } = {}) {
+async function saveText(text, { overwrite = false, from = null } = {}) {
   if (!state.path) return { ok: false, reason: "No file is open. Open one first." };
+  // The text belongs to the file the window was showing when it was typed. If
+  // the window has moved on, saving would write one file's words into another.
+  if (from && path.resolve(String(from)) !== path.resolve(state.path))
+    return {
+      ok: false,
+      reason: "The window is showing a different file now, so I did not save. Open it again first.",
+    };
   if (typeof text !== "string")
     return { ok: false, reason: "There is no text to save." };
   const now = await statOf(state.path);
@@ -127,15 +134,36 @@ async function reload() {
 async function handle(command = {}) {
   const act = String(command.act || "open");
   try {
-    if (act === "open") return await openFile(command.path || command.text);
+    // Opened through the page when the window is up: the page holds the text
+    // and the path together, so opening in the module alone leaves the window
+    // showing the last file while a later save writes that file's text here.
+    if (act === "open") {
+      const target = command.path || command.text;
+      if (ready()) {
+        const answer = await call(
+          "window.EDITOR.apply(" + JSON.stringify({ act: "open", path: target }) + ")",
+        );
+        if (answer && answer.ok !== false) return answer;
+        if (answer && answer.reason) return answer;
+      }
+      return await openFile(target);
+    }
     if (act === "save") {
       // Asked without text, this means "save what the window is holding", so
       // the page sends its own text. It never means "write an empty file".
       if (typeof command.text !== "string" && ready())
         return call("window.EDITOR.apply({ act: 'save' })");
-      return await saveText(command.text, { overwrite: command.overwrite === true });
+      return await saveText(command.text, {
+        overwrite: command.overwrite === true,
+        from: command.path || null,
+      });
     }
-    if (act === "reload") return await reload();
+    if (act === "reload") {
+      if (!state.path) return { ok: false, reason: "No file is open." };
+      if (ready())
+        return await call("window.EDITOR.apply({ act: 'open', path: " + JSON.stringify(state.path) + " })");
+      return await reload();
+    }
     // Typing, replacing and finding happen in the page, where the text is.
     if (["insert", "setText", "find", "state", "controls"].includes(act)) {
       if (!ready()) return { ok: false, reason: "The editor is not open." };

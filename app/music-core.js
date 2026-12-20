@@ -41,6 +41,12 @@ function track(file, extra = {}) {
 
 // Everything found in the folders he added, sorted the way a person looks for a
 // song: by title, with the ones that have no artist last.
+function trackNumber(file) {
+  const base = String(file || "").split(/[\\/]/).pop() || "";
+  const lead = /^\s*(\d{1,3})\s*[-._ )]/.exec(base);
+  return lead ? Number(lead[1]) : Number.POSITIVE_INFINITY;
+}
+
 function library(files = []) {
   const seen = new Set();
   const tracks = [];
@@ -51,11 +57,17 @@ function library(files = []) {
     seen.add(key);
     tracks.push(track(file));
   }
-  tracks.sort(
-    (a, b) =>
+  // An album keeps the order it was recorded in: a number in the file name wins
+  // over the title, so "02 - Two" does not come after "03 - Three".
+  tracks.sort((a, b) => {
+    const first = trackNumber(a.file);
+    const second = trackNumber(b.file);
+    if (first !== second) return first - second;
+    return (
       (a.title || "").localeCompare(b.title || "", undefined, { sensitivity: "base" }) ||
-      (a.artist || "").localeCompare(b.artist || "", undefined, { sensitivity: "base" }),
-  );
+      (a.artist || "").localeCompare(b.artist || "", undefined, { sensitivity: "base" })
+    );
+  });
   return tracks;
 }
 

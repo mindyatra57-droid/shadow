@@ -67,7 +67,7 @@ function renderPage() {
     box.append(empty);
     return;
   }
-  if (state.scanned && page.number === 1) {
+  if (state.reason && page.number === 1) {
     const notice = document.createElement("div");
     notice.className = "notice";
     notice.dataset.act = "refusal";

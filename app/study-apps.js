@@ -144,17 +144,20 @@ async function readerAction(step) {
     await reader.show();
     const name = path.basename(opened.file);
     return {
-      result: opened.scanned
-        ? "Opened " +
-          name +
-          ", " +
-          opened.pages +
-          (opened.pages === 1 ? " page. " : " pages. ") +
-          reader.book().reason
-        : "Opened " + name + ", " + opened.pages + (opened.pages === 1 ? " page." : " pages."),
+      result:
+        (opened.scanned || opened.damaged
+          ? "Opened " +
+            name +
+            ", " +
+            opened.pages +
+            (opened.pages === 1 ? " page. " : " pages. ") +
+            opened.reason
+          : "Opened " + name + ", " + opened.pages + (opened.pages === 1 ? " page." : " pages.")) +
+        (opened.damaged && !opened.scanned ? " Treat it with care." : ""),
       file: opened.file,
       pages: opened.pages,
       scanned: opened.scanned,
+      damaged: Boolean(opened.damaged),
     };
   }
   if (op === "close") {

@@ -163,7 +163,19 @@ async function place(target) {
   return entry;
 }
 
-async function handle(command = {}) {
+// Shadow drives the window through handle(); the window draws what the page
+// says. So after a change made from outside the page, the page is asked to draw
+// the new listing. Otherwise the window keeps showing the folder it had while
+// Shadow reports the folder it moved to, and a click there acts on the old one.
+async function handle(command = {}, { paint = true } = {}) {
+  const answer = await run(command);
+  const act = String(command.act || "open");
+  if (paint && ready() && !["list", "refresh", "close", "state"].includes(act))
+    apply({ act: "list" }).catch(() => {});
+  return answer;
+}
+
+async function run(command = {}) {
   const act = String(command.act || "open");
   // A name may arrive as a path or, for the actions that take one thing, as
   // the text itself. Rename and newFolder keep their text: that is the new name.
@@ -404,7 +416,9 @@ function places() {
 function wire() {
   if (wired) return;
   wired = true;
-  host().ipcMain.handle("explorer:do", async (event, command) => handle(command));
+  host().ipcMain.handle("explorer:do", async (event, command) =>
+    handle(command, { paint: false }),
+  );
   host().ipcMain.handle("explorer:places", () => places());
 }
 

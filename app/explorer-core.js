@@ -27,7 +27,7 @@ const ILLEGAL = /[\\/:*?"<>|\p{Cc}]/u;
 // setup.exe" and "open notes.txt" are not the same request.
 const RUNS = [
   ".exe", ".com", ".bat", ".cmd", ".msi", ".scr", ".ps1", ".vbs", ".jar",
-  ".appimage", ".sh",
+  ".appimage", ".sh", ".lnk", ".url", ".pif", ".cpl", ".msc", ".reg",
 ];
 
 function runsOnOpen(name) {
@@ -256,7 +256,12 @@ function questionFor({ name, folder = false, permanent = false, count = 1 } = {}
     count > 1 ? count + " items" : '"' + String(name || "this") + '"';
   if (permanent)
     return "Delete " + what + (folder ? " and everything inside it" : "") + " for good? This cannot be undone.";
-  return "Move " + what + " to the Recycle Bin?";
+  return (
+    "Move " +
+    what +
+    (folder ? " and everything inside it" : "") +
+    " to the Recycle Bin?"
+  );
 }
 
 const api = {

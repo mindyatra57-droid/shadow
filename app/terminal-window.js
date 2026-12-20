@@ -130,9 +130,13 @@ function runNow(command) {
 
     let timer = null;
     try {
+      // Its own process group, so stopping it stops what it started. Without
+      // this, killing "sh" leaves "sleep" holding the pipe open and the window
+      // waits out the whole command anyway.
       child = spawn(windows ? "powershell" : "sh", args, {
         cwd: state.cwd || home(),
         windowsHide: true,
+        detached: !windows,
         env: process.env,
       });
     } catch (error) {
@@ -170,16 +174,37 @@ function runNow(command) {
   });
 }
 
+// Stopping means the command and everything it started. On Windows that is
+// taskkill over the tree; everywhere else it is the process group the command
+// was given when it was spawned.
+function endTree(target, signal) {
+  if (!target || !target.pid) return;
+  if (process.platform === "win32") {
+    try {
+      spawn("taskkill", ["/pid", String(target.pid), "/T", "/F"], {
+        windowsHide: true,
+        stdio: "ignore",
+      });
+    } catch {}
+    return;
+  }
+  try {
+    process.kill(-target.pid, signal);
+  } catch {
+    try {
+      target.kill(signal);
+    } catch {}
+  }
+}
+
 function stop() {
   if (!child) return false;
   stopping = true;
-  try {
-    child.kill("SIGTERM");
-  } catch {}
   const dying = child;
+  endTree(dying, "SIGTERM");
   setTimeout(() => {
     try {
-      if (dying && dying.exitCode === null) dying.kill("SIGKILL");
+      if (dying && dying.exitCode === null) endTree(dying, "SIGKILL");
     } catch {}
   }, 1500).unref?.();
   return true;
