@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'"
+    />
+    <title>Shadow Terminal</title>
+    <link rel="stylesheet" href="brand.css" />
+    <style>
+      :root {
+        --ink: #e9e9f1;
+        --soft: #9a9ab0;
+        --line: #ffffff14;
+        --bg: #14141a;
+        --panel: #1b1b23;
+        --accent: #8b7bf0;
+        --warn: #ffb4a2;
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+        font: 13px/1.5 ui-monospace, "Cascadia Mono", "Consolas", monospace;
+      }
+      body { display: grid; grid-template-rows: auto 1fr auto auto; height: 100vh; }
+      header {
+        display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+        background: var(--panel); border-bottom: 1px solid var(--line);
+      }
+      .name { font-family: system-ui, sans-serif; font-weight: 650; letter-spacing: .2px; }
+      .name span { color: var(--accent); }
+      .where {
+        color: var(--soft); font-size: 12px; overflow: hidden; text-overflow: ellipsis;
+        white-space: nowrap; flex: 1;
+      }
+      button {
+        font: inherit; font-family: system-ui, sans-serif; font-size: 12px;
+        padding: 5px 10px; border-radius: 8px; cursor: pointer;
+        border: 1px solid var(--line); background: #ffffff0d; color: inherit;
+      }
+      button:hover:not(:disabled) { background: #ffffff17; }
+      button:disabled { opacity: .4; cursor: default; }
+      button.go { background: var(--accent); border-color: transparent; color: #12121a; font-weight: 600; }
+      main { overflow: auto; padding: 10px 12px; }
+      pre {
+        margin: 0; white-space: pre-wrap; word-break: break-word;
+        font: inherit; color: var(--ink);
+      }
+      pre .dim { color: var(--soft); }
+      .ask {
+        display: none; gap: 10px; align-items: center; padding: 10px 12px;
+        background: #3a1f22; border-top: 1px solid #ffffff1a;
+      }
+      .ask.open { display: flex; }
+      .ask p { margin: 0; flex: 1; color: var(--warn); font-family: system-ui, sans-serif; font-size: 12.5px; }
+      .line {
+        display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+        background: var(--panel); border-top: 1px solid var(--line);
+      }
+      .line span { color: var(--accent); white-space: nowrap; }
+      input {
+        flex: 1; font: inherit; background: none; border: 0; outline: none; color: var(--ink);
+      }
+      .status {
+        padding: 5px 12px; color: var(--soft); font-size: 11.5px;
+        background: var(--panel); border-top: 1px solid var(--line);
+        display: flex; gap: 12px; font-family: system-ui, sans-serif;
+      }
+      .status .grow { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="name">Shadow <span>Terminal</span></div>
+      <div class="where" id="where" data-brand-keep></div>
+      <button id="stop" data-act="stop" disabled>Stop</button>
+      <button id="clear" data-act="clear">Clear</button>
+    </header>
+    <main id="scroll">
+      <pre id="out" data-brand-keep></pre>
+    </main>
+    <div class="ask" id="ask">
+      <p id="askText"></p>
+      <button class="go" id="askRun" data-act="approve">Run it</button>
+      <button id="askNo" data-act="cancel">Cancel</button>
+    </div>
+    <div class="line">
+      <span id="prompt">$</span>
+      <input
+        id="line"
+        type="text"
+        spellcheck="false"
+        autocomplete="off"
+        placeholder="Type a command and press Enter"
+        data-act="command"
+        data-brand-keep
+      />
+    </div>
+    <div class="status">
+      <span class="grow" id="status"></span>
+      <span id="shell"></span>
+    </div>
+
+    <script src="brand-data.js"></script>
+    <script src="terminal-core.js"></script>
+    <script src="terminal.js"></script>
+    <script src="brand-dom.js"></script>
+  </body>
+</html>
