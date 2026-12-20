@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'" />
+    <title>Shadow Reader</title>
+    <link rel="stylesheet" href="brand.css" />
+    <style>
+      :root {
+        --paper: #fbf9f4;
+        --ink: #1d1c22;
+        --dim: #6b6875;
+        --line: #00000018;
+        --accent: var(--color-accent, #6d5bd0);
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; }
+      body {
+        display: grid; grid-template-rows: auto 1fr; height: 100%;
+        font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+        color: var(--ink); background: #e8e5dd;
+      }
+      header {
+        display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        padding: 9px 14px; background: #fff; border-bottom: 1px solid var(--line);
+      }
+      header .name { font-weight: 650; max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      header .count { color: var(--dim); font-variant-numeric: tabular-nums; }
+      .spacer { flex: 1; }
+      button, input, select {
+        font: inherit; color: inherit; background: #fff; border: 1px solid var(--line);
+        border-radius: 9px; padding: 6px 11px;
+      }
+      button { cursor: pointer; }
+      button:disabled { opacity: .4; cursor: default; }
+      button.pri { background: var(--accent); border-color: transparent; color: #fff; }
+      input[type="search"] { width: 190px; }
+      input[type="number"] { width: 68px; font-variant-numeric: tabular-nums; }
+      .body { display: grid; grid-template-columns: 210px 1fr 0; min-height: 0; }
+      .body.with-hits { grid-template-columns: 210px 1fr 300px; }
+      aside { border-right: 1px solid var(--line); background: #fffdf8; overflow: auto; padding: 8px; }
+      aside .row {
+        display: block; width: 100%; text-align: left; border: 0; background: none;
+        padding: 7px 9px; border-radius: 8px; color: var(--dim); font-size: 13px;
+      }
+      aside .row b { display: block; color: var(--ink); font-size: 12px; }
+      aside .row span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      aside .row[aria-pressed="true"] { background: #00000010; color: var(--ink); }
+      main { overflow: auto; padding: 26px 30px 60px; }
+      .sheet {
+        max-width: 720px; margin: 0 auto; background: var(--paper); border-radius: 10px;
+        box-shadow: 0 14px 34px #0000001f, 0 1px 0 #fff inset; padding: 44px 52px 56px;
+        min-height: 62vh;
+      }
+      .sheet h1 { font-size: 15px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin: 0 0 20px; font-weight: 600; }
+      .sheet p { margin: 0 0 0.6em; text-align: justify; hyphens: auto; }
+      .sheet figure { margin: 0; }
+      .sheet img { display: block; width: 100%; height: auto; border-radius: 6px; }
+      .notice {
+        max-width: 720px; margin: 0 auto 18px; padding: 14px 18px; border-radius: 10px;
+        background: #fff4e0; border: 1px solid #e6b566; color: #4a3410; font-size: 14px;
+      }
+      .hits { border-left: 1px solid var(--line); background: #fff; overflow: auto; padding: 10px; }
+      .body:not(.with-hits) .hits { display: none; }
+      .hits .head { font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--dim); margin: 4px 4px 10px; }
+      .hit { display: block; width: 100%; text-align: left; border: 1px solid var(--line); background: #fffdf8; border-radius: 9px; padding: 8px 10px; margin-bottom: 7px; font-size: 13px; }
+      .hit b { color: var(--accent); }
+      .hit i { color: var(--dim); font-style: normal; font-size: 11px; display: block; margin-bottom: 3px; }
+      .empty { max-width: 720px; margin: 60px auto; text-align: center; color: var(--dim); }
+      #status { font-size: 12px; color: var(--dim); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <button data-act="pick" id="pick" title="Open a PDF">Open PDF</button>
+      <span class="name" id="name" data-brand-keep>No PDF open</span>
+      <span class="count" id="count">—</span>
+      <button data-act="prev" id="prev" title="Previous page">Prev</button>
+      <input id="go" type="number" min="1" value="1" data-act="page" aria-label="Page number" />
+      <button data-act="next" id="next" title="Next page">Next</button>
+      <span class="spacer"></span>
+      <input id="find" type="search" placeholder="Find in this PDF" data-act="find" data-brand-keep />
+      <button data-act="zoomOut" title="Smaller text">A−</button>
+      <button data-act="zoomIn" title="Bigger text">A+</button>
+      <button data-act="cards" class="pri" title="Make flashcards from this page">Cards from this page</button>
+      <span id="status" data-brand-keep></span>
+    </header>
+    <div class="body" id="body">
+      <aside id="pages" aria-label="Pages"></aside>
+      <main id="page"><div class="empty">Open a PDF to read it here.</div></main>
+      <div class="hits" id="hits" aria-live="polite"></div>
+    </div>
+    <script src="brand-data.js"></script>
+    <script src="reader.js"></script>
+    <script src="brand-dom.js"></script>
+  </body>
+</html>
