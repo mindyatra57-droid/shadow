@@ -645,6 +645,8 @@ const abilityLines = [
     covers: ["explorer", "terminal", "editor"],
     phrase:
       "work with files in its own file explorer, run commands in its own terminal, and open, edit and save a file in its own editor",
+  },
+  {
     covers: ["reader", "notepad", "flashcards"],
     phrase:
       "read a PDF page by page in its own reader and say plainly when a PDF is only pictures, keep general notes and find them again, and make flashcards from a note or a page and ask them back in a study screen",
@@ -763,9 +765,51 @@ const tool = {
                 "delete",
                 "controls",
                 "press",
+                // paint
+                "mode",
+                "stroke",
+                "fill",
+                "undo",
+                "redo",
+                "clear",
+                "save",
+                "erase",
+                "state",
+                // music
+                "play",
+                "pause",
+                "toggle",
+                "playPlaylist",
+                "queuePlaylist",
+                "addShowing",
+                "makePlaylist",
+                "view",
+                "shuffle",
+                "repeat",
+                "volume",
+                // file
+                "write",
+                "copy",
+                "rename",
+                "folder",
+                // web
+                "search",
+                "research",
+                // notes, cards, study
+                "review",
+                "syllabus",
+                "plan",
+                "quiz",
+                // explorer, terminal, editor
+                "paste",
+                "sort",
+                "run",
+                "cd",
+                "reload",
+                "type",
               ],
               description:
-                "For whatsapp: status checks the link, unread lists chats with new messages, read opens one chat, send posts a message, link opens the QR window. Leave it out for status. For teach: add writes a new ability, preview says what an ability would do without saving it, remove deletes one by name, list says what exists. For recall: find looks through what Shadow remembers, delete removes the entry it finds first, export writes everything to one plain file. For plan: set writes the plan, next marks a step done, done closes it, resume picks up a stopped plan where it stopped instead of starting again.",
+                "For whatsapp: status checks the link, unread lists chats with new messages, read opens one chat, send posts a message, link opens the QR window. For paint: mode, stroke, fill, erase, undo, redo, clear, save. For music: play, pause, toggle, playPlaylist, queuePlaylist, addShowing, makePlaylist, view, shuffle, repeat, volume. For file: list, find, read, write, copy, move, rename, delete, folder. For web: search, read, research. For note, cards and study: add, list, find, delete, review, make, syllabus, plan, quiz. For explorer, terminal and editor: browse, paste, sort, run, cd, reload, type. Leave it out for status. For teach: add writes a new ability, preview says what an ability would do without saving it, remove deletes one by name, list says what exists. For recall: find looks through what Shadow remembers, delete removes the entry it finds first, export writes everything to one plain file. For plan: set writes the plan, next marks a step done, done closes it, resume picks up a stopped plan where it stopped instead of starting again.",
             },
             chat: {
               type: "string",

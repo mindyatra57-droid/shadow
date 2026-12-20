@@ -97,7 +97,9 @@ const knowledge = require("./knowledge");
 const studio = require("./studio");
 const music = require("./music-window");
 const { Watch } = require("./network");
-const apps = require("./app-map");
+const appMap = require("./app-map");
+const apps = require("./apps");
+const studyApps = require("./study-apps");
 const { Index } = require("./vector");
 const { Tokens } = require("./tokens");
 const rollback = require("./rollback");
@@ -3010,9 +3012,33 @@ async function execute(steps, localOnly, resolveStep) {
         continue;
       }
       if (a === "role") {
-        const answer = apps.answer(s.text);
+        const answer = appMap.answer(s.text);
         result = answer.line;
         hub?.notify("step", result);
+        continue;
+      }
+      if (apps.ACTIONS.has(a)) {
+        // Files, terminal and editor: Shadow's own windows, driven by name.
+        result = await apps.execute(a, s);
+        hub?.notify("step", String(result).slice(0, 300));
+        continue;
+      }
+      if (studyApps.ACTIONS.has(a)) {
+        // Reader, notepad and flashcards: the same idea, with what it reads
+        // kept in memory and the index so a question can find it again.
+        const answer = await studyApps.run(
+          { ...s, action: a },
+          {
+            memory: memory(),
+            index: index(),
+            tokens: tokens(),
+            folder: app.getPath("downloads"),
+            ask: typeof ask === "function" ? ask : null,
+            notify: (text) => hub?.notify("step", String(text)),
+          },
+        );
+        result = answer.result;
+        hub?.notify("step", String(result).slice(0, 300));
         continue;
       }
       if (a === "music") {
