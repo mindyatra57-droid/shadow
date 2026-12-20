@@ -4004,6 +4004,16 @@ async function waitInputRelease(token) {
 }
 // The files he attaches to a request, chosen in his own file picker. The picker
 // returns paths; nothing is read until the request is sent.
+ipcMain.handle("copyError", async (event, file) => {
+  if (event.sender !== bar?.webContents) return { ok: false };
+  try {
+    const text = fs.readFileSync(String(file || ""), "utf8");
+    clipboard.writeText(text);
+    return { ok: true, chars: text.length };
+  } catch (error) {
+    return { ok: false, reason: error.message };
+  }
+});
 ipcMain.handle("pickFiles", async (event) => {
   if (event.sender !== bar?.webContents) return [];
   const picked = await dialog.showOpenDialog(bar, {
@@ -4328,11 +4338,13 @@ function survive(error, kind) {
   const now = Date.now();
   const text = (error && (error.stack || error.message)) || String(error || "unknown");
   console.error(kind + ": " + text);
+  let where = "";
   try {
     const folder = app.getPath("userData");
     fs.mkdirSync(folder, { recursive: true });
+    where = path.join(folder, "last-error.txt");
     fs.appendFileSync(
-      path.join(folder, "last-error.txt"),
+      where,
       new Date().toISOString() + " " + kind + "\n" + text + "\n\n",
     );
   } catch {}
@@ -4340,7 +4352,10 @@ function survive(error, kind) {
   if (now - lastErrorAt < 1500) return;
   lastErrorAt = now;
   try {
-    stop("Something went wrong. " + plain(error));
+    stop("Something went wrong. " + plain(error) + (where ? " Details: " + where : ""));
+    // The bar offers one press to put the whole thing on his clipboard, so the
+    // evidence can be pasted somewhere without hunting through a folder.
+    ui("copyError", { path: where });
   } catch {}
 }
 if (typeof process.on === "function") {

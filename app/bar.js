@@ -423,8 +423,16 @@ async function startVoice(automatic) {
 // The files he attached, shown as chips he can take off again.
 function paintChips() {
   const box = $("chips");
-  box.replaceChildren();
+  const list = $("chipList");
+  list.replaceChildren();
   box.hidden = files.length === 0;
+  // What happens to a file he attaches, said before he sends it, not after.
+  const note = $("chipNote");
+  note.textContent = files.length
+    ? "Read on this PC and sent to " +
+      (prefs && prefs.provider ? String(prefs.provider) : "the model you connected") +
+      " when you send."
+    : "";
   for (const file of files) {
     const chip = document.createElement("button");
     chip.type = "button";
@@ -444,7 +452,7 @@ function paintChips() {
       paintChips();
       refresh();
     };
-    box.append(chip);
+    list.append(chip);
   }
 }
 $("attach").onclick = async () => {
@@ -610,6 +618,17 @@ sky.on("ui", async (name, data) => {
       closeSheet();
       input.focus();
       break;
+    case "copyError": {
+      // One press puts the whole error on his clipboard; the bar says so.
+      const answer = await sky.invoke("copyError", data && data.path);
+      show(
+        "notice",
+        answer && answer.ok
+          ? "Error copied. Paste it where you like."
+          : "I could not copy the error.",
+      );
+      break;
+    }
     case "prefs":
       applyPrefs(data);
       break;

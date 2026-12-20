@@ -161,10 +161,18 @@
 /* His attached files sit on their own line above the bar, so a long name never
    pushes the microphone off the end. */
 #chips {
+  padding: 6px 10px 2px;
+}
+#chipList {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 6px 10px 2px;
+}
+#chipNote {
+  color: var(--color-muted, rgba(127, 127, 127, 1));
+  font-size: 11px;
+  line-height: 1.3;
+  margin: 4px 0 0;
 }
 #chips::-webkit-scrollbar {
   display: none;

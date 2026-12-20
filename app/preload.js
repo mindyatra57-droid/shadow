@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld("sky", {
         "openLink",
         "openSetup",
         "pickFiles",
+        "copyError",
       ].includes(name)
     )
       return ipc.invoke(name, ...args);
