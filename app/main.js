@@ -97,6 +97,7 @@ const knowledge = require("./knowledge");
 const studio = require("./studio");
 const music = require("./music-window");
 const { Watch } = require("./network");
+const apps = require("./apps");
 const { Index } = require("./vector");
 const { Tokens } = require("./tokens");
 const rollback = require("./rollback");
@@ -3006,6 +3007,12 @@ async function execute(steps, localOnly, resolveStep) {
           : null;
         result = answer.line;
         hub?.notify("step", String(result).slice(0, 300));
+        continue;
+      }
+      if (a === "role") {
+        const answer = apps.answer(s.text);
+        result = answer.line;
+        hub?.notify("step", result);
         continue;
       }
       if (a === "music") {

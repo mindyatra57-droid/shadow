@@ -4,6 +4,7 @@ const { windowsApps } = require("./windows-apps");
 const windows = require("./window-control");
 const { fileActions, validateFile } = require("./task-files");
 const { KINDS } = require("./memory");
+const apps = require("./apps");
 const folders = ["desktop", "downloads", "documents", "pictures", "videos"];
 const programs = {
   calendar: ["Calendar", "outlookcal:"],
@@ -426,6 +427,7 @@ const actions = [
   "token",
   "paint",
   "music",
+  "role",
   "double_click",
   "right_click",
   "scroll",
@@ -619,6 +621,11 @@ const abilityLines = [
       "read a syllabus into topics, plan the days before an exam, and ask questions from it",
   },
   {
+    covers: ["role"],
+    phrase:
+      "say which of its own apps does the job of an app he names, and which real program it drives when it has none",
+  },
+  {
     covers: ["music"],
     phrase:
       "play music from the folders he added, search it, make playlists, and put every song that is showing into a playlist he names",
@@ -643,6 +650,9 @@ function capabilities(platform = process.platform) {
   const can = abilityLines
     .filter((line) => !line.platform || (line.platform === "win32") === windows)
     .map((line) => line.phrase);
+  // Which app does which job, so it uses its own before it drives anyone
+  // else's, and knows which ones it does not have.
+  can.push("do these jobs in its own apps or the programs on this PC: " + apps.describe());
   const cannot = [
     ...refusals,
     "keep watching the screen or the microphone after a task ends; the background queue runs the tasks he queued, one after another, and nothing more",
@@ -1033,6 +1043,11 @@ function validate(steps, limit = maxSteps) {
       }
       if (op === "repeat" && s.mode !== undefined && !["off", "all", "one"].includes(s.mode))
         throw Error("Repeat is off, all or one");
+    }
+    if (a === "role") {
+      if (typeof s.text !== "string" || !s.text.trim() || s.text.length > 80)
+        throw Error("Name the app he is asking about");
+      s.text = s.text.trim();
     }
     if (a === "inspect") {
       if (s.text !== undefined) {
