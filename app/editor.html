@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'"
+    />
+    <title>Shadow Editor</title>
+    <link rel="stylesheet" href="brand.css" />
+    <style>
+      :root {
+        --ink: #e7e7ef;
+        --soft: #8f8fa6;
+        --line: #ffffff14;
+        --bg: #16161d;
+        --panel: #1d1d26;
+        --accent: #8b7bf0;
+        --dot: #ffb454;
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+        font: 13px/20px ui-monospace, "Cascadia Mono", "Consolas", monospace;
+      }
+      body { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; }
+      header {
+        display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+        background: var(--panel); border-bottom: 1px solid var(--line);
+      }
+      .name { font-family: system-ui, sans-serif; font-weight: 650; }
+      .name span { color: var(--accent); }
+      .file {
+        font-family: system-ui, sans-serif; font-size: 12.5px; color: var(--soft);
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;
+      }
+      .file b { color: var(--ink); font-weight: 600; }
+      .dot {
+        width: 7px; height: 7px; border-radius: 50%; background: var(--dot);
+        display: inline-block; margin-left: 6px; opacity: 0;
+      }
+      .dot.on { opacity: 1; }
+      button {
+        font: inherit; font-family: system-ui, sans-serif; font-size: 12px;
+        padding: 5px 10px; border-radius: 8px; cursor: pointer;
+        border: 1px solid var(--line); background: #ffffff0d; color: inherit;
+      }
+      button:hover:not(:disabled) { background: #ffffff17; }
+      button:disabled { opacity: .4; cursor: default; }
+      button.go { background: var(--accent); border-color: transparent; color: #12121a; font-weight: 600; }
+      input.find {
+        font: inherit; font-family: system-ui, sans-serif; font-size: 12px;
+        padding: 5px 9px; border-radius: 8px; width: 170px;
+        border: 1px solid var(--line); background: #ffffff0a; color: inherit;
+      }
+      main { display: grid; grid-template-columns: 52px 1fr; min-height: 0; }
+      .gutter {
+        overflow: hidden; text-align: right; padding: 10px 8px 10px 0;
+        color: #5d5d72; background: #16161d; border-right: 1px solid var(--line);
+        user-select: none; font-variant-numeric: tabular-nums; white-space: pre;
+      }
+      .sheet { position: relative; min-height: 0; }
+      pre.code, textarea {
+        position: absolute; inset: 0; margin: 0; padding: 10px 14px;
+        font: inherit; line-height: 20px; white-space: pre; overflow: auto;
+        border: 0; tab-size: 2;
+      }
+      pre.code {
+        pointer-events: none; overflow: hidden; color: var(--ink);
+        background: transparent;
+      }
+      textarea {
+        resize: none; background: transparent; color: transparent;
+        caret-color: #ffffff; outline: none;
+      }
+      textarea::selection { background: #8b7bf055; }
+      .t-comment { color: #6b7280; font-style: italic; }
+      .t-string { color: #a5d6a7; }
+      .t-number { color: #ffcc80; }
+      .t-keyword { color: #c792ea; }
+      .t-tag { color: #82aaff; }
+      .t-attr { color: #ffcb6b; }
+      .t-key { color: #7fdbca; }
+      .t-punct { color: #9aa0b5; }
+      .t-heading { color: #82aaff; font-weight: 700; }
+      .t-bold { font-weight: 700; }
+      .t-code { color: #ffcb6b; }
+      .t-plain { color: inherit; }
+      .empty {
+        position: absolute; inset: 0; display: grid; place-items: center;
+        color: var(--soft); font-family: system-ui, sans-serif; font-size: 13px;
+      }
+      footer {
+        display: flex; gap: 14px; padding: 6px 12px; color: var(--soft);
+        font-family: system-ui, sans-serif; font-size: 11.5px;
+        background: var(--panel); border-top: 1px solid var(--line);
+      }
+      footer .grow { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      dialog {
+        border: 1px solid var(--line); border-radius: 14px; padding: 18px;
+        background: var(--panel); color: inherit; max-width: min(440px, 90vw);
+        font-family: system-ui, sans-serif; font-size: 13px;
+        box-shadow: 0 18px 50px #00000055;
+      }
+      dialog::backdrop { background: #00000066; }
+      dialog h3 { margin: 0 0 8px; font-size: 15px; }
+      dialog p { margin: 0 0 14px; color: var(--soft); }
+      dialog .buttons { display: flex; gap: 8px; justify-content: flex-end; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="name">Shadow <span>Editor</span></div>
+      <div class="file" id="file" data-brand-keep>No file open</div>
+      <input class="find" id="find" type="search" placeholder="Find in this file" data-act="find" />
+      <button id="reload" data-act="reload" disabled>Reload</button>
+      <button class="go" id="save" data-act="save" disabled>Save</button>
+    </header>
+    <main>
+      <div class="gutter" id="gutter" aria-hidden="true"></div>
+      <div class="sheet" id="sheet">
+        <pre class="code" id="code" aria-hidden="true" data-brand-keep></pre>
+        <textarea
+          id="text"
+          spellcheck="false"
+          autocomplete="off"
+          autocapitalize="off"
+          wrap="off"
+          aria-label="File text"
+          data-act="text"
+          data-brand-keep
+        ></textarea>
+        <div class="empty" id="empty">Open a file to edit it.</div>
+      </div>
+    </main>
+    <footer>
+      <span class="grow" id="note" data-brand-keep></span>
+      <span id="at">1:1</span>
+      <span id="count"></span>
+      <span id="lang"></span>
+      <span id="size"></span>
+      <span id="dirty">saved</span>
+    </footer>
+
+    <dialog id="ask">
+      <h3 id="askTitle">This file changed on disk</h3>
+      <p id="askText"></p>
+      <div class="buttons">
+        <button id="askCancel" data-act="cancel">Cancel</button>
+        <button id="askReload" data-act="reloadFromDisk">Reload from disk</button>
+        <button class="go" id="askOver" data-act="overwrite">Save anyway</button>
+      </div>
+    </dialog>
+
+    <script src="brand-data.js"></script>
+    <script src="editor-core.js"></script>
+    <script src="editor.js"></script>
+    <script src="brand-dom.js"></script>
+  </body>
+</html>
