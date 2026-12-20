@@ -95,6 +95,7 @@ const whatsapp = require("./whatsapp");
 const { Notes } = require("./notes");
 const knowledge = require("./knowledge");
 const studio = require("./studio");
+const attachments = require("./attachments");
 const music = require("./music-window");
 const { Watch } = require("./network");
 const appMap = require("./app-map");
@@ -4001,9 +4002,31 @@ async function waitInputRelease(token) {
       ),
   });
 }
-ipcMain.on("command", (event, input) => {
+// The files he attaches to a request, chosen in his own file picker. The picker
+// returns paths; nothing is read until the request is sent.
+ipcMain.handle("pickFiles", async (event) => {
+  if (event.sender !== bar?.webContents) return [];
+  const picked = await dialog.showOpenDialog(bar, {
+    title: "Attach files",
+    buttonLabel: "Attach",
+    properties: ["openFile", "multiSelections"],
+  });
+  if (picked.canceled) return [];
+  return (picked.filePaths || []).slice(0, 6).map((file) => {
+    const name = path.basename(file);
+    let size = 0;
+    try {
+      size = fs.statSync(file).size;
+    } catch {}
+    return { path: file, name, size, kind: (path.extname(name) || "").replace(".", "") || "file" };
+  });
+});
+ipcMain.on("command", (event, input, attached) => {
   if (event.sender !== bar?.webContents || typeof input !== "string") return;
-  if (!input.trim()) return;
+  const files = Array.isArray(attached)
+    ? attached.filter((file) => typeof file === "string").slice(0, 6)
+    : [];
+  if (!input.trim() && !files.length) return;
   if (waylandOnly) return waylandCommand(event, input);
   request = input;
   // What he said, kept as a conversation line, separate from what was done
@@ -4016,12 +4039,13 @@ ipcMain.on("command", (event, input) => {
   } catch {
     console.warn("Could not write to memory.");
   }
-  return submitBar(input).catch((err) => {
+  return submitBar(input, files).catch((err) => {
     console.error("Command failed", err?.name);
     stop("Command failed. Try again.");
   });
 });
-async function submitBar(input) {
+async function submitBar(input, files = []) {
+  if (files.length) return run(input, files);
   if (hub && (await hub.web(input))) return;
   return run(input);
 }
@@ -4101,7 +4125,22 @@ function queuedEnded(task, ok, reason) {
   if (ok) hub?.acknowledge("neutral");
 }
 
-async function run(input) {
+async function run(input, attached = []) {
+  let files = [];
+  if (attached.length) {
+    try {
+      const gathered = await attachments.gather(attached);
+      files = gathered.images || [];
+      const said = String(input || "").trim();
+      input =
+        gathered.text +
+        "\n\nHe said: " +
+        (said || "(nothing more, the files are the request)");
+    } catch (error) {
+      end("reply", "I could not open what you attached: " + error.message);
+      return;
+    }
+  }
   acted = false;
   changedStreak = 0;
   // Background work, in his own words: queue something, or ask what is left.
@@ -4208,7 +4247,7 @@ async function run(input) {
         return;
       }
       const client = connect();
-      const request = client.ask(input);
+      const request = client.ask(input, null, null, files);
       // Realtime starts its own epoch synchronously inside ask().
       const requestEpoch = epoch;
       await request.catch((e) => {

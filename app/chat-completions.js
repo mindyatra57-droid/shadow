@@ -79,7 +79,7 @@ class ChatCompletions {
     if (this.closed) return;
     this.speech.push(data);
   }
-  async ask(text, audio, pending) {
+  async ask(text, audio, pending, files = []) {
     if (this.closed) return;
     this.turn?.abort();
     const { label } = this.constructor;
@@ -142,11 +142,16 @@ class ChatCompletions {
           if (turn.signal.aborted) return;
           const hint = this.observe && (await this.observe(url));
           if (turn.signal.aborted) return;
+          const pictures = (files || [])
+            .filter((file) => file && file.dataUrl)
+            .map((file) => ({ type: "image_url", image_url: { url: file.dataUrl } }));
           const content = [
             i
               ? { type: "text", text: "Updated screen after your actions." }
               : prompt,
             ...(hint ? [{ type: "text", text: hint }] : []),
+            // What he attached, as pictures, before the screen it came with.
+            ...(i ? [] : pictures),
             { type: "image_url", image_url: { url } },
           ];
           messages.push({ role: "user", content });

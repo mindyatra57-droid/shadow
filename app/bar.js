@@ -3,6 +3,7 @@ const input = $("prompt");
 const panel = $("bar");
 const wave = new Wave($("wave"));
 $("gear").append(draw("gear"));
+$("attach").append(draw("plus"));
 $("go").append(draw("mic"));
 $("stop").append(draw("stop"));
 
@@ -25,6 +26,7 @@ let prefs,
   display,
   opening,
   displayVersion = 0,
+  files = [],
   version = 0;
 const video = document.createElement("video");
 video.muted = true;
@@ -418,13 +420,59 @@ async function startVoice(automatic) {
   await context.resume();
   if (v === version && session.capture) await capture();
 }
+// The files he attached, shown as chips he can take off again.
+function paintChips() {
+  const box = $("chips");
+  box.replaceChildren();
+  box.hidden = files.length === 0;
+  for (const file of files) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip";
+    chip.title = "Remove " + file.name;
+    const kind = document.createElement("i");
+    kind.className = "kind";
+    kind.textContent = String(file.kind || "file").slice(0, 4);
+    const name = document.createElement("span");
+    name.textContent = file.name;
+    name.dataset.brandKeep = "";
+    const cross = document.createElement("b");
+    cross.textContent = "×";
+    chip.append(kind, name, cross);
+    chip.onclick = () => {
+      files = files.filter((item) => item.path !== file.path);
+      paintChips();
+      refresh();
+    };
+    box.append(chip);
+  }
+}
+$("attach").onclick = async () => {
+  const picked = await sky.invoke("pickFiles");
+  if (!Array.isArray(picked) || !picked.length) return;
+  for (const file of picked) {
+    if (files.some((item) => item.path === file.path)) continue;
+    if (files.length >= 6) break;
+    files.push(file);
+  }
+  paintChips();
+  refresh();
+  input.focus();
+};
+
 $("command").onsubmit = async (e) => {
   e.preventDefault();
-  if (input.value.trim()) {
+  if (input.value.trim() || files.length) {
     clearTimeout(startErrorTimer);
     closeSheet();
-    sky.send("command", input.value);
+    sky.send(
+      "command",
+      input.value,
+      ...(files.length ? [files.map((file) => file.path)] : []),
+    );
     input.value = "";
+    files = [];
+    paintChips();
     refresh();
   } else if (prefs?.wayland || prefs?.voice === false) return;
   else if (voice) sky.send("stop");

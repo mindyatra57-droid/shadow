@@ -65,7 +65,7 @@ function google(key, model, preferences) {
     }),
     // Realtime audio/video streams can be reordered. For a typed command,
     // deliver the exact screen and prompt together as an ordered user turn.
-    text: (text, data) => [
+    text: (text, data, pictures = []) => [
       {
         clientContent: {
           turns: [
@@ -73,6 +73,15 @@ function google(key, model, preferences) {
               role: "user",
               parts: [
                 { inlineData: { mimeType: "image/jpeg", data } },
+                // What he attached goes with his words, after the screen.
+                ...(pictures || [])
+                  .filter((picture) => picture && picture.dataUrl)
+                  .map((picture) => ({
+                    inlineData: {
+                      mimeType: picture.mime || "image/jpeg",
+                      data: String(picture.dataUrl).split(",")[1] || "",
+                    },
+                  })),
                 { text },
               ],
             },

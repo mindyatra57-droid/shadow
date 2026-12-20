@@ -343,7 +343,7 @@ class Gemini {
     };
     this.timer = setTimeout(expire, 30000);
   }
-  async ask(text) {
+  async ask(text, audio, pending, files = []) {
     if (this.closed) return;
     const turn = this.begin();
     turn.preparing = true;
@@ -361,6 +361,7 @@ class Gemini {
     for (const message of this.wire.text(
       hint ? hint + "\n" + text : text,
       data,
+      files,
     ))
       this.send(message);
   }

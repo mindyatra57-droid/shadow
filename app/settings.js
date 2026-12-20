@@ -737,6 +737,8 @@ function settingsBack() {
 // Draw the open page again when something changed, but keep the place, what
 // is being typed and the focused control.
 function applyPrefs(next) {
+  // Nothing to apply is not a crash: the bar can be asked before settings exist.
+  if (!next || typeof next !== "object") return;
   prefs = next;
   input.lang = prefs.language === "auto" ? "" : prefs.language;
   refresh();

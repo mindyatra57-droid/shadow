@@ -157,3 +157,52 @@
 .head [role="heading"]:focus {
   outline: none;
 }
+/* A file he attached: its name and kind, and a cross to take it off. */
+/* His attached files sit on their own line above the bar, so a long name never
+   pushes the microphone off the end. */
+#chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 10px 2px;
+}
+#chips::-webkit-scrollbar {
+  display: none;
+}
+.chip {
+  align-items: center;
+  background: var(--color-fill, rgba(127, 127, 127, 0.16));
+  border: 0;
+  border-radius: 9px;
+  color: inherit;
+  display: inline-flex;
+  flex: none;
+  font: inherit;
+  font-size: var(--size-small, 12px);
+  gap: 6px;
+  max-width: 150px;
+  padding: 4px 8px;
+}
+.chip .kind {
+  font-style: normal;
+  font-weight: 620;
+  opacity: 0.62;
+  text-transform: uppercase;
+}
+.chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chip b {
+  font-weight: 500;
+  opacity: 0.62;
+}
+.chip:hover {
+  background: var(--color-fill-strong, rgba(127, 127, 127, 0.26));
+}
+#attach {
+  flex: none;
+  opacity: 1;
+  width: 30px;
+}
