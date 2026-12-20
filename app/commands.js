@@ -425,6 +425,7 @@ const actions = [
   "study",
   "token",
   "paint",
+  "music",
   "double_click",
   "right_click",
   "scroll",
@@ -616,6 +617,11 @@ const abilityLines = [
     covers: ["study"],
     phrase:
       "read a syllabus into topics, plan the days before an exam, and ask questions from it",
+  },
+  {
+    covers: ["music"],
+    phrase:
+      "play music from the folders he added, search it, make playlists, and put every song that is showing into a playlist he names",
   },
   {
     covers: ["paint"],
@@ -1000,6 +1006,33 @@ function validate(steps, limit = maxSteps) {
           s[field] = n;
         }
       }
+    }
+    if (a === "music") {
+      const op = s.op || "open";
+      if (
+        ![
+          "open", "play", "pause", "toggle", "next", "prev", "playPlaylist", "queuePlaylist",
+          "addShowing", "makePlaylist", "view", "shuffle", "repeat", "volume", "close", "state",
+          "controls",
+        ].includes(op)
+      )
+        throw Error(
+          "Say what to do with the music: open, play, pause, next, prev, playPlaylist, queuePlaylist, addShowing, makePlaylist, view, shuffle, repeat, volume",
+        );
+      s.op = op;
+      for (const field of ["text", "name"])
+        if (s[field] !== undefined) {
+          if (typeof s[field] !== "string" || s[field].length > 200)
+            throw Error("Invalid " + field + " for the music player");
+          s[field] = s[field].trim();
+        }
+      if (op === "volume") {
+        const n = Number(s.volume);
+        if (!Number.isFinite(n) || n < 0 || n > 1) throw Error("Volume is between 0 and 1");
+        s.volume = n;
+      }
+      if (op === "repeat" && s.mode !== undefined && !["off", "all", "one"].includes(s.mode))
+        throw Error("Repeat is off, all or one");
     }
     if (a === "inspect") {
       if (s.text !== undefined) {

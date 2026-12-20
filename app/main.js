@@ -95,6 +95,7 @@ const whatsapp = require("./whatsapp");
 const { Notes } = require("./notes");
 const knowledge = require("./knowledge");
 const studio = require("./studio");
+const music = require("./music-window");
 const { Index } = require("./vector");
 const { Tokens } = require("./tokens");
 const rollback = require("./rollback");
@@ -2962,6 +2963,51 @@ async function execute(steps, localOnly, resolveStep) {
           : null;
         result = answer.line;
         hub?.notify("step", String(result).slice(0, 300));
+        continue;
+      }
+      if (a === "music") {
+        // The player inside Shadow: the same controls a person uses, by name.
+        const op = s.op || "open";
+        if (op === "open") {
+          music.open();
+          result = "Opened the music player.";
+          hub?.notify("step", result);
+          continue;
+        }
+        if (op === "close") {
+          music.close();
+          result = "Closed the music player.";
+          hub?.notify("step", result);
+          continue;
+        }
+        if (op === "controls") {
+          const list = await music.controls();
+          result = list.length + " controls: " + list.map((item) => item.act).join(", ").slice(0, 600);
+          hub?.notify("step", result);
+          continue;
+        }
+        if (op === "state") {
+          const now = await music.state();
+          result = now.playing
+            ? "Playing " + (now.now ? now.now.title : "something") + ", " + now.queue + " in the queue."
+            : now.songs + " songs, nothing playing.";
+          hub?.notify("step", result);
+          continue;
+        }
+        const answer = await music.apply({ ...s, act: op });
+        if (!answer || answer.ok === false)
+          throw Error((answer && answer.reason) || "The music player did not do that.");
+        if (op === "addShowing")
+          result = "Added " + answer.added + " songs to " + answer.playlist + ", which now has " + answer.songs + ".";
+        else if (op === "makePlaylist")
+          result = "Playlist " + answer.playlist + " has " + answer.songs + " songs.";
+        else if (op === "play" || op === "playPlaylist")
+          result = answer.playing
+            ? "Playing " + (answer.playing.title || "that") + "."
+            : "Nothing was playing.";
+        else if (op === "queuePlaylist") result = "Queued " + answer.queued + " songs.";
+        else result = "Done.";
+        hub?.notify("step", result);
         continue;
       }
       if (a === "paint") {
