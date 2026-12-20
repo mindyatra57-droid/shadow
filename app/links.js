@@ -57,7 +57,14 @@ function tidy(text) {
 
 // The words that mean "open it", and the words that mean "look it up" - a
 // search for Instagram is not his profile.
-const OPENING = /\b(?:open|kholo|khol|kholiye|kholna|launch|show|dikhao|jao|go to)\b/;
+const OPENING = /\b(?:open|kholo|khol|kholiye|kholna|khol de|khol do|launch|show|dikhao|jao|go to)\b/;
+// He asks in his own words, so the two pages are found by what he means, not by
+// one spelling. Anything about him, his work, or who made Shadow is his
+// portfolio; anything about Instagram or his profile is his Instagram.
+const INSTAGRAM_WORDS =
+  /\b(?:instagram|insta|ig)\b|\b(?:meri|my)\s+profile\b|\bprofile\b/;
+const PORTFOLIO_WORDS =
+  /\b(?:portfolio|website|web\s*site|my site|mera site|my work|mera kaam|mere kaam)\b|\b(?:banane wala|banane wale|banane wali|banaya|kisne banaya|who made you|who built you|who created you|your creator|your developer|tumhara developer|tumhe banaya|tujhe banaya|dhairy vairagi|about me|about you)\b/;
 const ASKING = /\b(?:search|find|dhoondo|dhundo|khojo|google|google par|look up)\b/;
 const MINE = /\b(?:my|mera|meri|mere|apna|apni)\b/;
 
@@ -160,6 +167,17 @@ class Links {
     if (ASKING.test(said)) return null;
     const opening = OPENING.test(said);
     const mine = MINE.test(said);
+    // By meaning first. A phrase that fits both pages is his portfolio: he
+    // would rather see his work than his profile when the words are unclear.
+    const byId = (id) => this.read().find((entry) => entry.id === id) || null;
+    if (PORTFOLIO_WORDS.test(said)) {
+      const entry = byId("portfolio");
+      if (entry) return { entry, url: entry.url };
+    }
+    if (INSTAGRAM_WORDS.test(said)) {
+      const entry = byId("instagram");
+      if (entry) return { entry, url: entry.url };
+    }
     let best = null;
     for (const entry of this.read()) {
       for (const word of [entry.id, entry.name, ...entry.words].map(tidy)) {

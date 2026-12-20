@@ -172,7 +172,7 @@ if (want("1")) {
     if (result.portfolio !== portfolio) fail("links", "the portfolio address is not the clean one: " + result.portfolio);
     for (const one of result.answered) {
       if (one.kind !== "open") fail("links", '"' + one.said + '" did not open anything');
-      const wanted = /instagram|insta/i.test(one.said) ? instagram : portfolio;
+      const wanted = /instagram|insta|profile/i.test(one.said) ? instagram : portfolio;
       if (one.url !== wanted) fail("links", '"' + one.said + '" opened ' + one.url);
     }
     for (const one of result.refused)

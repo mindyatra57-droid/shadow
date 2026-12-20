@@ -44,6 +44,34 @@ test("each way he might ask lands on his own page", () => {
   }
 });
 
+test("the odd ways he asks still land on his own pages", () => {
+  const links = store();
+  for (const said of [
+    "Dhairy Vairagi ka part khol de",
+    "mera portfolio",
+    "tera banane wala kaun hai",
+    "tujhe banane wale ka part khol",
+    "who made you",
+    "tumhe kisne banaya",
+  ]) {
+    const answer = plan(links, said);
+    assert.equal(answer.kind, "open", said);
+    assert.equal(answer.url, "https://dhairy-portfolio.vercel.app/", said);
+  }
+  for (const said of ["Instagram khol", "mera Instagram", "meri profile", "open my profile"]) {
+    const answer = plan(links, said);
+    assert.equal(answer.kind, "open", said);
+    assert.equal(answer.url, "https://www.instagram.com/webdeveloper1108", said);
+  }
+});
+
+test("a phrase that fits both pages is his portfolio", () => {
+  const links = store();
+  const answer = plan(links, "mera profile aur portfolio khol");
+  assert.equal(answer.kind, "open");
+  assert.equal(answer.url, "https://dhairy-portfolio.vercel.app/");
+});
+
 test("a search is never his profile", () => {
   const links = store();
   for (const said of [

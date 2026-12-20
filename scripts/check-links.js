@@ -11,10 +11,15 @@ const asked = [
   "mera Instagram kholo",
   "open my Instagram",
   "Instagram kholo",
+  "Instagram khol",
+  "meri profile",
   "mera portfolio kholo",
   "portfolio kholo",
   "open my portfolio",
   "mera website kholo",
+  "Dhairy Vairagi ka part khol de",
+  "tera banane wala kaun hai",
+  "tujhe banane wale ka part khol",
 ];
 const answered = asked.map((said) => {
   const answer = plan(store, said);
