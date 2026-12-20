@@ -174,3 +174,15 @@ test("a file that is not a PDF is refused, not opened", () => {
   fs.writeFileSync(file, "just words");
   assert.throws(() => reader.read(file), /not a PDF/);
 });
+
+test("a PDF that ends in the middle says it is incomplete", () => {
+  const reader = require("../app/reader-core");
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const whole = fs.readFileSync(path.join(__dirname, "fixtures", "pages.pdf"));
+  const book = reader.open(whole);
+  assert.equal(book.damaged, false);
+  const half = reader.open(whole.subarray(0, Math.floor(whole.length / 2)));
+  assert.equal(half.damaged, true);
+  assert.match(half.reason, /not complete/);
+});

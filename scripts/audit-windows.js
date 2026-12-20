@@ -83,6 +83,6 @@ app.whenReady().then(async () => {
   const eShot = await editor.capture();
   fs.writeFileSync("/tmp/audit/editor-big.png", eShot);
 
-  console.log(JSON.stringify({ found }, null, 1));
+  console.log("AUDIT-JSON " + JSON.stringify({ found }));
   app.exit(0);
 });

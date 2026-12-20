@@ -22,24 +22,22 @@ function electron(script, timeout = 120000) {
   );
   return (out.stdout || "") + (out.stderr || "");
 }
-// A window writes noise to stderr before and after the JSON, so the object is
-// cut out by trying the closing braces from the end.
-function loose(text, marker, open = "{") {
-  const at = text.indexOf(marker);
-  if (at < 0) return null;
-  const from = text.lastIndexOf(open, at);
-  const body = text.slice(from);
-  for (let end = body.length; end > 0; end--) {
-    const last = body[end - 1];
-    if (last !== "}" && last !== "]") continue;
-    try {
-      return JSON.parse(body.slice(0, end));
-    } catch {}
+// A window writes noise to stderr as well as its result, so each audit script
+// prints its answer on one marked line and only that line is read.
+function marked(text) {
+  const line = String(text || "")
+    .split("\n")
+    .reverse()
+    .find((one) => one.startsWith("AUDIT-JSON "));
+  if (!line) return null;
+  try {
+    return JSON.parse(line.slice("AUDIT-JSON ".length));
+  } catch {
+    return null;
   }
-  return null;
 }
 function json(text) {
-  return loose(text, '"found"');
+  return marked(text);
 }
 
 // 1. the test suite: the same nine known failures, no more
@@ -108,7 +106,7 @@ if (want("2")) {
 if (want("1")) {
   ran.push("audit-ops");
   const text = electron("audit-ops.js");
-  const rows = loose(text, '"paint stroke"', "[");
+  const rows = marked(text);
   if (!Array.isArray(rows)) fail("ops", "no result");
   else
     for (const row of rows) {
@@ -130,7 +128,7 @@ if (want("1")) {
 if (want("1")) {
   ran.push("check-attach");
   const text = electron("check-attach.js");
-  const result = loose(text, '"buttonExists"');
+  const result = marked(text);
   if (!result) fail("attach", "no result");
   else {
     if (result.buttonExists !== true) fail("attach", "there is no + button");
@@ -139,6 +137,21 @@ if (want("1")) {
     const sent = (result.sent || [])[0];
     if (!sent || !Array.isArray(sent[2]) || sent[2][0] !== "/tmp/att/photo.png") fail("attach", "the file paths did not travel with the words");
     if (result.chipsAfter !== true) fail("attach", "the chips stayed after sending");
+    if (!/Error copied/.test(String(result.copyError || ""))) fail("attach", "the copy-error action did not answer");
+  }
+}
+
+// 8. the marks Shadow draws on the screen
+if (want("1")) {
+  ran.push("check-overlay");
+  const text = electron("check-overlay.js");
+  const result = marked(text);
+  if (!result) fail("overlay", "no result");
+  else {
+    if (!Array.isArray(result.marks) || result.marks.length !== 3) fail("overlay", "not every mark was drawn");
+    if (result.labelText !== "Click Save") fail("overlay", "the label lost its words");
+    if (result.svgLines !== 1) fail("overlay", "the line is missing");
+    if (result.afterClear !== 0) fail("overlay", "clearing left marks behind");
   }
 }
 

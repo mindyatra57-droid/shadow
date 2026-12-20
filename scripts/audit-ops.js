@@ -39,6 +39,6 @@ app.whenReady().then(async () => {
   note("music volume", await music.apply({ act: "volume", volume: 0.3 }));
   note("music view all", await music.apply({ act: "view", text: "all" }));
   note("music state", await music.state());
-  console.log(JSON.stringify(out, null, 1));
+  console.log("AUDIT-JSON " + JSON.stringify(out));
   app.exit(0);
 });

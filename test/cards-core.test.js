@@ -85,3 +85,9 @@ test("what he answered is remembered per card", () => {
   // A card with no history reads as unseen, not as broken.
   assert.equal(cards.order(cards.list([{ at: 9, front: "a", back: "b" }]), {})[0].front, "a");
 });
+
+test("an answer of one character still makes a card", () => {
+  const cards = require("../app/cards-core").parse("Q: What is 2+2?\nA: 4\nQ: Capital of France?\nA: Paris");
+  assert.equal(cards.length, 2);
+  assert.equal(cards[0].back, "4");
+});

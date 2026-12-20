@@ -85,6 +85,6 @@ app.whenReady().then(async () => {
 
   const shot = "/tmp/audit/explorer.png";
   fs.writeFileSync(shot, await explorer.capture());
-  console.log(JSON.stringify({ found, shot, dir }, null, 1));
+  console.log("AUDIT-JSON " + JSON.stringify({ found, shot, dir }));
   app.exit(0);
 });

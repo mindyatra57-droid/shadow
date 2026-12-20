@@ -84,3 +84,13 @@ test("times read as minutes and seconds", () => {
   assert.equal(music.formatTime(185), "3:05");
   assert.equal(music.formatTime(-4), "0:00");
 });
+
+test("an album plays in track order, not alphabetical order", () => {
+  const music = require("../app/music-core");
+  const lib = music.library([
+    "/m/01 - A - One.mp3",
+    "/m/02 - B - Two.mp3",
+    "/m/03 - C - Three.mp3",
+  ]);
+  assert.deepEqual(lib.map((t) => t.title), ["One", "Two", "Three"]);
+});

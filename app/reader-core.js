@@ -452,7 +452,9 @@ function open(bytes, { maxText = MAX_TEXT } = {}) {
     scanned,
     damaged: !whole,
     words: pages.reduce((total, page) => total + page.words, 0),
-    reason: scanned ? PICTURES_ONLY : whole ? "" : INCOMPLETE,
+    // A file that stops in the middle says so first: half a document read as a
+    // whole one is worse than a document that cannot be read at all.
+    reason: whole ? (scanned ? PICTURES_ONLY : "") : scanned ? INCOMPLETE + " " + PICTURES_ONLY : INCOMPLETE,
   };
 }
 

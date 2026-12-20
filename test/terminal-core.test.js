@@ -126,3 +126,20 @@ test("the up and down arrows walk the history and come back to what was typed", 
   assert.deepEqual(core.historyStep(history, 2, 1, "draft"), { index: -1, text: "draft" });
   assert.deepEqual(core.historyStep([], -1, -1, "draft"), { index: -1, text: "draft" });
 });
+
+test("the commands that change this PC ask first", () => {
+  const term = require("../app/terminal-core");
+  for (const command of [
+    "powershell -enc SQBFAFgA",
+    "powershell.exe -EncodedCommand AAAA",
+    "vssadmin delete shadows /all /quiet",
+    "bcdedit /set {default} safeboot minimal",
+    "cipher /w:C",
+    "sc stop windefend",
+    "netsh advfirewall set allprofiles state off",
+    "schtasks /create /tn x /tr y /sc onlogon",
+  ])
+    assert.equal(term.classify(command).risky, true, command);
+  for (const command of ["ls", "cat notes.txt", "git status", "npm test"])
+    assert.equal(term.classify(command).risky, false, command);
+});

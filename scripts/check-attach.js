@@ -47,7 +47,13 @@ app.whenReady().then(async () => {
   await wait(600);
   out.sent = sent.filter((call) => call[0] === "command");
   out.promptAfter = await run("document.getElementById('prompt').value");
+  // The copy-error action the bar offers when something fails.
+  await run("window.sky.fire('ui', 'copyError', { path: '/tmp/audit/last-error.txt' })");
+  await wait(400);
+  out.copyError = await run(
+    "(document.getElementById('words') && document.getElementById('words').textContent) || ''",
+  );
   out.chipsAfter = await run("document.getElementById('chips').hidden");
-  console.log(JSON.stringify(out, null, 1));
+  console.log("AUDIT-JSON " + JSON.stringify(out));
   app.exit(0);
 });

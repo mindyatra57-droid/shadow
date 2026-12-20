@@ -154,3 +154,16 @@ test("the question before a deletion says whether it can be undone", () => {
   );
   assert.match(core.questionFor({ count: 3 }), /3 items/);
 });
+
+test("a shortcut asks before it runs, like any program", () => {
+  const explorer = require("../app/explorer-core");
+  for (const name of ["a.lnk", "a.url", "a.reg", "a.msc", "a.exe"])
+    assert.equal(explorer.runsOnOpen(name), true, name);
+  assert.match(explorer.runQuestion("a.lnk"), /Run "a\.lnk"\?/);
+});
+
+test("deleting a folder says what goes with it", () => {
+  const explorer = require("../app/explorer-core");
+  assert.match(explorer.questionFor({ name: "work", folder: true }), /everything inside it/);
+  assert.doesNotMatch(explorer.questionFor({ name: "a.txt" }), /everything inside it/);
+});
