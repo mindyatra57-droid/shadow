@@ -96,6 +96,7 @@ const { Notes } = require("./notes");
 const knowledge = require("./knowledge");
 const studio = require("./studio");
 const attachments = require("./attachments");
+const { Links, plan: planLink } = require("./links");
 const music = require("./music-window");
 const { Watch } = require("./network");
 const appMap = require("./app-map");
@@ -4151,6 +4152,42 @@ async function run(input, attached = []) {
       return;
     }
   }
+  // His own links open by the name he calls them, before any model is asked:
+  // "mera Instagram kholo" is his profile, not a search and not the home page.
+  try {
+    const store = personalLinks();
+    const asked = planLink(store, String(input || "").trim());
+    if (asked.kind === "list") {
+      const list = store.list();
+      end(
+        "reply",
+        list.length
+          ? "Your links: " + list.map((entry) => entry.name + " - " + entry.url).join("; ")
+          : "You have no links saved.",
+      );
+      return;
+    }
+    if (asked.kind === "add") {
+      const made = store.add({ name: asked.name, url: asked.url });
+      end("reply", "Saved " + made.name + ": " + made.url);
+      return;
+    }
+    if (asked.kind === "remove") {
+      const gone = store.remove(asked.name);
+      end("reply", gone ? "Removed " + asked.name + "." : "I have no link called " + asked.name + ".");
+      return;
+    }
+    if (asked.kind === "open") {
+      await shell.openExternal(asked.url);
+      end("done", "Opened your " + asked.name + ".");
+      return;
+    }
+  } catch (error) {
+    if (String(input || "").match(/\blink|portfolio|instagram|website|my site\b/i)) {
+      end("reply", "I could not open that link: " + plain(error));
+      return;
+    }
+  }
   acted = false;
   changedStreak = 0;
   // Background work, in his own words: queue something, or ask what is left.
@@ -4271,6 +4308,13 @@ async function run(input, attached = []) {
       else stop(e.message);
     }
   }
+}
+// His links, kept in his own folder, read once and cached.
+let linksStore = null;
+function personalLinks() {
+  if (!linksStore)
+    linksStore = new Links({ file: path.join(app.getPath("userData"), "links.json") });
+  return linksStore;
 }
 function windowFor(file, options) {
   const win = new BrowserWindow({

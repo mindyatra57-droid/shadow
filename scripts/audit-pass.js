@@ -155,6 +155,31 @@ if (want("1")) {
   }
 }
 
+// 9. his own links, by the name he calls them
+if (want("1")) {
+  ran.push("check-links");
+  const out = spawnSync(process.execPath, [path.join(root, "scripts", "check-links.js")], {
+    cwd: root,
+    encoding: "utf8",
+    timeout: 30000,
+  });
+  const result = marked(out.stdout || "");
+  if (!result) fail("links", "no result");
+  else {
+    const instagram = "https://www.instagram.com/webdeveloper1108";
+    const portfolio = "https://dhairy-portfolio.vercel.app/";
+    if (result.instagram !== instagram) fail("links", "the Instagram address is not his profile: " + result.instagram);
+    if (result.portfolio !== portfolio) fail("links", "the portfolio address is not the clean one: " + result.portfolio);
+    for (const one of result.answered) {
+      if (one.kind !== "open") fail("links", '"' + one.said + '" did not open anything');
+      const wanted = /instagram|insta/i.test(one.said) ? instagram : portfolio;
+      if (one.url !== wanted) fail("links", '"' + one.said + '" opened ' + one.url);
+    }
+    for (const one of result.refused)
+      if (one.kind !== "none") fail("links", '"' + one.said + '" should not open his page');
+  }
+}
+
 // 7. reading, notes and cards in their windows
 if (want("1")) {
   ran.push("check-study-apps");

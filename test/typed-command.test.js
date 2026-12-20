@@ -159,14 +159,16 @@ test("GNOME asks to share for workflow replay only", async (t) => {
   await command({}, "Please list workflows");
   await command({}, "delete workflow");
   assert.equal(requests, 0);
-  assert.equal(getPath.mock.callCount(), 3);
+  // One more than the three the workflows need: his own links are read once,
+  // so "open my portfolio" never has to ask a model where it is.
+  assert.equal(getPath.mock.callCount(), 4);
   assert.deepEqual(JSON.parse(fs.readFileSync(file)), {
     demo: ["scroll down"],
   });
 
   await command({}, "Run workflow demo");
   assert.equal(requests, 1);
-  assert.equal(getPath.mock.callCount(), 3);
+  assert.equal(getPath.mock.callCount(), 4);
 
   await command({}, "delete workflow demo");
   assert.equal(requests, 1);
