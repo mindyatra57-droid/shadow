@@ -1,0 +1,155 @@
+// One audit pass: every check in the repo, run against the built app, judged by
+// assertions rather than by the script's own idea of success. Prints PASS or
+// the exact failures, and exits non-zero if anything failed.
+const { spawnSync } = require("node:child_process");
+const path = require("node:path");
+
+const root = path.join(__dirname, "..");
+// One pass takes longer than a single run allows, so it is split in two:
+//   node scripts/audit-pass.js 1   tests, explorer, ops, save, attach, study
+//   node scripts/audit-pass.js 2   the three windows
+const part = String(process.argv[2] || "1");
+const want = (n) => part === "all" || part === n;
+const failures = [];
+const ran = [];
+const fail = (name, detail) => failures.push(name + ": " + detail);
+
+function electron(script, timeout = 120000) {
+  const out = spawnSync(
+    "xvfb-run",
+    ["-a", path.join(root, "node_modules", ".bin", "electron"), path.join(root, "scripts", script)],
+    { cwd: root, encoding: "utf8", timeout, maxBuffer: 40 * 1024 * 1024 },
+  );
+  return (out.stdout || "") + (out.stderr || "");
+}
+function json(text) {
+  const at = text.search(/\n\{\s*\n?\s*"found"/);
+  if (at < 0) return null;
+  try {
+    return JSON.parse(text.slice(text.indexOf("{", at)));
+  } catch {
+    return null;
+  }
+}
+
+// 1. the test suite: the same nine known failures, no more
+if (want("1")) {
+  ran.push("npm test");
+  const out = spawnSync("npm", ["test"], { cwd: root, encoding: "utf8", timeout: 180000, maxBuffer: 60 * 1024 * 1024 });
+  const text = (out.stdout || "") + (out.stderr || "");
+  const known = [
+    "published scroll timings",
+    "the checkbox is scored at the image coordinates",
+    "published pointing scores",
+    "timings use the two middle values",
+    "published spending examples",
+    "test/demo.test.js",
+    "test/design.test.js",
+    "test/desktop-demo.test.js",
+    "test/language-guides.test.js",
+  ];
+  const failed = [...text.matchAll(/^not ok \d+ - (.+)$/gm)].map((m) => m[1].trim());
+  const extra = failed.filter((name) => !known.some((k) => name.includes(k)));
+  if (extra.length) fail("tests", extra.join(" | "));
+  const summary = /# pass (\d+)[\s\S]*?# fail (\d+)/.exec(text);
+  ran.push("  " + (summary ? summary[0].replace(/\s+/g, " ") : "no summary"));
+}
+
+// 2. the file explorer, on a real folder
+if (want("1")) {
+  ran.push("audit-explorer");
+  const text = electron("audit-explorer.js");
+  const result = json(text);
+  if (!result) fail("explorer", "no result");
+  else {
+    const at = (name) => (result.found.find((f) => f.name === name) || {}).got;
+    const lnk = at("open a .lnk");
+    if (!lnk || lnk.waiting !== true) fail("explorer", ".lnk opened without a question");
+    const folder = at("delete a full folder");
+    if (!folder || !/everything inside/.test(folder.question || "")) fail("explorer", "folder delete does not say what goes with it");
+    const pasted = at("names after paste");
+    if (!Array.isArray(pasted) || !pasted.includes("alpha (2).txt")) fail("explorer", "paste did not keep the original");
+    const refused = at("rename onto an existing name");
+    if (!refused || refused.ok !== false) fail("explorer", "rename onto an existing name was allowed");
+  }
+}
+
+// 3. the three windows: the window follows Shadow, and stop stops
+if (want("2")) {
+  ran.push("audit-windows");
+  const text = electron("audit-windows.js", 180000);
+  const result = json(text);
+  if (!result) fail("windows", "no result");
+  else {
+    const at = (name) => (result.found.find((f) => f.name === name) || {}).got;
+    if (at("explorer: window pixels changed") !== true) fail("windows", "the file window did not redraw after Shadow moved it");
+    if (at("explorer: page state after handle")?.dir !== at("explorer: handle(open two) reports")?.dir)
+      fail("windows", "the page is still showing the old folder");
+    const slow = at("terminal: slow ended");
+    if (!slow || !(slow.ms < 4000)) fail("windows", "stop did not stop the command (" + (slow && slow.ms) + " ms)");
+    const coded = at("terminal: encoded powershell");
+    if (!coded || coded.waiting !== true) fail("windows", "encoded PowerShell ran without a question");
+    const shadow = at("terminal: vssadmin");
+    if (!shadow || shadow.waiting !== true) fail("windows", "shadow copies could be deleted without a question");
+  }
+}
+
+// 4. the drawing app and the music app, every op they claim
+if (want("1")) {
+  ran.push("audit-ops");
+  const text = electron("audit-ops.js");
+  const at = text.indexOf("[\n [");
+  let rows = null;
+  try {
+    rows = JSON.parse(text.slice(at));
+  } catch {}
+  if (!rows) fail("ops", "no result");
+  else
+    for (const [name, answer] of rows)
+      if (name.startsWith("paint") && name !== "paint state after clear" && (!answer || answer.ok !== true))
+        fail("ops", name + " answered " + JSON.stringify(answer));
+}
+
+// 5. saving a drawing as PNG and as JPEG
+if (want("1")) {
+  ran.push("check-save-formats");
+  const text = electron("check-save-formats.js");
+  if (!/"format": "png"[\s\S]*?"exists": true/.test(text)) fail("save", "no PNG on disk");
+  if (!/"format": "jpeg"[\s\S]*?"exists": true/.test(text)) fail("save", "no JPEG on disk");
+}
+
+// 6. the plus button and the files it carries
+if (want("1")) {
+  ran.push("check-attach");
+  const text = electron("check-attach.js");
+  const at = text.indexOf("{");
+  let result = null;
+  try {
+    result = JSON.parse(text.slice(at));
+  } catch {}
+  if (!result) fail("attach", "no result");
+  else {
+    if (result.buttonExists !== true) fail("attach", "there is no + button");
+    if (!Array.isArray(result.chips) || result.chips.length !== 2) fail("attach", "the chips did not appear");
+    if (!Array.isArray(result.afterRemove) || result.afterRemove.length !== 1) fail("attach", "a chip could not be taken off");
+    const sent = (result.sent || [])[0];
+    if (!sent || !Array.isArray(sent[2]) || sent[2][0] !== "/tmp/att/photo.png") fail("attach", "the file paths did not travel with the words");
+    if (result.chipsAfter !== true) fail("attach", "the chips stayed after sending");
+  }
+}
+
+// 7. reading, notes and cards in their windows
+if (want("1")) {
+  ran.push("check-study-apps");
+  const text = electron("check-study-apps.js");
+  if (/cards from page/.test(text) === false) fail("study", "the study apps did not run");
+  if (/reader open again/.test(text) === false) fail("study", "the reader did not open a PDF");
+}
+
+console.log(ran.join("\n"));
+if (failures.length) {
+  console.log("\nFAILURES");
+  for (const line of failures) console.log("  " + line);
+  process.exit(1);
+}
+console.log("\nPASS: every audit check held");

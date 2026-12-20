@@ -699,8 +699,20 @@ const tool = {
             action: { type: "string", enum: actions },
             x: number,
             y: number,
-            w: number,
-            h: number,
+            w: {
+              type: "number",
+              minimum: 0,
+              maximum: 1000,
+              description:
+                "Width for a box or a copied region, and for a line the distance across it goes (a line runs from x, y to x + w, y + h).",
+            },
+            h: {
+              type: "number",
+              minimum: 0,
+              maximum: 1000,
+              description:
+                "Height for a box or a copied region, and for a line the distance down it goes.",
+            },
             text: {
               type: "string",
               description:
