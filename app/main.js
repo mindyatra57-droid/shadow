@@ -98,6 +98,8 @@ const studio = require("./studio");
 const attachments = require("./attachments");
 const { Links, plan: planLink } = require("./links");
 const selfUpdate = require("./self-update");
+const lightMode = require("./light");
+const os = require("node:os");
 const crypto = require("node:crypto");
 const music = require("./music-window");
 const { Watch } = require("./network");
@@ -900,6 +902,38 @@ function change(name, value) {
   refreshSettings();
   return settings();
 }
+// One Shadow window at a time, in light mode: every window is memory, and an
+// old laptop does not need four of them.
+function onlyOneWindow(keep) {
+  if (!light().on) return;
+  const closers = {
+    studio: () => studio.close(),
+    music: () => music.close(),
+    explorer: () => apps.close?.(),
+    terminal: () => apps.close?.(),
+    editor: () => apps.close?.(),
+    reader: () => studyApps.close(),
+    notes: () => studyApps.close(),
+    cards: () => studyApps.close(),
+  };
+  for (const [name, close] of Object.entries(closers))
+    if (name !== keep) {
+      try {
+        close();
+      } catch {}
+    }
+}
+
+// Light mode: decided once from the machine, and his to change.
+function light() {
+  try {
+    const answer = lightMode.fromMachine(config.light || "auto", os);
+    return { on: answer.on, why: answer.why };
+  } catch {
+    return { on: false, why: "" };
+  }
+}
+
 function settings() {
   if (waylandOnly)
     return {
@@ -915,6 +949,8 @@ function settings() {
   return {
     version: app.getVersion(),
     packaged: app.isPackaged,
+    light: light(),
+    lightSetting: config.light || "auto",
     automaticUpdates: config.automaticUpdates === true,
     updateProgress,
     provider: connection,
@@ -3041,6 +3077,7 @@ async function execute(steps, localOnly, resolveStep) {
       }
       if (apps.ACTIONS.has(a)) {
         // Files, terminal and editor: Shadow's own windows, driven by name.
+        if (!s.op || s.op === "open") onlyOneWindow(a);
         result = await apps.execute(a, s);
         hub?.notify("step", String(result).slice(0, 300));
         continue;
@@ -3048,6 +3085,7 @@ async function execute(steps, localOnly, resolveStep) {
       if (studyApps.ACTIONS.has(a)) {
         // Reader, notepad and flashcards: the same idea, with what it reads
         // kept in memory and the index so a question can find it again.
+        if (!s.op || s.op === "open") onlyOneWindow(a);
         const answer = await studyApps.run(
           { ...s, action: a },
           {
@@ -3067,6 +3105,7 @@ async function execute(steps, localOnly, resolveStep) {
         // The player inside Shadow: the same controls a person uses, by name.
         const op = s.op || "open";
         if (op === "open") {
+          onlyOneWindow("music");
           music.open();
           result = "Opened the music player.";
           hub?.notify("step", result);
@@ -3126,6 +3165,7 @@ async function execute(steps, localOnly, resolveStep) {
         // unless a path says otherwise.
         const op = s.op || "open";
         if (op === "open") {
+          onlyOneWindow("studio");
           studio.open();
           result = "Opened the drawing app.";
           hub?.notify("step", result);
@@ -4204,6 +4244,30 @@ async function run(input, attached = []) {
   }
   // "khud ko update kar" - a bundle of files he or I put on disk, applied only
   // if the app still loads and the tests pass, and put back if they do not.
+  // Light mode, by his word.
+  const lightAsk = /^(?:light mode|halka mode)\s+(on|off|auto|chalu|band)?$/i.exec(
+    String(input || "").trim(),
+  );
+  if (lightAsk) {
+    const said = (lightAsk[1] || "").toLowerCase();
+    const setting = ["off", "band"].includes(said)
+      ? "off"
+      : ["on", "chalu"].includes(said)
+        ? "on"
+        : "auto";
+    write({ ...config, light: setting });
+    const now = light();
+    ui("prefs", settings());
+    end(
+      "done",
+      "Light mode " +
+        (setting === "auto" ? "follows this PC" : setting === "on" ? "is on" : "is off") +
+        ". Right now it is " +
+        (now.on ? "on: " + now.why : "off: " + now.why) +
+        ".",
+    );
+    return;
+  }
   // Setting the owner key, once.
   const owner = /^(?:owner key|mera key)\s+(.+)$/i.exec(String(input || "").trim());
   if (owner) {

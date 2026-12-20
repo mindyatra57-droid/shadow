@@ -214,3 +214,15 @@
   opacity: 1;
   width: 30px;
 }
+
+/* Light mode: nothing moves, and the backdrop is a still picture. */
+.light *,
+.light *::before,
+.light *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.light #wave,
+.light #rec {
+  display: none !important;
+}

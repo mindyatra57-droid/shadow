@@ -56,6 +56,14 @@ class Sky {
     this.last = 0;
     document.addEventListener("visibilitychange", () => this.run());
   }
+  // One frame, drawn once, for a machine that should not be drawing sixty.
+  stillFrame() {
+    try {
+      this.height = this.target;
+      this.draw(52000);
+    } catch {}
+  }
+
   climb(to) {
     this.from = this.height;
     this.target = to;
@@ -64,6 +72,11 @@ class Sky {
   }
   run() {
     if (this.frame || document.hidden) return;
+    // Light mode draws one still frame: the backdrop without the motion.
+    if (document.documentElement.classList.contains("light")) {
+      this.stillFrame();
+      return;
+    }
     const step = (time) => {
       this.frame = null;
       if (document.hidden) return;

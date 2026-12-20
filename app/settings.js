@@ -740,6 +740,8 @@ function applyPrefs(next) {
   // Nothing to apply is not a crash: the bar can be asked before settings exist.
   if (!next || typeof next !== "object") return;
   prefs = next;
+  // Light mode: the same app with nothing moving.
+  document.documentElement.classList.toggle("light", Boolean(next.light && next.light.on));
   input.lang = prefs.language === "auto" ? "" : prefs.language;
   refresh();
   if (
