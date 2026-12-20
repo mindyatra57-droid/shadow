@@ -12,6 +12,7 @@ const paper = getComputedStyle(document.documentElement).getPropertyValue("--pap
 
 const state = {
   mode: "sketch",
+  erase: false,
   colour: "#1b1b1f",
   size: 8,
   opacity: 1,
@@ -42,6 +43,8 @@ function restore(image) {
 }
 
 function paintButtons() {
+  const erase = document.getElementById("erase");
+  if (erase) erase.setAttribute("aria-pressed", String(state.erase));
   const undoButton = document.getElementById("undo");
   const redoButton = document.getElementById("redo");
   if (undoButton) undoButton.disabled = !undo.length;
@@ -84,6 +87,25 @@ function drawStroke(points, options = {}) {
   const opacity = options.opacity === undefined ? state.opacity : Number(options.opacity);
   const path = core.smooth(points);
   if (!path.length) return 0;
+
+  // The eraser is a brush that takes away instead of putting down: the same
+  // path, drawn with destination-out.
+  if (state.erase) {
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = "#000";
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = size;
+    ctx.beginPath();
+    ctx.moveTo(path[0].x, path[0].y);
+    for (let i = 1; i < path.length; i++) ctx.lineTo(path[i].x, path[i].y);
+    ctx.stroke();
+    ctx.restore();
+    state.strokes++;
+    return path.length;
+  }
 
   if (mode === "watercolour") {
     // Wet pigment: many faint, wide, scattered marks. Drawn one over another
@@ -206,10 +228,16 @@ canvas.addEventListener("pointerleave", endStroke);
 // The controls, by hand.
 for (const button of document.querySelectorAll("[data-mode]"))
   button.addEventListener("click", () => {
+    state.erase = false;
     state.mode = button.dataset.mode;
     paintButtons();
     status("Drawing style: " + button.textContent.trim());
   });
+document.getElementById("erase").addEventListener("click", () => {
+  state.erase = !state.erase;
+  paintButtons();
+  status(state.erase ? "Eraser" : "Drawing");
+});
 document.getElementById("colour").addEventListener("input", (event) => {
   state.colour = event.target.value;
 });
@@ -283,9 +311,15 @@ window.STUDIO = {
   apply(command = {}) {
     const act = String(command.act || "");
     try {
+      if (act === "erase") {
+        state.erase = command.on === undefined ? !state.erase : Boolean(command.on);
+        paintButtons();
+        return { ok: true, erase: state.erase };
+      }
       if (act === "mode") {
         if (!core.MODES.includes(command.mode)) throw Error("That is not a drawing style.");
         state.mode = command.mode;
+        state.erase = false;
         paintButtons();
         return { ok: true, mode: state.mode };
       }

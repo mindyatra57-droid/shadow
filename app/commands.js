@@ -965,12 +965,12 @@ function validate(steps, limit = maxSteps) {
     if (a === "paint") {
       const op = s.op || "open";
       if (
-        !["open", "mode", "stroke", "fill", "undo", "redo", "clear", "save", "close", "controls", "state"].includes(
+        !["open", "mode", "stroke", "fill", "undo", "redo", "clear", "save", "close", "controls", "state", "erase"].includes(
           op,
         )
       )
         throw Error(
-          "Say what to do in the drawing app: open, mode, stroke, fill, undo, redo, clear, save, close",
+          "Say what to do in the drawing app: open, mode, stroke, fill, erase, undo, redo, clear, save, close",
         );
       s.op = op;
       if (op === "mode") {

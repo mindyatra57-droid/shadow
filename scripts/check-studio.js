@@ -53,6 +53,19 @@ app.whenReady().then(async () => {
     const box = [[600, 620], [860, 620], [860, 780], [600, 780], [600, 620]];
     console.log("box:", JSON.stringify(await studio.apply({ act: "stroke", points: box, mode: "paint", size: 4, colour: "#1b1b1f" })));
     console.log("fill:", JSON.stringify(await studio.apply({ act: "fill", x: 730, y: 700, colour: "#f2a900" })));
+    // The eraser takes a bite out of the painted sweep.
+    console.log("erase:", JSON.stringify(await studio.apply({ act: "erase", on: true })));
+    console.log(
+      "rub:",
+      JSON.stringify(
+        await studio.apply({
+          act: "stroke",
+          points: [[300, 470], [380, 480], [460, 470]],
+          size: 22,
+        }),
+      ),
+    );
+    await studio.apply({ act: "erase", on: false });
     console.log("state:", JSON.stringify(await studio.state()));
 
     const shot = await studio.capture();
