@@ -428,6 +428,9 @@ const actions = [
   "paint",
   "music",
   "role",
+  "explorer",
+  "terminal",
+  "editor",
   "double_click",
   "right_click",
   "scroll",
@@ -634,6 +637,11 @@ const abilityLines = [
     covers: ["paint"],
     phrase:
       "draw in its own drawing app, with sketch, paint and watercolour, and save the picture to the Desktop",
+  },
+  {
+    covers: ["explorer", "terminal", "editor"],
+    phrase:
+      "work with files in its own file explorer, run commands in its own terminal, and open, edit and save a file in its own editor",
   },
   {
     covers: ["token"],
@@ -1016,6 +1024,93 @@ function validate(steps, limit = maxSteps) {
           s[field] = n;
         }
       }
+    }
+    if (a === "explorer") {
+      const op = s.op || "open";
+      if (
+        ![
+          "open", "list", "up", "home", "openFile", "select", "copy", "cut",
+          "paste", "rename", "newFolder", "delete", "search", "sort", "refresh", "close",
+        ].includes(op)
+      )
+        throw Error(
+          "Say what to do with the files: open, list, up, home, openFile, copy, cut, paste, rename, newFolder, delete, search, sort or close",
+        );
+      s.op = op;
+      for (const field of ["path", "text"]) {
+        if (s[field] === undefined) continue;
+        if (typeof s[field] !== "string" || s[field].length > 1000)
+          throw Error("Invalid " + field + " for the file explorer");
+        s[field] = s[field].trim();
+      }
+      if (["rename", "newFolder", "search"].includes(op) && !s.text)
+        throw Error(
+          op === "search" ? "Say what to look for." : "Say what to call it.",
+        );
+      if (["rename", "newFolder"].includes(op) && /[\\/]/.test(s.text || ""))
+        throw Error("A name is not a path.");
+      if (op === "sort" && s.text && !["name", "size", "when", "kind"].includes(s.text))
+        throw Error("Sort by name, size, when or kind.");
+    }
+    if (a === "terminal") {
+      const op = s.op || "open";
+      if (!["open", "run", "stop", "clear", "cd", "close"].includes(op))
+        throw Error(
+          "Say what to do in the terminal: open, run, stop, clear, cd or close",
+        );
+      s.op = op;
+      if (op === "run") {
+        const line = String(s.command ?? s.text ?? "").trim();
+        if (!line || line.length > 2000)
+          throw Error("A terminal step runs one command, up to 2000 characters.");
+        s.command = line;
+        delete s.text;
+      }
+      if (op === "cd") {
+        const where = String(s.path ?? s.text ?? "").trim();
+        if (!where) throw Error("Say which folder to move the terminal to.");
+        s.path = where;
+        delete s.text;
+      }
+      if (s.path !== undefined) {
+        if (typeof s.path !== "string" || s.path.length > 1000)
+          throw Error("Invalid path for the terminal");
+        s.path = s.path.trim();
+      }
+      if (s.command !== undefined) {
+        if (typeof s.command !== "string" || s.command.length > 2000)
+          throw Error("A terminal step runs one command, up to 2000 characters.");
+        s.command = s.command.trim();
+      }
+    }
+    if (a === "editor") {
+      const op = s.op || "open";
+      if (
+        !["open", "save", "insert", "setText", "find", "reload", "close"].includes(op)
+      )
+        throw Error(
+          "Say what to do in the editor: open, save, insert, setText, find, reload or close",
+        );
+      s.op = op;
+      if (s.path !== undefined) {
+        if (typeof s.path !== "string" || s.path.length > 1000)
+          throw Error("Invalid path for the editor");
+        s.path = s.path.trim();
+      }
+      if (["open", "reload"].includes(op) && !s.path)
+        throw Error("Say which file to open.");
+      if (["insert", "setText", "find"].includes(op)) {
+        if (typeof s.text !== "string" || !s.text.trim())
+          throw Error(
+            op === "find" ? "Say what to look for." : "Say what to put in the file.",
+          );
+        if (op === "find" && s.text.length > 400)
+          throw Error("A search is one short line.");
+        if (op !== "find" && s.text.length > 200_000)
+          throw Error("That is too much text for one step.");
+      }
+      if (op === "save" && s.text !== undefined && typeof s.text !== "string")
+        throw Error("Invalid text for the editor");
     }
     if (a === "music") {
       const op = s.op || "open";
