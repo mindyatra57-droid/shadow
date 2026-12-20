@@ -431,6 +431,9 @@ const actions = [
   "explorer",
   "terminal",
   "editor",
+  "reader",
+  "notepad",
+  "flashcards",
   "double_click",
   "right_click",
   "scroll",
@@ -642,6 +645,9 @@ const abilityLines = [
     covers: ["explorer", "terminal", "editor"],
     phrase:
       "work with files in its own file explorer, run commands in its own terminal, and open, edit and save a file in its own editor",
+    covers: ["reader", "notepad", "flashcards"],
+    phrase:
+      "read a PDF page by page in its own reader and say plainly when a PDF is only pictures, keep general notes and find them again, and make flashcards from a note or a page and ask them back in a study screen",
   },
   {
     covers: ["token"],
@@ -743,6 +749,20 @@ const tool = {
                 "slideshow",
                 "text",
                 "fade",
+                "open",
+                "close",
+                "page",
+                "prev",
+                "find",
+                "reveal",
+                "again",
+                "got",
+                "make",
+                "edit",
+                "new",
+                "delete",
+                "controls",
+                "press",
               ],
               description:
                 "For whatsapp: status checks the link, unread lists chats with new messages, read opens one chat, send posts a message, link opens the QR window. Leave it out for status. For teach: add writes a new ability, preview says what an ability would do without saving it, remove deletes one by name, list says what exists. For recall: find looks through what Shadow remembers, delete removes the entry it finds first, export writes everything to one plain file. For plan: set writes the plan, next marks a step done, done closes it, resume picks up a stopped plan where it stopped instead of starting again.",
@@ -1143,6 +1163,74 @@ function validate(steps, limit = maxSteps) {
       if (typeof s.text !== "string" || !s.text.trim() || s.text.length > 80)
         throw Error("Name the app he is asking about");
       s.text = s.text.trim();
+    }
+    if (a === "reader" || a === "notepad" || a === "flashcards") {
+      const ops =
+        a === "reader"
+          ? ["open", "read", "page", "next", "prev", "find", "cards", "close", "controls", "press"]
+          : a === "notepad"
+            ? ["open", "new", "edit", "find", "list", "delete", "close", "controls", "press"]
+            : [
+                "open", "study", "reveal", "again", "got", "make", "list", "delete", "close",
+                "controls", "press",
+              ];
+      const op = s.op || "open";
+      if (!ops.includes(op))
+        throw Error("Say what to do: " + ops.join(", "));
+      s.op = op;
+      if (s.text !== undefined) {
+        if (typeof s.text !== "string" || s.text.length > 40000)
+          throw Error("Invalid text for this app");
+        s.text = s.text.trim();
+        if (!s.text) delete s.text;
+      }
+      if (s.name !== undefined) {
+        if (typeof s.name !== "string" || s.name.length > 200) throw Error("Invalid name");
+        s.name = s.name.trim();
+        if (!s.name) delete s.name;
+      }
+      if (s.number !== undefined) {
+        const n = Number(s.number);
+        if (!Number.isFinite(n) || n < 1 || n > 5000) throw Error("A page number is 1 to 5000");
+        s.number = Math.round(n);
+      }
+      if (s.at !== undefined) {
+        const n = Number(s.at);
+        if (!Number.isFinite(n) || n < 0) throw Error("Invalid card");
+        s.at = Math.round(n);
+      }
+      // A PDF has to be named to be opened, a search has to have a word, and a
+      // control can only be pressed by name.
+      if ((a === "reader" && ["open", "read", "find", "press"].includes(op)) ||
+          (a === "notepad" && ["new", "edit", "delete", "find", "press"].includes(op)) ||
+          (a === "flashcards" && ["make", "press"].includes(op))) {
+        if (typeof s.text !== "string" || !s.text.trim())
+          throw Error(
+            a === "reader"
+              ? op === "open" || op === "read"
+                ? "Say which PDF to open"
+                : op === "find"
+                  ? "Say what to look for"
+                  : "Say which control to press"
+              : a === "notepad"
+                ? op === "new" || op === "edit"
+                  ? "Say what the note should say"
+                  : op === "find"
+                    ? "Say what to look for in the notes"
+                    : op === "delete"
+                      ? "Say which note to delete"
+                      : "Say which control to press"
+                : op === "make"
+                  ? "Say what the cards should be made from"
+                  : "Say which control to press",
+          );
+      }
+      // Deleting a note or a card is a delete like any other, and is marked so.
+      if (op === "delete") s.effect = "delete";
+      delete s.chat;
+      delete s.command;
+      delete s.path;
+      delete s.file;
     }
     if (a === "inspect") {
       if (s.text !== undefined) {
