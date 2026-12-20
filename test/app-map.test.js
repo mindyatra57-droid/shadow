@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const apps = require("../app/apps");
+const apps = require("../app/app-map");
 
 test("each of his ten apps lands on the job it does", () => {
   const cases = [

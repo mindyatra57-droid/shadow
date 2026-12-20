@@ -4,7 +4,7 @@ const { windowsApps } = require("./windows-apps");
 const windows = require("./window-control");
 const { fileActions, validateFile } = require("./task-files");
 const { KINDS } = require("./memory");
-const apps = require("./apps");
+const apps = require("./app-map");
 const folders = ["desktop", "downloads", "documents", "pictures", "videos"];
 const programs = {
   calendar: ["Calendar", "outlookcal:"],
