@@ -808,6 +808,10 @@ const tool = {
                 "shuffle",
                 "repeat",
                 "volume",
+                "setPlaylist",
+                "playPlaylist",
+                "queuePlaylist",
+                "makePlaylist",
                 // file
                 "write",
                 "copy",
@@ -1314,12 +1318,12 @@ function validate(steps, limit = maxSteps) {
       if (
         ![
           "open", "play", "pause", "toggle", "next", "prev", "playPlaylist", "queuePlaylist",
-          "addShowing", "makePlaylist", "view", "shuffle", "repeat", "volume", "close", "state",
-          "controls",
+          "addShowing", "makePlaylist", "setPlaylist", "view", "shuffle", "repeat", "volume",
+          "close", "state", "controls",
         ].includes(op)
       )
         throw Error(
-          "Say what to do with the music: open, play, pause, next, prev, playPlaylist, queuePlaylist, addShowing, makePlaylist, view, shuffle, repeat, volume",
+          "Say what to do with the music: open, play, pause, next, prev, playPlaylist, queuePlaylist, addShowing, makePlaylist, setPlaylist, view, shuffle, repeat, volume",
         );
       s.op = op;
       for (const field of ["text", "name"])

@@ -288,6 +288,33 @@ window.MUSIC = {
         render();
         return { ok: true, playlist: list.name, songs: list.tracks.length };
       }
+      // A playlist he handed over: a folder of songs, saved under a name and
+      // put on screen, so "play kar" plays exactly those.
+      if (act === "setPlaylist") {
+        const name = String(command.name || "Playlist").trim().slice(0, 80) || "Playlist";
+        const incoming = (Array.isArray(command.files) ? command.files : []).map(String);
+        if (!incoming.length) return { ok: false, reason: "I found no songs in there." };
+        // The path keeps the case it has on disk: a song's title is read from
+        // it, and "Kesariya" is not "kesariya". Only the identity is lowercased.
+        const before = new Set((state.files || []).map((file) => String(file).toLowerCase()));
+        const added = incoming.filter((file) => !before.has(file.toLowerCase()));
+        state.files = [...(state.files || []), ...added];
+        state.library = core.library(state.files);
+        const known = new Set(state.library.map((item) => item.id));
+        const ids = incoming.filter((file) => known.has(file));
+        const list = playlist(name, true);
+        core.addToPlaylist(list, ids);
+        state.view = { kind: "playlist", name: list.name };
+        save();
+        render();
+        return {
+          ok: true,
+          playlist: list.name,
+          songs: list.tracks.length,
+          added: ids.length,
+          library: state.library.length,
+        };
+      }
       if (act === "addShowing" || act === "addAll") {
         const name = String(command.name || command.text || "").trim();
         if (!name) return { ok: false, reason: "Which playlist should they go into?" };

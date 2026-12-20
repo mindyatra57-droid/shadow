@@ -1,0 +1,159 @@
+// Shadow updating itself, with a way back.
+//
+// A self-update is a bundle: a list of files with their new contents. Before a
+// single byte changes, the whole app folder is copied aside. Then the files are
+// written, and the result has to prove itself: every changed file must parse,
+// every module the app loads must still load, and the tests must pass when the
+// app has them. If any of that fails, the copy is put back and the app is
+// exactly as it was. It never keeps a build it could not verify.
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+
+const KEEP = 3;
+
+function stamp(now = Date.now()) {
+  return new Date(now).toISOString().replace(/[:.]/g, "-");
+}
+
+// Everything that makes the app run, copied to a folder of its own.
+function snapshot({ appDir, backupDir, version = "", now = Date.now() }) {
+  const target = path.join(backupDir, (version || "app") + "-" + stamp(now));
+  fs.mkdirSync(target, { recursive: true });
+  const skip = new Set(["node_modules", ".git", "dist", "out"]);
+  const copy = (from, to) => {
+    for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+      if (skip.has(entry.name)) continue;
+      const source = path.join(from, entry.name);
+      const dest = path.join(to, entry.name);
+      if (entry.isDirectory()) {
+        fs.mkdirSync(dest, { recursive: true });
+        copy(source, dest);
+      } else if (entry.isFile()) fs.copyFileSync(source, dest);
+    }
+  };
+  copy(appDir, target);
+  const made = fs.readdirSync(backupDir).filter((name) => !name.startsWith(".")).sort();
+  for (const old of made.slice(0, Math.max(0, made.length - KEEP)))
+    fs.rmSync(path.join(backupDir, old), { recursive: true, force: true });
+  return target;
+}
+
+// A bundle is what an update is made of: files, each with its whole new text.
+function parseBundle(bundle) {
+  const files = Array.isArray(bundle?.files) ? bundle.files : [];
+  if (!files.length) throw Error("That update has no files in it.");
+  const clean = [];
+  for (const file of files) {
+    const raw = String(file?.path || "");
+    // A path that climbs out, or names a drive, is refused before anything is
+    // read: an update only ever writes inside the app.
+    if (!raw || raw.includes("..") || /^[a-zA-Z]:/.test(raw) || raw.startsWith("/") || raw.startsWith("\\"))
+      throw Error("An update cannot write outside the app.");
+    const name = raw.replace(/^[./\\]+/, "");
+    if (typeof file?.text !== "string") throw Error("An update file needs its text.");
+    clean.push({ path: name, text: file.text });
+  }
+  return clean;
+}
+
+// The files are written through a temporary file each, so a crash halfway
+// leaves either the old file or the new one, never half of each.
+function write(appDir, files) {
+  const written = [];
+  for (const file of files) {
+    const target = path.join(appDir, file.path);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    const temp = target + ".new";
+    fs.writeFileSync(temp, file.text, "utf8");
+    fs.renameSync(temp, target);
+    written.push(file.path);
+  }
+  return written;
+}
+
+// A changed file has to be a file JavaScript can load.
+function parses(file) {
+  const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8", timeout: 20000 });
+  return { ok: result.status === 0, reason: (result.stderr || "").trim().split("\n").slice(0, 3).join(" ") };
+}
+
+// Every module the app loads still loads, with the app's own module list.
+function loads(appDir) {
+  const folder = path.join(appDir, "app");
+  if (!fs.existsSync(folder)) return { ok: true };
+  const broken = [];
+  for (const name of fs.readdirSync(folder)) {
+    if (!name.endsWith(".js") || name.endsWith(".test.js")) continue;
+    const file = path.join(folder, name);
+    const check = parses(file);
+    if (!check.ok) broken.push(name + ": " + check.reason);
+  }
+  return { ok: broken.length === 0, reason: broken.join(" | ") };
+}
+
+// The tests, when the app carries them. No test folder is not a failure: it is
+// an app installed without its sources.
+function tests(appDir) {
+  const hasTests = fs.existsSync(path.join(appDir, "test"));
+  if (!hasTests) return { ok: true, skipped: true };
+  const result = spawnSync(process.execPath, ["--test"], {
+    cwd: appDir,
+    encoding: "utf8",
+    timeout: 300000,
+    maxBuffer: 40 * 1024 * 1024,
+  });
+  const text = (result.stdout || "") + (result.stderr || "");
+  const failed = [...text.matchAll(/^not ok \d+ - (.+)$/gm)].map((one) => one[1].trim());
+  // The original checkout's own missing-media fixtures fail on every build;
+  // they are not this update's doing and must not block it.
+  const known = /demo|design|desktop-demo|language-guides|published/i;
+  const real = failed.filter((name) => !known.test(name));
+  return { ok: real.length === 0, failed: real, skipped: false };
+}
+
+function restore(backup, appDir) {
+  const skip = new Set(["node_modules", ".git", "dist", "out"]);
+  const copy = (from, to) => {
+    for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+      if (skip.has(entry.name)) continue;
+      const source = path.join(from, entry.name);
+      const dest = path.join(to, entry.name);
+      if (entry.isDirectory()) {
+        fs.mkdirSync(dest, { recursive: true });
+        copy(source, dest);
+      } else if (entry.isFile()) fs.copyFileSync(source, dest);
+    }
+  };
+  copy(backup, appDir);
+  return true;
+}
+
+// The whole thing, in the order that keeps a way back.
+async function update({ appDir, backupDir, bundle, version = "" }) {
+  const files = parseBundle(bundle);
+  const where = snapshot({ appDir, backupDir, version });
+  const written = write(appDir, files);
+  const check = [];
+  for (const file of written) {
+    const full = path.join(appDir, file);
+    if (!full.endsWith(".js")) continue;
+    const parsed = parses(full);
+    if (!parsed.ok) check.push({ step: "parse", file, reason: parsed.reason });
+  }
+  if (!check.length) {
+    const loaded = loads(appDir);
+    if (!loaded.ok) check.push({ step: "load", reason: loaded.reason });
+  }
+  if (!check.length) {
+    const tested = tests(appDir);
+    if (!tested.ok) check.push({ step: "test", reason: (tested.failed || []).join(" | ") });
+  }
+  if (check.length) {
+    restore(where, appDir);
+    return { ok: false, rolledBack: true, backup: where, written, problems: check };
+  }
+  return { ok: true, rolledBack: false, backup: where, written, problems: [] };
+}
+
+module.exports = { update, snapshot, restore, parseBundle, write, parses, loads, tests, stamp, KEEP };

@@ -40,6 +40,14 @@ async function writeStore(data) {
 
 // Every audio file under a folder, deepest included, without following links
 // out of it and without walking the same folder twice.
+// A folder he handed over, saved as a playlist by name.
+async function setPlaylist(name, folder) {
+  open();
+  const files = await scan(folder);
+  if (!files.length) return { ok: false, reason: "I found no songs in " + folder + "." };
+  return apply({ act: "setPlaylist", name, files });
+}
+
 async function scan(folder, limit = MAX_FILES) {
   const found = [];
   const queue = [folder];
@@ -177,4 +185,4 @@ function close() {
   windowRef = null;
 }
 
-module.exports = { open, close, apply, controls, state, capture, scan, readStore, writeStore, ready };
+module.exports = { open, close, apply, controls, state, capture, scan, setPlaylist, readStore, writeStore, ready };

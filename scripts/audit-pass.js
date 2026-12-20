@@ -180,6 +180,22 @@ if (want("1")) {
   }
 }
 
+// 10. a folder of songs handed over, saved as a playlist, played by "play kar"
+if (want("1")) {
+  ran.push("check-playlist");
+  const text = electron("check-playlist.js");
+  const result = marked(text);
+  if (!result) fail("playlist", "no result");
+  else {
+    if (!result.made || result.made.ok !== true) fail("playlist", "the folder was not saved as a playlist");
+    else if (result.made.songs !== 2) fail("playlist", "the playlist holds " + result.made.songs + " songs, not 2");
+    if (!result.playlist || !result.playlist.some((one) => one.endsWith(":2"))) fail("playlist", "the playlist is not in the app");
+    if (!result.view || result.view.kind !== "playlist") fail("playlist", "the playlist is not the view");
+    if (result.played !== true) fail("playlist", "play kar did not start it");
+    if (result.now !== "Kesariya") fail("playlist", "the song name lost its case: " + result.now);
+  }
+}
+
 // 7. reading, notes and cards in their windows
 if (want("1")) {
   ran.push("check-study-apps");

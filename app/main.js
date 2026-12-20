@@ -97,6 +97,7 @@ const knowledge = require("./knowledge");
 const studio = require("./studio");
 const attachments = require("./attachments");
 const { Links, plan: planLink } = require("./links");
+const selfUpdate = require("./self-update");
 const music = require("./music-window");
 const { Watch } = require("./network");
 const appMap = require("./app-map");
@@ -3090,6 +3091,18 @@ async function execute(steps, localOnly, resolveStep) {
           hub?.notify("step", result);
           continue;
         }
+        if (op === "setPlaylist") {
+          const name = String(s.name || s.text || "Playlist").trim();
+          const folder = String(s.path || s.text || "").trim();
+          if (!folder) throw Error("Which folder holds the playlist?");
+          const made = await music.setPlaylist(name, folder);
+          if (!made || made.ok === false)
+            throw Error((made && made.reason) || "I could not save that playlist.");
+          result =
+            "Saved " + made.playlist + " with " + made.songs + " songs. Say play kar to start it.";
+          hub?.notify("step", result);
+          continue;
+        }
         const answer = await music.apply({ ...s, act: op });
         if (!answer || answer.ok === false)
           throw Error((answer && answer.reason) || "The music player did not do that.");
@@ -4187,6 +4200,57 @@ async function run(input, attached = []) {
       end("reply", "I could not open that link: " + plain(error));
       return;
     }
+  }
+  // "khud ko update kar" - a bundle of files he or I put on disk, applied only
+  // if the app still loads and the tests pass, and put back if they do not.
+  const updating = /^(?:khud ko update kar|update yourself|self update)\s+(.+)$/i.exec(
+    String(input || "").trim(),
+  );
+  if (updating) {
+    const bundlePath = updating[1].trim();
+    try {
+      const bundle = JSON.parse(fs.readFileSync(bundlePath, "utf8"));
+      const appDir = path.join(__dirname, "..");
+      const answer = await selfUpdate.update({
+        appDir,
+        backupDir: path.join(app.getPath("userData"), "backups"),
+        bundle,
+        version: app.getVersion(),
+      });
+      if (answer.ok)
+        end(
+          "done",
+          "Updated myself: " + answer.written.length + " file(s). The old version is kept in case. Restart to run it.",
+        );
+      else
+        end(
+          "reply",
+          "That update did not hold, so I put the old version back. " +
+            answer.problems.map((one) => one.step + ": " + one.reason).join("; "),
+        );
+      return;
+    } catch (error) {
+      end("reply", "I did not apply that update: " + plain(error));
+      return;
+    }
+  }
+  // "play kar" plays the playlist that is on screen, the way a person means it.
+  if (/^(?:play kar|play it|chala (?:de|do)|bajao|baja do|start it)$/i.test(String(input || "").trim())) {
+    try {
+      const now = await music.state();
+      if (now.queue > 0 || now.playing) {
+        const started = await music.apply({ act: "play" });
+        end(
+          "done",
+          started && started.ok
+            ? "Playing" + (started.playing && started.playing.title ? " " + started.playing.title : "") + "."
+            : "I could not start it.",
+        );
+        return;
+      }
+      end("reply", "Nothing is lined up yet. Hand me a folder and a name first.");
+      return;
+    } catch {}
   }
   acted = false;
   changedStreak = 0;
