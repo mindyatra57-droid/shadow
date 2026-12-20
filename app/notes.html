@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'" />
+    <title>Shadow Notes</title>
+    <link rel="stylesheet" href="brand.css" />
+    <style>
+      :root {
+        --ink: #f4f2fa; --dim: #a7a3bb; --line: #ffffff1c;
+        --well: #ffffff0b; --accent: var(--color-accent, #6d5bd0);
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; }
+      body {
+        display: grid; grid-template-columns: 290px 1fr; height: 100%;
+        font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink);
+        background: radial-gradient(1100px 600px at 12% -12%, #2c2456 0%, #14131c 58%);
+      }
+      aside { display: grid; grid-template-rows: auto auto 1fr auto auto; min-height: 0; border-right: 1px solid var(--line); }
+      .brandline { padding: 16px 16px 6px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+      .find { padding: 6px 12px 10px; }
+      .find input {
+        width: 100%; font: inherit; color: inherit; background: var(--well);
+        border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px;
+      }
+      .list { overflow: auto; padding: 0 8px 8px; }
+      .row {
+        display: block; width: 100%; text-align: left; color: inherit; cursor: pointer;
+        background: none; border: 1px solid transparent; border-radius: 11px; padding: 9px 11px; margin-bottom: 4px;
+      }
+      .row:hover { background: #ffffff0a; }
+      .row[aria-pressed="true"] { background: #ffffff12; border-color: #ffffff26; }
+      .row b { display: block; font-weight: 620; font-size: 14px; margin-bottom: 2px; }
+      .row span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--dim); font-size: 12px; }
+      .row i { display: block; color: #ffffff5c; font-style: normal; font-size: 11px; margin-top: 4px; }
+      .foot { padding: 10px 12px 14px; border-top: 1px solid var(--line); }
+      main { display: grid; grid-template-rows: auto 1fr auto; min-height: 0; }
+      .head { display: flex; gap: 8px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+      .head input.title {
+        flex: 1; font: inherit; font-size: 19px; font-weight: 650; color: inherit;
+        background: none; border: 0; outline: none; padding: 6px 2px;
+      }
+      button {
+        font: inherit; color: inherit; background: #ffffff10; border: 1px solid var(--line);
+        border-radius: 10px; padding: 7px 13px; cursor: pointer;
+      }
+      button.pri { background: var(--accent); border-color: transparent; color: #fff; }
+      button:disabled { opacity: .4; cursor: default; }
+      .sheet { padding: 10px 16px; min-height: 0; }
+      textarea {
+        width: 100%; height: 100%; resize: none; font: inherit; line-height: 1.7; color: inherit;
+        background: var(--well); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px;
+      }
+      .status { padding: 8px 16px 12px; color: var(--dim); font-size: 12px; min-height: 30px; }
+      .empty { padding: 60px 24px; color: var(--dim); text-align: center; }
+    </style>
+  </head>
+  <body>
+    <aside>
+      <div class="brandline">Notes</div>
+      <div class="find"><input id="find" type="search" placeholder="Search your notes" data-act="find" data-brand-keep /></div>
+      <div class="list" id="list" data-brand-keep></div>
+      <div class="foot"><button data-act="new" id="new" class="pri" style="width:100%">New note</button></div>
+    </aside>
+    <main>
+      <div class="head">
+        <input id="title" class="title" placeholder="A title for this note" data-act="title" data-brand-keep />
+        <button data-act="save" id="save" class="pri">Save</button>
+        <button data-act="delete" id="delete" title="Delete this note">Delete</button>
+        <button data-act="cards" id="cards" title="Make flashcards from this note">Cards from this note</button>
+      </div>
+      <div class="sheet"><textarea id="text" placeholder="Write it in your own words." data-act="text" data-brand-keep></textarea></div>
+      <div class="status" id="status" data-brand-keep></div>
+    </main>
+    <script src="brand-data.js"></script>
+    <script src="notes-page.js"></script>
+    <script src="brand-dom.js"></script>
+  </body>
+</html>
