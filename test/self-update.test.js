@@ -6,6 +6,9 @@ const path = require("node:path");
 
 const self = require("../app/self-update");
 
+const KEY = self.deriveKey("his own phrase", "salt-a");
+const signed = (files) => ({ files, signature: self.sign(files, KEY) });
+
 function workspace() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "shadow-update-"));
   const appDir = path.join(root, "app");
@@ -20,8 +23,9 @@ test("a good update is written and kept", async () => {
   const result = await self.update({
     appDir,
     backupDir,
-    bundle: { files: [{ path: "app/one.js", text: "module.exports = 2;\n" }] },
+    bundle: signed([{ path: "app/one.js", text: "module.exports = 2;\n" }]),
     version: "1.0.0",
+    ownerKey: KEY,
   });
   assert.equal(result.ok, true);
   assert.equal(result.rolledBack, false);
@@ -34,8 +38,9 @@ test("an update that does not parse is rolled back, and the old file is back", a
   const result = await self.update({
     appDir,
     backupDir,
-    bundle: { files: [{ path: "app/one.js", text: "module.exports = {{{ ;\n" }] },
+    bundle: signed([{ path: "app/one.js", text: "module.exports = {{{ ;\n" }]),
     version: "1.0.0",
+    ownerKey: KEY,
   });
   assert.equal(result.ok, false);
   assert.equal(result.rolledBack, true);
@@ -49,7 +54,8 @@ test("an update that writes outside the app is refused before anything changes",
       self.update({
         appDir,
         backupDir,
-        bundle: { files: [{ path: "../../etc/passwd", text: "x" }] },
+        bundle: signed([{ path: "../../etc/passwd", text: "x" }]),
+        ownerKey: KEY,
       }),
     /outside the app/,
   );
@@ -58,7 +64,10 @@ test("an update that writes outside the app is refused before anything changes",
 
 test("an empty update is refused", async () => {
   const { appDir, backupDir } = workspace();
-  await assert.rejects(() => self.update({ appDir, backupDir, bundle: { files: [] } }), /no files/);
+  await assert.rejects(
+    () => self.update({ appDir, backupDir, bundle: signed([]), ownerKey: KEY }),
+    /no files/,
+  );
 });
 
 test("only the last few copies are kept", async () => {
@@ -67,9 +76,69 @@ test("only the last few copies are kept", async () => {
     await self.update({
       appDir,
       backupDir,
-      bundle: { files: [{ path: "app/one.js", text: "module.exports = " + i + ";\n" }] },
+      bundle: signed([{ path: "app/one.js", text: "module.exports = " + i + ";\n" }]),
       version: "1.0." + i,
+      ownerKey: KEY,
     });
   const kept = fs.readdirSync(backupDir);
   assert.ok(kept.length <= self.KEEP, "kept " + kept.length);
+});
+
+test("a copy without the owner key refuses to update itself", async () => {
+  const { appDir, backupDir } = workspace();
+  const before = fs.readFileSync(path.join(appDir, "app", "one.js"), "utf8");
+  const result = await self.update({
+    appDir,
+    backupDir,
+    bundle: { files: [{ path: "app/one.js", text: "module.exports = 2;\n" }] },
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.ownerOnly, true);
+  assert.equal(result.written.length, 0);
+  assert.equal(fs.readFileSync(path.join(appDir, "app", "one.js"), "utf8"), before);
+});
+
+test("a bundle signed with another key is refused, and nothing is written", async () => {
+  const { appDir, backupDir } = workspace();
+  const mine = self.deriveKey("his own phrase", "salt-a");
+  const theirs = self.deriveKey("someone else's phrase", "salt-b");
+  const files = [{ path: "app/one.js", text: "module.exports = 3;\n" }];
+  const result = await self.update({
+    appDir,
+    backupDir,
+    bundle: { files, signature: self.sign(files, theirs) },
+    ownerKey: mine,
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.ownerOnly, true);
+  assert.match(fs.readFileSync(path.join(appDir, "app", "one.js"), "utf8"), /1/);
+});
+
+test("a bundle changed after signing is refused", async () => {
+  const { appDir, backupDir } = workspace();
+  const key = self.deriveKey("his own phrase", "salt-a");
+  const files = [{ path: "app/one.js", text: "module.exports = 3;\n" }];
+  const signature = self.sign(files, key);
+  const result = await self.update({
+    appDir,
+    backupDir,
+    bundle: { files: [{ path: "app/one.js", text: "module.exports = 4;\n" }], signature },
+    ownerKey: key,
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.ownerOnly, true);
+});
+
+test("his own signed bundle goes in", async () => {
+  const { appDir, backupDir } = workspace();
+  const key = self.deriveKey("his own phrase", "salt-a");
+  const files = [{ path: "app/one.js", text: "module.exports = 5;\n" }];
+  const result = await self.update({
+    appDir,
+    backupDir,
+    bundle: { files, signature: self.sign(files, key) },
+    ownerKey: key,
+  });
+  assert.equal(result.ok, true);
+  assert.match(fs.readFileSync(path.join(appDir, "app", "one.js"), "utf8"), /5/);
 });

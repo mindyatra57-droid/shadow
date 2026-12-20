@@ -98,6 +98,7 @@ const studio = require("./studio");
 const attachments = require("./attachments");
 const { Links, plan: planLink } = require("./links");
 const selfUpdate = require("./self-update");
+const crypto = require("node:crypto");
 const music = require("./music-window");
 const { Watch } = require("./network");
 const appMap = require("./app-map");
@@ -4203,6 +4204,17 @@ async function run(input, attached = []) {
   }
   // "khud ko update kar" - a bundle of files he or I put on disk, applied only
   // if the app still loads and the tests pass, and put back if they do not.
+  // Setting the owner key, once.
+  const owner = /^(?:owner key|mera key)\s+(.+)$/i.exec(String(input || "").trim());
+  if (owner) {
+    try {
+      setOwnerKey(owner[1].trim());
+      end("done", "Owner key saved on this PC. Self-update is yours alone.");
+    } catch (error) {
+      end("reply", "I did not save that key: " + plain(error));
+    }
+    return;
+  }
   const updating = /^(?:khud ko update kar|update yourself|self update)\s+(.+)$/i.exec(
     String(input || "").trim(),
   );
@@ -4211,12 +4223,23 @@ async function run(input, attached = []) {
     try {
       const bundle = JSON.parse(fs.readFileSync(bundlePath, "utf8"));
       const appDir = path.join(__dirname, "..");
+      const key = ownerKey();
       const answer = await selfUpdate.update({
         appDir,
         backupDir: path.join(app.getPath("userData"), "backups"),
         bundle,
         version: app.getVersion(),
+        ownerKey: key,
       });
+      if (answer.ownerOnly) {
+        // Not his copy, or not signed for it: say so, and point at the ordinary
+        // update instead. The update path itself refused; nothing was written.
+        end(
+          "reply",
+          "Self-update is not available on this copy. Use Update Now for the latest version.",
+        );
+        return;
+      }
       if (answer.ok)
         end(
           "done",
@@ -4373,6 +4396,36 @@ async function run(input, attached = []) {
     }
   }
 }
+// The owner key is his alone. It is made from a phrase he says once, sealed
+// with this machine's own key store, and kept in his app folder. Every
+// self-update is signed with it, and the update path refuses without it.
+function ownerFile() {
+  return path.join(app.getPath("userData"), "owner.json");
+}
+function ownerKey() {
+  try {
+    const data = JSON.parse(fs.readFileSync(ownerFile(), "utf8"));
+    if (!data || typeof data.sealed !== "string") return null;
+    if (!safeStorage.isEncryptionAvailable()) return null;
+    const key = safeStorage.decryptString(Buffer.from(data.sealed, "base64"));
+    return key || null;
+  } catch {
+    return null;
+  }
+}
+function setOwnerKey(phrase) {
+  if (!safeStorage.isEncryptionAvailable())
+    throw Error("This PC's key store is locked, so I will not write an owner key.");
+  const salt = crypto.randomBytes(16).toString("hex");
+  const key = selfUpdate.deriveKey(phrase, salt);
+  const sealed = safeStorage.encryptString(key).toString("base64");
+  fs.mkdirSync(path.dirname(ownerFile()), { recursive: true });
+  fs.writeFileSync(ownerFile(), JSON.stringify({ version: 1, salt, sealed, at: Date.now() }), {
+    mode: 0o600,
+  });
+  return true;
+}
+
 // His links, kept in his own folder, read once and cached.
 let linksStore = null;
 function personalLinks() {

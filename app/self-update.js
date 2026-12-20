@@ -8,6 +8,7 @@
 // exactly as it was. It never keeps a build it could not verify.
 const fs = require("node:fs");
 const path = require("node:path");
+const crypto = require("node:crypto");
 const { spawnSync } = require("node:child_process");
 
 const KEEP = 3;
@@ -37,6 +38,35 @@ function snapshot({ appDir, backupDir, version = "", now = Date.now() }) {
   for (const old of made.slice(0, Math.max(0, made.length - KEEP)))
     fs.rmSync(path.join(backupDir, old), { recursive: true, force: true });
   return target;
+}
+
+// Self-update belongs to one person. The key is his: made from a phrase he says
+// once, kept on his machine only, and required to sign every bundle. Without it
+// the update path refuses, whoever is asking and whatever the screen shows.
+function deriveKey(phrase, salt) {
+  const said = String(phrase || "");
+  if (said.length < 8) throw Error("An owner key needs at least eight characters.");
+  return crypto.scryptSync(said, salt, 32).toString("hex");
+}
+
+// The signature covers the files themselves, in a fixed order, so a bundle
+// cannot be changed after it was signed.
+function sign(files, key) {
+  const body = (Array.isArray(files) ? files : [])
+    .map((file) => String(file.path) + "\u0000" + String(file.text))
+    .sort()
+    .join("\u0001");
+  return crypto.createHmac("sha256", String(key)).update(body).digest("hex");
+}
+
+function verify(bundle, key) {
+  const wanted = String(bundle?.signature || "");
+  if (!wanted) return false;
+  const files = parseBundle(bundle);
+  const mine = sign(files, key);
+  const a = Buffer.from(wanted, "hex");
+  const b = Buffer.from(mine, "hex");
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
 // A bundle is what an update is made of: files, each with its whole new text.
@@ -130,8 +160,27 @@ function restore(backup, appDir) {
 }
 
 // The whole thing, in the order that keeps a way back.
-async function update({ appDir, backupDir, bundle, version = "" }) {
+async function update({ appDir, backupDir, bundle, version = "", ownerKey = null }) {
+  // No key on this machine, no self-update. This is the check that matters: it
+  // sits in the path that writes files, not on a button that opens it.
+  if (!ownerKey)
+    return {
+      ok: false,
+      ownerOnly: true,
+      rolledBack: false,
+      written: [],
+      problems: [{ step: "owner", reason: "This copy is not the owner's, so it cannot update itself." }],
+    };
   const files = parseBundle(bundle);
+  if (!verify(bundle, ownerKey)) {
+    return {
+      ok: false,
+      ownerOnly: true,
+      rolledBack: false,
+      written: [],
+      problems: [{ step: "signature", reason: "That update is not signed for this copy." }],
+    };
+  }
   const where = snapshot({ appDir, backupDir, version });
   const written = write(appDir, files);
   const check = [];
@@ -156,4 +205,18 @@ async function update({ appDir, backupDir, bundle, version = "" }) {
   return { ok: true, rolledBack: false, backup: where, written, problems: [] };
 }
 
-module.exports = { update, snapshot, restore, parseBundle, write, parses, loads, tests, stamp, KEEP };
+module.exports = {
+  update,
+  snapshot,
+  restore,
+  parseBundle,
+  write,
+  parses,
+  loads,
+  tests,
+  stamp,
+  deriveKey,
+  sign,
+  verify,
+  KEEP,
+};
