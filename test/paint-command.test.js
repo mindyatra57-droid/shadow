@@ -1,0 +1,48 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { validate } = require("../app/commands");
+
+test("a stroke is accepted with its points and keeps its style", () => {
+  const steps = validate([
+    { action: "paint", op: "stroke", points: [[10, 20], [30, 40]], mode: "watercolour", colour: "#d6336c", size: 40, opacity: 0.6 },
+  ]);
+  assert.equal(steps[0].op, "stroke");
+  assert.equal(steps[0].points.length, 2);
+  assert.equal(steps[0].size, 40);
+  assert.equal(steps[0].opacity, 0.6);
+});
+
+test("a stroke with no points is refused", () => {
+  assert.throws(() => validate([{ action: "paint", op: "stroke" }]), /1 and 4000 points/);
+  assert.throws(() => validate([{ action: "paint", op: "stroke", points: [] }]), /1 and 4000 points/);
+});
+
+test("a colour that is not a hex value is refused", () => {
+  assert.throws(
+    () => validate([{ action: "paint", op: "stroke", points: [[1, 2]], colour: "red" }]),
+    /hex value/,
+  );
+});
+
+test("a brush size outside the range is refused", () => {
+  assert.throws(
+    () => validate([{ action: "paint", op: "stroke", points: [[1, 2]], size: 900 }]),
+    /1 to 400/,
+  );
+});
+
+test("a fill needs a place to fill", () => {
+  assert.throws(() => validate([{ action: "paint", op: "fill" }]), /where to fill/);
+  const steps = validate([{ action: "paint", op: "fill", x: 10, y: 12 }]);
+  assert.equal(steps[0].x, 10);
+});
+
+test("an unknown drawing action is refused", () => {
+  assert.throws(() => validate([{ action: "paint", op: "sculpt" }]), /Say what to do in the drawing app/);
+});
+
+test("a style is one of the three, and nothing else", () => {
+  assert.throws(() => validate([{ action: "paint", op: "mode", text: "oil" }]), /sketch, paint or watercolour/);
+  const steps = validate([{ action: "paint", op: "mode", text: "watercolour" }]);
+  assert.equal(steps[0].mode, "watercolour");
+});

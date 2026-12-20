@@ -1,0 +1,381 @@
+// Shadow Studio: the drawing app that lives inside Shadow. A person can draw in
+// it with a mouse or a pen, and Shadow can draw in it too, through the same
+// controls it shows, so what it draws is a real stroke on a real canvas and
+// never a guess about where a button is.
+//
+// Everything a control does has a name (data-act). Shadow reads that map and
+// can either press the control or call the same action directly.
+const core = window.PaintCore;
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d", { willReadFrequently: true });
+const paper = getComputedStyle(document.documentElement).getPropertyValue("--paper").trim() || "#fbfaf7";
+
+const state = {
+  mode: "sketch",
+  colour: "#1b1b1f",
+  size: 8,
+  opacity: 1,
+  strokes: 0,
+};
+
+const undo = [];
+const redo = [];
+const MAX_HISTORY = 30;
+
+function snapshot() {
+  return ctx.getImageData(0, 0, canvas.width, canvas.height);
+}
+
+function pushHistory() {
+  try {
+    undo.push(snapshot());
+    if (undo.length > MAX_HISTORY) undo.shift();
+    redo.length = 0;
+    paintButtons();
+  } catch {}
+}
+
+function restore(image) {
+  if (!image) return false;
+  ctx.putImageData(image, 0, 0);
+  return true;
+}
+
+function paintButtons() {
+  const undoButton = document.getElementById("undo");
+  const redoButton = document.getElementById("redo");
+  if (undoButton) undoButton.disabled = !undo.length;
+  if (redoButton) redoButton.disabled = !redo.length;
+  for (const button of document.querySelectorAll("[data-mode]"))
+    button.setAttribute("aria-pressed", String(button.dataset.mode === state.mode));
+  const colour = document.getElementById("colour");
+  if (colour && colour.value.toLowerCase() !== state.colour.toLowerCase())
+    colour.value = state.colour;
+  const size = document.getElementById("size");
+  if (size && Number(size.value) !== state.size) size.value = String(state.size);
+}
+
+function status(text) {
+  const line = document.getElementById("status");
+  if (line) line.textContent = text;
+}
+
+function drawDabs(marks, colour, composite) {
+  ctx.save();
+  ctx.globalCompositeOperation = composite || "source-over";
+  for (const mark of marks) {
+    ctx.globalAlpha = mark.alpha;
+    const gradient = ctx.createRadialGradient(mark.x, mark.y, 0, mark.x, mark.y, mark.r);
+    gradient.addColorStop(0, colour);
+    gradient.addColorStop(0.7, colour);
+    gradient.addColorStop(1, "transparent");
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.arc(mark.x, mark.y, mark.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawStroke(points, options = {}) {
+  const mode = options.mode || state.mode;
+  const colour = options.colour || state.colour;
+  const size = Number(options.size) || state.size;
+  const opacity = options.opacity === undefined ? state.opacity : Number(options.opacity);
+  const path = core.smooth(points);
+  if (!path.length) return 0;
+
+  if (mode === "watercolour") {
+    // Wet pigment: many faint, wide, scattered marks. Drawn one over another
+    // they deepen where the brush lingered, which is what a wash does.
+    // A wide, blurred underlay first: that is the wet halo a wash leaves on
+    // paper. Then the pigment marks on top of it.
+    ctx.save();
+    ctx.globalAlpha = Math.min(0.12, opacity * 0.12);
+    ctx.strokeStyle = colour;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = size * 1.7;
+    ctx.filter = "blur(" + Math.max(3, Math.round(size / 5)) + "px)";
+    ctx.beginPath();
+    ctx.moveTo(path[0].x, path[0].y);
+    for (let i = 1; i < path.length; i++) ctx.lineTo(path[i].x, path[i].y);
+    ctx.stroke();
+    ctx.restore();
+    const marks = core.dabs(points, { size, opacity, mode, seed: state.strokes });
+    drawDabs(marks, colour, "source-over");
+    state.strokes++;
+    return marks.length;
+  }
+
+  // Sketch and paint are lines, not a row of dots: one path, round ends and
+  // round joins, so a curve is a curve and not a chain of beads.
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, opacity);
+  ctx.strokeStyle = colour;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  if (mode === "sketch") {
+    // A pencil is lighter where the hand moves fast: the line narrows in the
+    // middle of a quick stroke and thickens where it slows down.
+    for (let i = 1; i < path.length; i++) {
+      const t = i / Math.max(1, path.length - 1);
+      ctx.lineWidth = Math.max(0.6, size * (0.55 + 0.45 * Math.sin(Math.PI * t)));
+      ctx.beginPath();
+      ctx.moveTo(path[i - 1].x, path[i - 1].y);
+      ctx.lineTo(path[i].x, path[i].y);
+      ctx.stroke();
+    }
+  } else {
+    ctx.lineWidth = size;
+    ctx.beginPath();
+    ctx.moveTo(path[0].x, path[0].y);
+    for (let i = 1; i < path.length; i++) ctx.lineTo(path[i].x, path[i].y);
+    ctx.stroke();
+  }
+  ctx.restore();
+  state.strokes++;
+  return path.length;
+}
+
+function fillAt(x, y, colour = state.colour, tolerance = 28) {
+  const image = snapshot();
+  const changed = core.floodFill(
+    image.data,
+    canvas.width,
+    canvas.height,
+    x,
+    y,
+    colour,
+    tolerance,
+  );
+  if (changed) ctx.putImageData(image, 0, 0);
+  return changed;
+}
+
+function clearPaper() {
+  ctx.save();
+  ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = paper;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.restore();
+  state.strokes = 0;
+}
+
+// A pointer draws; a pen's pressure is not available everywhere, so the speed
+// of the hand sets the width for a sketch instead.
+let drawing = null;
+canvas.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0) return;
+  canvas.setPointerCapture(event.pointerId);
+  pushHistory();
+  drawing = {
+    points: [{ x: event.offsetX, y: event.offsetY }],
+    last: performance.now(),
+    colour: state.colour,
+    mode: state.mode,
+    size: state.size,
+    opacity: state.opacity,
+  };
+  drawStroke(drawing.points, drawing);
+});
+canvas.addEventListener("pointermove", (event) => {
+  if (!drawing) return;
+  const point = { x: event.offsetX, y: event.offsetY };
+  const now = performance.now();
+  const speed = Math.hypot(point.x - drawing.points.at(-1).x, point.y - drawing.points.at(-1).y) / Math.max(1, now - drawing.last);
+  drawing.last = now;
+  if (drawing.mode === "sketch") {
+    const target = drawing.size;
+    drawing.size = Math.max(1, Math.min(120, target * 0.75 + (6 / (speed + 0.6)) * 0.25));
+  }
+  drawing.points.push(point);
+  if (drawing.points.length > 2)
+    drawStroke(drawing.points.slice(-3), drawing);
+});
+function endStroke() {
+  if (!drawing) return;
+  drawing = null;
+  paintButtons();
+}
+canvas.addEventListener("pointerup", endStroke);
+canvas.addEventListener("pointercancel", endStroke);
+canvas.addEventListener("pointerleave", endStroke);
+
+// The controls, by hand.
+for (const button of document.querySelectorAll("[data-mode]"))
+  button.addEventListener("click", () => {
+    state.mode = button.dataset.mode;
+    paintButtons();
+    status("Drawing style: " + button.textContent.trim());
+  });
+document.getElementById("colour").addEventListener("input", (event) => {
+  state.colour = event.target.value;
+});
+document.getElementById("size").addEventListener("input", (event) => {
+  state.size = Number(event.target.value) || 8;
+});
+document.getElementById("opacity").addEventListener("input", (event) => {
+  state.opacity = Math.max(0.05, Number(event.target.value) / 100);
+});
+document.getElementById("undo").addEventListener("click", () => {
+  const image = undo.pop();
+  if (!image) return;
+  redo.push(snapshot());
+  restore(image);
+  paintButtons();
+  status("Undone");
+});
+document.getElementById("redo").addEventListener("click", () => {
+  const image = redo.pop();
+  if (!image) return;
+  undo.push(snapshot());
+  restore(image);
+  paintButtons();
+  status("Redone");
+});
+document.getElementById("clear").addEventListener("click", () => {
+  pushHistory();
+  clearPaper();
+  status("Cleared");
+});
+document.getElementById("save").addEventListener("click", () => {
+  window.STUDIO.save();
+});
+
+const SWATCHES = ["#1b1b1f", "#e5484d", "#f2a900", "#2f9e44", "#2b6cb0", "#6d5bd0", "#d6336c", "#8a5a2b"];
+const swatchBox = document.getElementById("swatches");
+for (const colour of SWATCHES) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.style.background = colour;
+  button.title = colour;
+  button.dataset.act = "colour:" + colour;
+  button.addEventListener("click", () => {
+    state.colour = colour;
+    paintButtons();
+  });
+  swatchBox.append(button);
+}
+
+// What Shadow calls. Every action here is the same one the button does, so the
+// app cannot behave differently for a hand and for Shadow.
+window.STUDIO = {
+  state: () => ({ ...state, width: canvas.width, height: canvas.height }),
+
+  controls() {
+    const list = [];
+    for (const element of document.querySelectorAll("[data-act]")) {
+      const rect = element.getBoundingClientRect();
+      list.push({
+        act: element.dataset.act,
+        label: (element.textContent || element.value || element.title || "").trim().slice(0, 60),
+        x: Math.round(rect.x + rect.width / 2),
+        y: Math.round(rect.y + rect.height / 2),
+        w: Math.round(rect.width),
+        h: Math.round(rect.height),
+      });
+    }
+    return list;
+  },
+
+  apply(command = {}) {
+    const act = String(command.act || "");
+    try {
+      if (act === "mode") {
+        if (!core.MODES.includes(command.mode)) throw Error("That is not a drawing style.");
+        state.mode = command.mode;
+        paintButtons();
+        return { ok: true, mode: state.mode };
+      }
+      if (act === "colour") {
+        state.colour = String(command.colour || state.colour);
+        paintButtons();
+        return { ok: true, colour: state.colour };
+      }
+      if (act === "size") {
+        state.size = core.clamp(Number(command.size) || state.size, 1, 400);
+        paintButtons();
+        return { ok: true, size: state.size };
+      }
+      if (act === "opacity") {
+        state.opacity = core.clamp(Number(command.opacity) || state.opacity, 0.05, 1);
+        return { ok: true, opacity: state.opacity };
+      }
+      if (act === "stroke") {
+        const points = core.readStroke(command.points);
+        pushHistory();
+        const marks = drawStroke(points, {
+          mode: command.mode || state.mode,
+          colour: command.colour || state.colour,
+          size: command.size,
+          opacity: command.opacity,
+        });
+        paintButtons();
+        return { ok: true, marks, strokes: state.strokes };
+      }
+      if (act === "fill") {
+        pushHistory();
+        const changed = fillAt(
+          Number(command.x),
+          Number(command.y),
+          command.colour || state.colour,
+          Number.isFinite(Number(command.tolerance)) ? Number(command.tolerance) : 28,
+        );
+        paintButtons();
+        return { ok: true, changed };
+      }
+      if (act === "undo") {
+        const image = undo.pop();
+        if (!image) return { ok: false, reason: "Nothing to undo." };
+        redo.push(snapshot());
+        restore(image);
+        paintButtons();
+        return { ok: true };
+      }
+      if (act === "redo") {
+        const image = redo.pop();
+        if (!image) return { ok: false, reason: "Nothing to redo." };
+        undo.push(snapshot());
+        restore(image);
+        paintButtons();
+        return { ok: true };
+      }
+      if (act === "clear") {
+        pushHistory();
+        clearPaper();
+        return { ok: true };
+      }
+      if (act === "snapshot") return { ok: true, data: canvas.toDataURL("image/png") };
+      if (act === "save") {
+        window.STUDIO.save();
+        return { ok: true };
+      }
+      throw Error("That is not something this app can do: " + act);
+    } catch (error) {
+      return { ok: false, reason: error.message };
+    }
+  },
+
+  save() {
+    const data = canvas.toDataURL("image/png");
+    if (!window.studioSave) {
+      status("Saving needs the app window.");
+      return Promise.resolve({ ok: false });
+    }
+    return window.studioSave(data)
+      .then((answer) => {
+        status(answer && answer.path ? "Saved to " + answer.path : "Could not save.");
+        return answer;
+      })
+      .catch(() => {
+        status("Could not save.");
+        return { ok: false };
+      });
+  },
+};
+
+clearPaper();
+paintButtons();
+status("Ready");

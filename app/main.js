@@ -94,6 +94,7 @@ const codex = require("./codex");
 const whatsapp = require("./whatsapp");
 const { Notes } = require("./notes");
 const knowledge = require("./knowledge");
+const studio = require("./studio");
 const { Index } = require("./vector");
 const { Tokens } = require("./tokens");
 const rollback = require("./rollback");
@@ -2961,6 +2962,55 @@ async function execute(steps, localOnly, resolveStep) {
           : null;
         result = answer.line;
         hub?.notify("step", String(result).slice(0, 300));
+        continue;
+      }
+      if (a === "paint") {
+        // Shadow's own drawing app: the stroke is drawn on a real canvas, by
+        // the same code a hand uses, and the save is a PNG on the Desktop.
+        const op = s.op || "open";
+        if (op === "open") {
+          studio.open();
+          result = "Opened the drawing app.";
+          hub?.notify("step", result);
+          continue;
+        }
+        if (op === "close") {
+          studio.close();
+          result = "Closed the drawing app.";
+          hub?.notify("step", result);
+          continue;
+        }
+        if (op === "save") {
+          const saved = await studio.save();
+          result = "Saved the drawing to " + saved.path + ".";
+          hub?.notify("step", result);
+          continue;
+        }
+        if (op === "controls") {
+          const list = await studio.controls();
+          result =
+            list.length +
+            " controls: " +
+            list.map((control) => control.act).join(", ").slice(0, 600);
+          hub?.notify("step", result);
+          continue;
+        }
+        if (op === "state") {
+          const state = await studio.state();
+          result =
+            "Drawing style " + state.mode + ", size " + state.size + ", " + state.width + " by " + state.height + ".";
+          hub?.notify("step", result);
+          continue;
+        }
+        const answer = await studio.apply({ ...s, act: op });
+        if (!answer || answer.ok === false)
+          throw Error((answer && answer.reason) || "The drawing app did not do that.");
+        if (op === "stroke")
+          result = "Drew a " + (s.mode || "sketch") + " stroke, " + answer.marks + " marks.";
+        else if (op === "fill") result = "Filled " + answer.changed + " pixels.";
+        else if (op === "mode") result = "Drawing style: " + answer.mode + ".";
+        else result = "Done.";
+        hub?.notify("step", result);
         continue;
       }
       if (knowledge.ACTIONS.has(a)) {

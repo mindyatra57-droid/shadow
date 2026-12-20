@@ -424,6 +424,7 @@ const actions = [
   "cards",
   "study",
   "token",
+  "paint",
   "double_click",
   "right_click",
   "scroll",
@@ -615,6 +616,11 @@ const abilityLines = [
     covers: ["study"],
     phrase:
       "read a syllabus into topics, plan the days before an exam, and ask questions from it",
+  },
+  {
+    covers: ["paint"],
+    phrase:
+      "draw in its own drawing app, with sketch, paint and watercolour, and save the picture to the Desktop",
   },
   {
     covers: ["token"],
@@ -949,6 +955,51 @@ function validate(steps, limit = maxSteps) {
       // A value never travels through a step.
       delete s.value;
       delete s.body;
+    }
+    if (a === "paint") {
+      const op = s.op || "open";
+      if (
+        !["open", "mode", "stroke", "fill", "undo", "redo", "clear", "save", "close", "controls", "state"].includes(
+          op,
+        )
+      )
+        throw Error(
+          "Say what to do in the drawing app: open, mode, stroke, fill, undo, redo, clear, save, close",
+        );
+      s.op = op;
+      if (op === "mode") {
+        if (!["sketch", "paint", "watercolour"].includes(s.text))
+          throw Error("A drawing style is sketch, paint or watercolour");
+        s.mode = s.text;
+        delete s.text;
+      }
+      if (op === "stroke") {
+        const points = Array.isArray(s.points) ? s.points : null;
+        if (!points || points.length < 1 || points.length > 4000)
+          throw Error("A stroke needs between 1 and 4000 points");
+        s.points = points;
+        if (s.colour !== undefined) {
+          if (typeof s.colour !== "string" || !/^#[0-9a-f]{3,8}$/i.test(s.colour))
+            throw Error("A colour is a hex value such as #1b1b1f");
+        }
+        if (s.size !== undefined) {
+          const n = Number(s.size);
+          if (!Number.isFinite(n) || n < 1 || n > 400) throw Error("A brush size is 1 to 400");
+          s.size = n;
+        }
+        if (s.opacity !== undefined) {
+          const n = Number(s.opacity);
+          if (!Number.isFinite(n) || n <= 0 || n > 1) throw Error("Opacity is between 0 and 1");
+          s.opacity = n;
+        }
+      }
+      if (op === "fill") {
+        for (const field of ["x", "y"]) {
+          const n = Number(s[field]);
+          if (!Number.isFinite(n) || n < 0) throw Error("A fill needs where to fill");
+          s[field] = n;
+        }
+      }
     }
     if (a === "inspect") {
       if (s.text !== undefined) {

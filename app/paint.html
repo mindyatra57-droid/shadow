@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Shadow Studio</title>
+    <link rel="stylesheet" href="brand.css" />
+    <style>
+      :root {
+        --paper: #fbfaf7;
+        --ink: #1b1b1f;
+        --line: #8884;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; font: 14px/1.45 system-ui, sans-serif; color: var(--ink); background: #ecebe6; }
+      body { display: flex; flex-direction: column; }
+      header {
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+        padding: 8px 12px; background: #fff; border-bottom: 1px solid var(--line);
+      }
+      .group { display: flex; align-items: center; gap: 6px; padding-right: 10px; border-right: 1px solid var(--line); }
+      .group:last-child { border-right: 0; }
+      button, select, input[type="number"] {
+        font: inherit; padding: 6px 10px; border-radius: 9px; border: 1px solid var(--line);
+        background: #fff; color: inherit; cursor: pointer;
+      }
+      button[aria-pressed="true"] { background: var(--color-accent, #6d5bd0); border-color: transparent; color: #fff; }
+      button:disabled { opacity: .45; cursor: default; }
+      label { display: flex; align-items: center; gap: 6px; }
+      input[type="color"] { width: 34px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; }
+      .swatches { display: flex; gap: 4px; }
+      .swatches button { width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1px solid var(--line); }
+      main { flex: 1; display: grid; place-items: center; overflow: auto; padding: 18px; }
+      .paper {
+        position: relative; background: var(--paper); border-radius: 6px;
+        box-shadow: 0 10px 30px #0002, 0 1px 0 #fff inset;
+      }
+      canvas { display: block; border-radius: 6px; touch-action: none; cursor: crosshair; }
+      #status { font-size: 12px; opacity: .7; }
+      .grain { position: absolute; inset: 0; pointer-events: none; border-radius: 6px; opacity: .5;
+        background-image: radial-gradient(#0001 0.5px, transparent 0.6px); background-size: 3px 3px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="group" role="group" aria-label="Drawing style">
+        <button data-act="mode:sketch" data-mode="sketch" aria-pressed="true">Sketch</button>
+        <button data-act="mode:paint" data-mode="paint" aria-pressed="false">Paint</button>
+        <button data-act="mode:watercolour" data-mode="watercolour" aria-pressed="false">Watercolour</button>
+      </div>
+      <div class="group">
+        <label>Colour <input id="colour" type="color" value="#1b1b1f" data-act="colour" /></label>
+        <div class="swatches" id="swatches"></div>
+      </div>
+      <div class="group">
+        <label>Size <input id="size" type="range" min="1" max="120" value="8" data-act="size" /></label>
+        <label>Opacity <input id="opacity" type="range" min="5" max="100" value="100" data-act="opacity" /></label>
+      </div>
+      <div class="group">
+        <button id="undo" data-act="undo" disabled>Undo</button>
+        <button id="redo" data-act="redo" disabled>Redo</button>
+        <button id="clear" data-act="clear">Clear</button>
+      </div>
+      <div class="group">
+        <button id="save" data-act="save">Save to Desktop</button>
+        <span id="status" role="status" data-brand-keep></span>
+      </div>
+    </header>
+    <main>
+      <div class="paper" id="paper">
+        <canvas id="canvas" width="1400" height="900"></canvas>
+        <div class="grain"></div>
+      </div>
+    </main>
+    <script src="brand-data.js"></script>
+    <script src="paint-core.js"></script>
+    <script src="paint.js"></script>
+    <script src="brand-dom.js"></script>
+  </body>
+</html>
