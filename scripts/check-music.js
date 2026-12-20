@@ -80,6 +80,10 @@ app.whenReady().then(async () => {
     console.log("play:", JSON.stringify(await music.apply({ act: "play" })));
     await wait(700);
     console.log("state:", JSON.stringify(await music.state()));
+    // The name is asked for in the window, not by a browser prompt.
+    const asked = await music.apply({ act: "makePlaylist", name: "Study", fromShowing: false });
+    console.log("named playlist:", JSON.stringify(asked));
+    await wait(200);
     const shot = await music.capture();
     fs.writeFileSync(path.join(out, "music.png"), shot);
     console.log("shot bytes:", shot.length);

@@ -258,14 +258,18 @@ function watchConnection() {
     onOffline: () => {
       if (provider() === "here" || !localModelReady()) return;
       offlineProvider = provider();
-      config = { ...config, provider: "here" };
+      // Recorded, so a restart while the net is down does not leave him on the
+      // local model for good.
+      config = { ...config, provider: "here", providerBeforeOffline: offlineProvider };
       write(config);
       hub?.notify("note", "The internet dropped, so I am answering on the model on this PC.");
       refreshSettings();
     },
     onOnline: () => {
-      if (!offlineProvider) return;
-      config = { ...config, provider: offlineProvider };
+      const back = offlineProvider || config.providerBeforeOffline || null;
+      if (!back) return;
+      config = { ...config, provider: back };
+      delete config.providerBeforeOffline;
       offlineProvider = null;
       write(config);
       hub?.notify("note", "The internet is back, so I am on " + serviceName(provider()) + " again.");
@@ -1447,6 +1451,20 @@ function stop(message = "") {
   cancel();
   live?.close();
   live = null;
+  // Every window Shadow opened for him closes with the app, so nothing is left
+  // running behind a tray icon that is gone.
+  try {
+    studio.close();
+  } catch {}
+  try {
+    music.close();
+  } catch {}
+  try {
+    studyApps.close();
+  } catch {}
+  try {
+    apps.close?.();
+  } catch {}
   // Ends GNOME's screen sharing. Only a new command or voice session opens it.
   driver.close?.();
   // Release the OCR pool with the session; a new one is built on demand.

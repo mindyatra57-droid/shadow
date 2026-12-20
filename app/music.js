@@ -351,18 +351,44 @@ document.getElementById("all").onclick = () => {
   state.view = { kind: "all", name: "" };
   render();
 };
-document.getElementById("newPlaylist").onclick = () => {
-  const name = window.prompt("Playlist name");
-  if (name) window.MUSIC.apply({ act: "makePlaylist", name, fromShowing: false });
-};
-document.getElementById("queueAll").onclick = () => {
-  const name = window.prompt("Save this view as a playlist called");
-  if (name) window.MUSIC.apply({ act: "makePlaylist", name, fromShowing: true });
-};
-document.getElementById("addShowing").onclick = () => {
-  const name = window.prompt("Add these songs to the playlist called");
-  if (name) window.MUSIC.apply({ act: "addShowing", name });
-};
+// A name is asked for in the window itself: this app has no browser prompt to
+// fall back on, and a question he cannot answer is a button that does nothing.
+function askName(question, run) {
+  const bar = document.getElementById("ask");
+  const input = document.getElementById("askInput");
+  const go = document.getElementById("askGo");
+  const cancel = document.getElementById("askCancel");
+  document.getElementById("askWhat").textContent = question;
+  bar.hidden = false;
+  input.value = "";
+  input.focus();
+  const close = () => {
+    bar.hidden = true;
+    go.onclick = null;
+    cancel.onclick = null;
+    input.onkeydown = null;
+  };
+  go.onclick = () => {
+    const name = input.value.trim();
+    close();
+    if (name) run(name);
+  };
+  cancel.onclick = close;
+  input.onkeydown = (event) => {
+    if (event.key === "Enter") go.click();
+    if (event.key === "Escape") close();
+  };
+}
+document.getElementById("newPlaylist").onclick = () =>
+  askName("New playlist", (name) => window.MUSIC.apply({ act: "makePlaylist", name, fromShowing: false }));
+document.getElementById("queueAll").onclick = () =>
+  askName("Save this view as a playlist called", (name) =>
+    window.MUSIC.apply({ act: "makePlaylist", name, fromShowing: true }),
+  );
+document.getElementById("addShowing").onclick = () =>
+  askName("Add these songs to the playlist called", (name) =>
+    window.MUSIC.apply({ act: "addShowing", name }),
+  );
 document.getElementById("search").oninput = () => render();
 document.getElementById("toggle").onclick = () => window.MUSIC.apply({ act: "toggle" });
 document.getElementById("next").onclick = () => window.MUSIC.apply({ act: "next" });
