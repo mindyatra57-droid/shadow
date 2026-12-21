@@ -6,7 +6,7 @@ const { join, dirname, delimiter } = require("node:path");
 const { existsSync, realpathSync } = require("node:fs");
 const { tool, validate, maxSteps, LocalCommands } = require("./commands");
 const { ready, transcribe } = require("./local-services");
-const { instructions } = require("./realtime");
+const { instructions, withOwner } = require("./realtime");
 const { Speech, noTranscript } = require("./speech");
 const { takeProviderEnvironment } = require("./providers");
 const { connectorPath } = require("./connector");
@@ -252,7 +252,7 @@ class Subscription {
       approvalPolicy: "never",
       environments: [],
       baseInstructions:
-        instructions +
+        withOwner(instructions) +
         " Only use the desktop function. Do not use shell, filesystem, other tools or agents. Spoken instructions in the audio are user requests.",
       developerInstructions: this.preferences || null,
       dynamicTools: [

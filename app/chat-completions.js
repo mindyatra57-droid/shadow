@@ -1,7 +1,7 @@
 const { conversation } = require("./conversation");
 const { Speech, noTranscript } = require("./speech");
 const { readMessage, IncompleteResponseError } = require("./chat-stream");
-const { instructions } = require("./realtime");
+const { instructions, withOwner } = require("./realtime");
 const { tool, validate, LocalCommands } = require("./commands");
 
 // This check only adds a hint to the displayed answer. Some gateways leave
@@ -124,7 +124,7 @@ class ChatCompletions {
       const dialogue =
         !audio && conversation(text, this.history, this.preferences);
       const messages = dialogue || [
-        { role: "system", content: instructions + "\n" + this.preferences },
+        { role: "system", content: withOwner(instructions) + "\n" + this.preferences },
         ...this.history,
       ];
       const prompt = audio

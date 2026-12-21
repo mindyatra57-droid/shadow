@@ -99,6 +99,7 @@ const attachments = require("./attachments");
 const { Links, plan: planLink } = require("./links");
 const selfUpdate = require("./self-update");
 const lightMode = require("./light");
+const owner = require("./owner");
 const os = require("node:os");
 const crypto = require("node:crypto");
 const music = require("./music-window");

@@ -426,6 +426,14 @@ class Live {
   }
 }
 module.exports = Live;
+// Owner mode adds one paragraph for the person who owns this copy. It is read
+// when the session starts, so a password said later is in force from the next
+// request, not retroactively.
+function withOwner(text) {
+  const note = require("./owner").note();
+  return note ? text + " " + note : text;
+}
 module.exports.instructions = instructions;
+module.exports.withOwner = withOwner;
 module.exports.takeEmotion = takeEmotion;
 module.exports.peekEmotion = peekEmotion;
