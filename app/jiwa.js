@@ -4,6 +4,10 @@ const path = require("node:path"),
   { spawn } = require("node:child_process");
 
 const { translateCommand, search } = require("./jiwa-commands");
+// shouldRearm is used by the re-arm timer below, which is a function of its own:
+// requiring it inside enableWake() left it out of scope here, and every re-arm
+// threw "shouldRearm is not defined".
+const { shouldRearm } = require("./wake");
 function chrome() {
   for (const key of ["ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"]) {
     const root = process.env[key];
@@ -128,7 +132,7 @@ function start(adapter) {
   function enableWake(cloud) {
     wakeMode = cloud ? "live" : "local";
     saveWake(wakeMode);
-    const { Listener, shouldRearm } = require("./wake");
+    const { Listener } = require("./wake");
     const session = new Listener();
     const { SystemRoot, APPDATA, LOCALAPPDATA, USERPROFILE, TEMP, PATH } =
       process.env;
@@ -332,6 +336,17 @@ function start(adapter) {
   w.removeMenu();
   w.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   w.webContents.on("will-navigate", (e) => e.preventDefault());
+  // This window is a page too. If its page dies, bring it back rather than
+  // leaving a dead window on screen with nothing in it.
+  w.webContents.on("render-process-gone", (event, details) => {
+    notify("error", "The dashboard stopped (" + (details && details.reason) + ") and is reloading.");
+    if (!w.isDestroyed())
+      setTimeout(() => {
+        try {
+          w.reload();
+        } catch {}
+      }, 400);
+  });
   let generation = 0,
     lab,
     openingPage = false,
