@@ -96,10 +96,11 @@ const { Notes } = require("./notes");
 const knowledge = require("./knowledge");
 const studio = require("./studio");
 const attachments = require("./attachments");
-const { Links, plan: planLink } = require("./links");
+const { Links, plan: planLink, rewrite: rewriteLinks } = require("./links");
 const selfUpdate = require("./self-update");
 const lightMode = require("./light");
 const owner = require("./owner");
+const intents = require("./local-intents");
 const os = require("node:os");
 const crypto = require("node:crypto");
 const music = require("./music-window");
@@ -550,6 +551,17 @@ function end(kind, data) {
   // The practice in setup moves on when a request has worked.
   setup?.ended(kind);
 }
+// A step that was refused is not an answer. Whatever the model does with a
+// tool's error text, the person hears a sentence in their own language.
+const RAW_REFUSAL =
+  /^(?:Invalid text|Invalid text for this app|Invalid text for the editor|Unsupported app|Unsupported action[^\n]*|Unsupported shortcut|Unsupported window target|Expected 1[–-]\d+ actions)$/i;
+function spoken(message) {
+  const said = String(message ?? "").trim();
+  if (!said || !RAW_REFUSAL.test(said)) return message;
+  return languageCode(config.language) === "en"
+    ? "That did not come through as something I can do. Say it again, a little more plainly?"
+    : "Yeh request mere samajh mein nahi aayi. Thoda saaf batao kya karna hai?";
+}
 // Messages reach us translated. Keep the original to tell what went wrong.
 const originals = new Map();
 const trace = (text, values) => {
@@ -561,7 +573,11 @@ const trace = (text, values) => {
 // The request as it was typed or heard, so nobody has to repeat it.
 let request = "",
   acted = false;
+// When the owner gate or the language was last answered without a model, so a
+// transcript that arrives in fragments is not answered once per fragment.
+let directAt = 0;
 function problem(message) {
+  message = spoken(message);
   const original = originals.get(message) || message;
   if (original === "Action cancelled") {
     if (!answered || answered.why === "stop") return;
@@ -1529,6 +1545,7 @@ function listeningTip() {
     : tr("Opensky · Listening");
 }
 function finish(message, kind = "done") {
+  message = spoken(message);
   // What was asked and what came of it, kept before anything else.
   try {
     const asked = String(request || "").trim();
@@ -1820,7 +1837,17 @@ function progress(text) {
   ui("answering", text);
 }
 let executing;
+// "mera portfolio khol de" is his own page, not a program called portfolio.
+// The stored address wins, and a page of his is never searched for.
+function withLinks(steps) {
+  try {
+    return rewriteLinks(personalLinks(), steps);
+  } catch {
+    return steps;
+  }
+}
 async function act(steps, localOnly = false) {
+  steps = withLinks(steps);
   validate(steps);
   if (!steps.every((s) => ["label", "line", "box", "wait"].includes(s.action)))
     acted = true;
@@ -1849,6 +1876,12 @@ async function keyboardTarget(signal) {
   return target;
 }
 async function execute(steps, localOnly, resolveStep) {
+  if (steps.every((step) => ["owner", "language"].includes(step?.action)))
+    return steps
+      .map((step) =>
+        step.action === "owner" ? ownerStep(step) : languageStep(step),
+      )
+      .join(" ");
   disarm();
   if (!localOnly) shortcuts.reset();
   const token = epoch;
@@ -2151,6 +2184,12 @@ async function execute(steps, localOnly, resolveStep) {
           : "Saved " + path.basename(file);
         continue;
       }
+      if (a === "open" && s.url) {
+        await shell.openExternal(s.url);
+        result = "Opened " + s.url + ".";
+        hub?.notify("step", result);
+        continue;
+      }
       if (a === "open") {
         const outcome = await openAny(s.text);
         if (!localOnly) await delay(220);
@@ -2262,6 +2301,11 @@ async function execute(steps, localOnly, resolveStep) {
             ok: true,
           });
         } catch {}
+        continue;
+      }
+      if (a === "owner" || a === "language") {
+        result = a === "owner" ? ownerStep(s) : languageStep(s);
+        hub?.notify("step", result);
         continue;
       }
       if (a === "contact") {
@@ -3721,6 +3765,21 @@ function connect(voiceSession = false) {
       const words = latin(text).slice(-160);
       ui("heard", words);
       hub?.notify("heard", words);
+      // The owner gate and the language are answered on the words themselves,
+      // not left to a model's judgement: he said it, and it has to work with
+      // any model connected, or with none.
+      if (Date.now() - directAt < 4000) return;
+      const direct = intents.resolve(text, {
+        english: languageCode(config.language) === "en",
+      });
+      if (!direct || direct.kind === "maker") return;
+      directAt = Date.now();
+      const said =
+        direct.kind === "owner"
+          ? ownerStep({ op: direct.op })
+          : languageStep({ text: direct.code });
+      cancel();
+      finish(said, "done");
     },
     playAudio: (chunk) => {
       if (voice && config.liveReplies !== false && !reviewing())
@@ -4191,6 +4250,38 @@ function queuedEnded(task, ok, reason) {
   if (ok) hub?.acknowledge("neutral");
 }
 
+// Owner mode: the owner password said once marks this session as his, and the
+// persona follows it. Nothing else about the app changes.
+function ownerStep(step) {
+  const english = languageCode(config.language) === "en";
+  if ((step && step.op) === "off") {
+    owner.leave();
+    return english
+      ? "Owner mode off. Back to how I talk to anyone."
+      : "Owner mode off. Ab main sabse normal baat karunga.";
+  }
+  owner.enter();
+  return english
+    ? "Owner mode on. I will name real bugs, answer your development questions with the actual files, and self-update is yours."
+    : "Owner mode on. Ab main real bugs seedha bataunga, apne code ke sawaal theek se answer karunga, aur self-update tumhara hai.";
+}
+
+// Hindi and Hinglish by default, English only when he asks for it.
+function languageStep(step) {
+  const code = step && step.text === "en" ? "en" : "hi-Latn";
+  try {
+    write({ ...config, language: code });
+  } catch {
+    config = { ...config, language: code };
+  }
+  try {
+    ui("prefs", settings());
+  } catch {}
+  return code === "en"
+    ? "English from now on. Say \"Hindi mein bolo\" when you want Hinglish back."
+    : "Hinglish from now on: Hindi in Roman letters, English words mixed in.";
+}
+
 async function run(input, attached = []) {
   let files = [];
   if (attached.length) {
@@ -4206,6 +4297,17 @@ async function run(input, attached = []) {
       end("reply", "I could not open what you attached: " + error.message);
       return;
     }
+  }
+  // Owner mode, the language, and who made him are answered here, before a
+  // model is asked, because these are the ones that must not depend on one.
+  const direct = intents.resolve(String(input || "").trim(), {
+    english: languageCode(config.language) === "en",
+  });
+  if (direct) {
+    if (direct.kind === "owner") end("done", ownerStep({ op: direct.op }));
+    else if (direct.kind === "language") end("done", languageStep({ text: direct.code }));
+    else if (direct.kind === "maker") end("reply", direct.reply);
+    return;
   }
   // His own links open by the name he calls them, before any model is asked:
   // "mera Instagram kholo" is his profile, not a search and not the home page.
@@ -4270,10 +4372,11 @@ async function run(input, attached = []) {
     return;
   }
   // Setting the owner key, once.
-  const owner = /^(?:owner key|mera key)\s+(.+)$/i.exec(String(input || "").trim());
-  if (owner) {
+  const ownerSet = /^(?:owner key|mera key)\s+(.+)$/i.exec(String(input || "").trim());
+  if (ownerSet) {
     try {
-      setOwnerKey(owner[1].trim());
+      setOwnerKey(ownerSet[1].trim());
+      owner.enter();
       end("done", "Owner key saved on this PC. Self-update is yours alone.");
     } catch (error) {
       end("reply", "I did not save that key: " + plain(error));
@@ -4683,6 +4786,7 @@ else
     if (!waylandOnly)
       config = {
         slow: true,
+        language: config.language || "hi-Latn",
         ...config,
         onboarded: true,
         reviewMode: config.reviewMode || "never",

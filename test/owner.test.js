@@ -27,6 +27,6 @@ test("the persona carries the owner paragraph only when the owner is talking", (
   assert.equal(withOwner(instructions), instructions);
   owner.enter();
   assert.ok(withOwner(instructions).length > instructions.length);
-  assert.match(withOwner(instructions), /talking to your owner/);
+  assert.match(withOwner(instructions), /Owner mode is on: you are talking to Dhairy Vairagi/);
   owner.leave();
 });

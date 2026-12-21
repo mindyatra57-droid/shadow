@@ -415,6 +415,8 @@ const actions = [
   "animate",
   "reel",
   "contact",
+  "owner",
+  "language",
   "inspect",
   "apk",
   "serve",
@@ -650,6 +652,16 @@ const abilityLines = [
     covers: ["reader", "notepad", "flashcards"],
     phrase:
       "read a PDF page by page in its own reader and say plainly when a PDF is only pictures, keep general notes and find them again, and make flashcards from a note or a page and ask them back in a study screen",
+  },
+  {
+    covers: ["owner"],
+    phrase:
+      "open owner mode when the person who owns this copy says the owner password or says he is the owner, and close it when he says so",
+  },
+  {
+    covers: ["language"],
+    phrase:
+      "speak Hindi and Hinglish by default, and switch to English, or back, when he asks for it",
   },
   {
     covers: ["token"],
@@ -1339,6 +1351,25 @@ function validate(steps, limit = maxSteps) {
       }
       if (op === "repeat" && s.mode !== undefined && !["off", "all", "one"].includes(s.mode))
         throw Error("Repeat is off, all or one");
+    }
+    if (a === "owner") {
+      // Owner mode is the person who owns this copy saying so. It changes what
+      // Shadow is told about who it is talking to, and nothing else.
+      const op = s.op || "on";
+      if (!["on", "off"].includes(op))
+        throw Error("Say whether owner mode goes on or off");
+      s.op = op;
+    }
+    if (a === "language") {
+      // Hindi and Hinglish are the default; English only when he asks for it.
+      const wanted = String(s.text || "").trim().toLowerCase();
+      const code = /^(?:hi|hi-latn|hindi|hinglish)$/.test(wanted)
+        ? "hi-Latn"
+        : /^(?:en|english|angrezi)$/.test(wanted)
+          ? "en"
+          : "";
+      if (!code) throw Error("Say the language: hindi or english");
+      s.text = code;
     }
     if (a === "role") {
       if (typeof s.text !== "string" || !s.text.trim() || s.text.length > 80)

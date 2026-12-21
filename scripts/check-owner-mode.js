@@ -1,0 +1,71 @@
+// Owner mode and his two pages, checked the way the app itself resolves them:
+// the words he says, the prompt a model would receive, and the step that opens
+// his page. No model is connected here, which is the point: none of these
+// answers depends on one.
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const intents = require("../app/local-intents");
+const owner = require("../app/owner");
+const { instructions, withOwner } = require("../app/realtime");
+const { Links, rewrite } = require("../app/links");
+const { validate } = require("../app/commands");
+
+const PORTFOLIO = "https://dhairy-portfolio.vercel.app/";
+const INSTAGRAM = "https://www.instagram.com/webdeveloper1108";
+
+const store = new Links({
+  file: path.join(fs.mkdtempSync(path.join(os.tmpdir(), "shadow-owner-")), "links.json"),
+});
+
+const gate = [
+  "owner password",
+  "main tera owner hoon",
+  "main tera owner hoon, mujhe owner mode pe bhejna hai",
+  "owner mode on karo",
+  "i am the owner",
+].map((said) => ({ said, ...(intents.resolve(said) || {}) }));
+
+const language = ["Hindi mein bolna", "bolo english mein", "Hindi film chalao"].map((said) => ({
+  said,
+  ...(intents.resolve(said) || {}),
+}));
+
+const pages = [
+  { action: "open", text: "portfolio" },
+  { action: "open", text: "mera portfolio khol de" },
+  { action: "web", op: "search", text: "dhairy vairagi portfolio" },
+  { action: "open", text: "dhairyvairagi.portfolio.com" },
+  { action: "open", text: "mera instagram khol" },
+  { action: "web", op: "open", text: "dhairyvairagi.instagram.com" },
+].map((step) => {
+  const [out] = rewrite(store, [step]);
+  let accepted = true;
+  try {
+    validate([{ ...out }]);
+  } catch {
+    accepted = false;
+  }
+  return { ...step, became: out.action, url: out.url, accepted };
+});
+
+owner.leave();
+const off = withOwner(instructions);
+owner.enter();
+const on = withOwner(instructions);
+
+console.log(
+  "AUDIT-JSON " +
+    JSON.stringify({
+      gate,
+      language,
+      pages,
+      portfolio: store.list().find((one) => one.id === "portfolio").url,
+      instagram: store.list().find((one) => one.id === "instagram").url,
+      ownerParagraphOff: off === instructions,
+      ownerParagraphOn: on.length > instructions.length,
+      assertsOwnerMode: /Owner mode is on/.test(on) && /this build does have one/.test(on),
+      forbidsInventedAddress: /Never build a web address out of his name/.test(instructions),
+      makerReply: (intents.resolve("tumhe kisne banaya") || {}).reply || "",
+    }),
+);

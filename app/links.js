@@ -212,4 +212,55 @@ function plan(store, text) {
   return { kind: "none" };
 }
 
-module.exports = { Links, DEFAULTS, clean, tidy, plan, TRACKING };
+// A model's steps, with his own pages put back to their stored address.
+//
+// Two things go wrong without this: an "open portfolio" step that names a
+// program instead of his page, and a web lookup that searches for him or builds
+// an address out of his name ("dhairyvairagi.portfolio.com" is not a page). A
+// page of his is opened at the address kept for it, and nothing is composed.
+function rewrite(store, steps) {
+  if (!Array.isArray(steps)) return steps;
+  const byId = (id) => {
+    try {
+      return store.read().find((entry) => entry.id === id) || null;
+    } catch {
+      return null;
+    }
+  };
+  // Only the two pages, by the words that mean them, with no search veto: a
+  // lookup of his portfolio is still his portfolio.
+  const page = (text) => {
+    const said = tidy(text);
+    if (!said) return null;
+    if (/\b(?:portfolio|website|web site|my site|mera site)\b/.test(said))
+      return byId("portfolio");
+    if (/\b(?:instagram|insta)\b/.test(said)) return byId("instagram");
+    return null;
+  };
+  return steps.map((step) => {
+    const action = step && step.action;
+    if (typeof step?.text !== "string" || !step.text.trim()) return step;
+    if (action === "open" || action === "web") {
+      const entry = page(step.text);
+      if (!entry) {
+        if (action !== "open") return step;
+        // Any other saved link still opens by the name he calls it.
+        try {
+          const hit = store.match(step.text);
+          return hit ? { ...step, text: hit.entry.name, url: hit.url } : step;
+        } catch {
+          return step;
+        }
+      }
+      return {
+        action: "open",
+        text: entry.name,
+        url: entry.url,
+        effect: step.effect || "none",
+      };
+    }
+    return step;
+  });
+}
+
+module.exports = { Links, DEFAULTS, clean, tidy, plan, rewrite, TRACKING };

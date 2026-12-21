@@ -1,7 +1,7 @@
 const { conversation } = require("./conversation");
 const { LocalCommands, validate, tool } = require("./commands");
 const { pointTarget } = require("./controls/map");
-const { instructions } = require("./realtime");
+const { instructions, withOwner } = require("./realtime");
 
 const { Speech, noTranscript } = require("./speech");
 const {
@@ -280,7 +280,7 @@ class LocalVision {
               {
                 role: "system",
                 content:
-                  instructions +
+                  withOwner(instructions) +
                   (this.here
                     ? taskRules
                     : ' Reply with JSON only, {"answer":"short final answer","steps":[]} or {"answer":"","steps":[{"action":"scroll","dy":600}]}. ' +

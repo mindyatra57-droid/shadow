@@ -160,6 +160,37 @@ if (want("1")) {
   }
 }
 
+// 8b. owner mode and his two pages, on the words he actually says
+if (want("1")) {
+  ran.push("check-owner-mode");
+  const out = spawnSync(
+    process.execPath,
+    [path.join(root, "scripts", "check-owner-mode.js")],
+    { cwd: root, encoding: "utf8", timeout: 30000 },
+  );
+  const result = marked(out.stdout || "");
+  if (!result) fail("owner mode", "no result");
+  else {
+    const portfolio = "https://dhairy-portfolio.vercel.app/";
+    const instagram = "https://www.instagram.com/webdeveloper1108";
+    if (result.portfolio !== portfolio) fail("owner mode", "the portfolio address is not his: " + result.portfolio);
+    if (result.instagram !== instagram) fail("owner mode", "the Instagram address is not his: " + result.instagram);
+    for (const one of result.gate)
+      if (one.kind !== "owner" || one.op !== "on")
+        fail("owner mode", '"' + one.said + '" did not open the gate');
+    for (const one of result.pages) {
+      const wanted = /instagram/i.test(one.text) ? instagram : portfolio;
+      if (one.became !== "open" || one.url !== wanted)
+        fail("owner mode", '"' + one.text + '" became ' + one.became + " " + one.url);
+      if (!one.accepted) fail("owner mode", '"' + one.text + '" is not a step the app accepts');
+    }
+    if (!result.ownerParagraphOff) fail("owner mode", "the owner paragraph is there without the gate");
+    if (!result.ownerParagraphOn) fail("owner mode", "the owner paragraph is missing after the gate");
+    if (!result.assertsOwnerMode) fail("owner mode", "the owner persona does not say owner mode exists");
+    if (!result.forbidsInventedAddress) fail("owner mode", "the prompt still allows an invented address");
+  }
+}
+
 // 9. his own links, by the name he calls them
 if (want("1")) {
   ran.push("check-links");
