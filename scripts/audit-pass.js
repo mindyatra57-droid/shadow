@@ -176,8 +176,14 @@ if (want("1")) {
     if (result.portfolio !== portfolio) fail("owner mode", "the portfolio address is not his: " + result.portfolio);
     if (result.instagram !== instagram) fail("owner mode", "the Instagram address is not his: " + result.instagram);
     for (const one of result.gate)
-      if (one.kind !== "owner" || one.op !== "on")
-        fail("owner mode", '"' + one.said + '" did not open the gate');
+      if (one.kind !== "owner" || one.op !== "ask")
+        fail("owner mode", '"' + one.said + '" did not ask for the password');
+    if (result.asked?.op !== "ask") fail("owner mode", "asking for owner mode did not ask for the password");
+    if (!result.waiting) fail("owner mode", "asking for the password switched owner mode on by itself");
+    if (result.wrong) fail("owner mode", "a wrong password was accepted");
+    if (!result.right) fail("owner mode", "the right password was not accepted");
+    if (!result.panelOk) fail("owner mode", "the owner panel is missing its records or its privacy line");
+    if (result.panelPanel?.op !== "panel") fail("owner mode", '"owner panel" did not open the panel');
     for (const one of result.pages) {
       const wanted = /instagram/i.test(one.text) ? instagram : portfolio;
       if (one.became !== "open" || one.url !== wanted)

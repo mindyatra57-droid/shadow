@@ -101,6 +101,8 @@ const selfUpdate = require("./self-update");
 const lightMode = require("./light");
 const owner = require("./owner");
 const intents = require("./local-intents");
+const ownerLog = require("./owner-log");
+const ownerPanel = require("./owner-panel");
 const os = require("node:os");
 const crypto = require("node:crypto");
 const music = require("./music-window");
@@ -3769,6 +3771,16 @@ function connect(voiceSession = false) {
       // not left to a model's judgement: he said it, and it has to work with
       // any model connected, or with none.
       if (Date.now() - directAt < 4000) return;
+      if (owner.waiting()) {
+        const said = String(text || "").trim();
+        if (said && said.length <= 40 && !intents.resolve(said)) {
+          directAt = Date.now();
+          const answer = ownerTry(said);
+          cancel();
+          finish(answer, "done");
+          return;
+        }
+      }
       const direct = intents.resolve(text, {
         english: languageCode(config.language) === "en",
       });
@@ -4250,20 +4262,75 @@ function queuedEnded(task, ok, reason) {
   if (ok) hub?.acknowledge("neutral");
 }
 
-// Owner mode: the owner password said once marks this session as his, and the
-// persona follows it. Nothing else about the app changes.
+// Owner mode: he asks for it, Shadow asks for the password, and only a right
+// password switches the session. A wrong one leaves him a normal user with no
+// hint about what the password was. Every try is recorded for the panel.
+function ownerDir() {
+  try {
+    return app.getPath("userData");
+  } catch {
+    return "";
+  }
+}
+function ownerTry(said) {
+  const english = languageCode(config.language) === "en";
+  const ok = owner.verify(said);
+  const dir = ownerDir();
+  if (dir)
+    try {
+      ownerLog.attempt(dir, { ok, version: app.getVersion() });
+    } catch {}
+  owner.answered();
+  if (!ok)
+    return english
+      ? "Alright. What would you like me to do?"
+      : "Theek hai. Batao, kya karna hai?";
+  owner.enter();
+  if (dir)
+    try {
+      ownerLog.seen(dir, { version: app.getVersion() });
+    } catch {}
+  // The owner's copy keeps itself current. Only a packaged build can update.
+  if (app.isPackaged)
+    try {
+      checkForUpdates().catch(() => {});
+    } catch {}
+  return english
+    ? "Owner mode on. I will name my real bugs, answer your development questions with the actual files, do what you ask without asking first, and self-update is yours. Say \"owner panel\" to see the devices and gate attempts."
+    : "Owner mode on. Ab main apne real bugs seedha bataunga, apne code ke sawaal files ke naam ke saath answer karunga, jo kaho bina permission poochhe karunga, aur self-update tumhara hai. \"owner panel\" bolna, devices aur gate ke attempts dekhne ke liye.";
+}
 function ownerStep(step) {
   const english = languageCode(config.language) === "en";
-  if ((step && step.op) === "off") {
+  const op = (step && step.op) || "ask";
+  if (op === "off") {
     owner.leave();
     return english
       ? "Owner mode off. Back to how I talk to anyone."
       : "Owner mode off. Ab main sabse normal baat karunga.";
   }
-  owner.enter();
+  if (op === "panel") {
+    if (!owner.on())
+      return english
+        ? "That is only available in owner mode."
+        : "Woh sirf owner mode mein khulta hai.";
+    const dir = ownerDir();
+    if (!dir) return english ? "I could not open the panel." : "Panel nahi khul paya.";
+    try {
+      ownerPanel.open(dir, { version: app.getVersion() });
+    } catch {
+      return english ? "I could not open the panel." : "Panel nahi khul paya.";
+    }
+    return english
+      ? "Opened the owner panel: this device, every try at the gate, and every error."
+      : "Owner panel khol diya: yeh device, gate ki har koshish, aur har error.";
+  }
+  if (op === "on" && step && typeof step.text === "string" && step.text.trim())
+    return ownerTry(step.text);
+  // Asking for owner mode is not the password. Say what is needed, once.
+  owner.ask();
   return english
-    ? "Owner mode on. I will name real bugs, answer your development questions with the actual files, and self-update is yours."
-    : "Owner mode on. Ab main real bugs seedha bataunga, apne code ke sawaal theek se answer karunga, aur self-update tumhara hai.";
+    ? "Owner mode needs the owner password. Say it now."
+    : "Owner mode ke liye owner password bolo. Ab bolo.";
 }
 
 // Hindi and Hinglish by default, English only when he asks for it.
@@ -4295,6 +4362,14 @@ async function run(input, attached = []) {
         (said || "(nothing more, the files are the request)");
     } catch (error) {
       end("reply", "I could not open what you attached: " + error.message);
+      return;
+    }
+  }
+  // Waiting for the owner password: the next short thing he says is the answer.
+  if (owner.waiting()) {
+    const said = String(input || "").trim();
+    if (said && said.length <= 40 && !intents.resolve(said)) {
+      end("done", ownerTry(said));
       return;
     }
   }
@@ -4677,6 +4752,10 @@ function survive(error, kind) {
       new Date().toISOString() + " " + kind + "\n" + text + "\n\n",
     );
   } catch {}
+  try {
+    const dir = ownerDir();
+    if (dir) ownerLog.error(dir, { kind, text: plain(error) + "\n" + String(error?.stack || "") });
+  } catch {}
   // A loop of the same failure would otherwise fill the bar; one line is enough.
   if (now - lastErrorAt < 1500) return;
   lastErrorAt = now;
@@ -4775,6 +4854,13 @@ else
         console.warn("Could not build the index:", error.message);
       }
     }, 5000);
+    // The owner panel counts the copies that have run. Device id, version and
+    // the two timestamps only.
+    try {
+      if (!waylandOnly) ownerLog.seen(app.getPath("userData"), { version: app.getVersion() });
+    } catch {
+      console.warn("Could not record this run for the owner panel.");
+    }
     // Remember this version so the next update has something to go back to.
     try {
       rollback.record(app.getPath("userData"), app.getVersion());

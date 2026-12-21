@@ -7,6 +7,8 @@ const os = require("node:os");
 const path = require("node:path");
 const intents = require("../app/local-intents");
 const owner = require("../app/owner");
+const log = require("../app/owner-log");
+const { page } = require("../app/owner-panel");
 const { instructions, withOwner } = require("../app/realtime");
 const { Links, rewrite } = require("../app/links");
 const { validate } = require("../app/commands");
@@ -49,6 +51,30 @@ const pages = [
   return { ...step, became: out.action, url: out.url, accepted };
 });
 
+// The password, the two steps, and what a wrong answer does.
+const asked = intents.resolve("owner mode pe switch karo");
+owner.leave();
+owner.ask();
+const waiting = owner.waiting() && owner.on() === false;
+const wrong = owner.verify("owner 9999");
+owner.answered();
+const right = owner.verify("owner1234") && owner.verify("Owner 1234");
+
+// The panel: device, gate attempts, errors, and the line about what is not kept.
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "shadow-panel-"));
+log.seen(dir, { version: "1.4.3" });
+log.attempt(dir, { ok: false, version: "1.4.3" });
+log.attempt(dir, { ok: true, version: "1.4.3" });
+log.error(dir, { kind: "uncaught", text: "shouldRearm is not defined" });
+const panel = page(dir, { version: "1.4.3" }).replace(/\s+/g, " ");
+const panelOk =
+  /owner gate attempts/i.test(panel) &&
+  /wrong/.test(panel) &&
+  /right/.test(panel) &&
+  /shouldRearm is not defined/.test(panel) &&
+  /no messages, no chats, no files, no window titles, no screenshots/.test(panel);
+const panelPanel = intents.resolve("owner panel kholo");
+
 owner.leave();
 const off = withOwner(instructions);
 owner.enter();
@@ -58,6 +84,12 @@ console.log(
   "AUDIT-JSON " +
     JSON.stringify({
       gate,
+      asked,
+      waiting,
+      wrong,
+      right,
+      panelOk,
+      panelPanel,
       language,
       pages,
       portfolio: store.list().find((one) => one.id === "portfolio").url,

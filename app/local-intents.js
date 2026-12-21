@@ -68,10 +68,12 @@ const MAKER_REPLY_EN =
 function resolve(text, { english: englishReply = false } = {}) {
   const said = tidy(text);
   if (!said || said.length > 160) return null;
+  if (/\b(?:owner|admin)\s+panel\b|\bpanel\s+kholo\b/.test(said))
+    return { kind: "owner", op: "panel" };
   if (OWNER_OFF.some((one) => one.test(said)))
     return { kind: "owner", op: "off" };
   if (OWNER_ON.some((one) => one.test(said)))
-    return { kind: "owner", op: "on" };
+    return { kind: "owner", op: "ask" };
   if (MAKER.some((one) => one.test(said)))
     return { kind: "maker", reply: englishReply ? MAKER_REPLY_EN : MAKER_REPLY };
   // A language sentence is only about the language: once the language word and

@@ -656,7 +656,7 @@ const abilityLines = [
   {
     covers: ["owner"],
     phrase:
-      "open owner mode when the person who owns this copy says the owner password or says he is the owner, and close it when he says so",
+      "ask for the owner password when he wants owner mode, open it only when the password is right, close it when he says so, and show the owner panel of devices, gate attempts and errors",
   },
   {
     covers: ["language"],
@@ -1353,12 +1353,20 @@ function validate(steps, limit = maxSteps) {
         throw Error("Repeat is off, all or one");
     }
     if (a === "owner") {
-      // Owner mode is the person who owns this copy saying so. It changes what
-      // Shadow is told about who it is talking to, and nothing else.
-      const op = s.op || "on";
-      if (!["on", "off"].includes(op))
-        throw Error("Say whether owner mode goes on or off");
+      // Owner mode: he asks for it, the password opens it, and the panel shows
+      // what happened. It changes what Shadow is told about who it is talking
+      // to, and nothing else.
+      const op = s.op || "ask";
+      if (!["ask", "on", "off", "panel"].includes(op))
+        throw Error("Say whether owner mode goes on, goes off, or opens the panel");
       s.op = op;
+      if (s.text !== undefined) {
+        if (typeof s.text !== "string" || s.text.length > 60)
+          throw Error("That is not the owner password");
+        s.text = s.text.trim();
+      }
+      if (op === "on" && !s.text)
+        throw Error("Ask for the password first, then send it with op on");
     }
     if (a === "language") {
       // Hindi and Hinglish are the default; English only when he asks for it.

@@ -6,6 +6,35 @@
 // the session by the owner password and by nothing else.
 let active = false;
 
+// The default password this build ships with. He can replace it with his own
+// key later; until he does, this is what opens the gate.
+const PASSWORD = "owner1234";
+// Waiting for the password, for a short while after he asks for owner mode.
+let askedAt = 0;
+const WAIT = 120000;
+
+function ask() {
+  askedAt = Date.now();
+  return askedAt;
+}
+
+function waiting() {
+  return askedAt > 0 && Date.now() - askedAt < WAIT;
+}
+
+function answered() {
+  askedAt = 0;
+}
+
+// What he said, compared with the password, ignoring how it was transcribed:
+// "owner 1234" and "Owner1234" are the same answer.
+function verify(said) {
+  const text = String(said || "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, "");
+  return text === PASSWORD;
+}
+
 function enter() {
   active = true;
   return active;
@@ -41,4 +70,4 @@ function note() {
   );
 }
 
-module.exports = { enter, leave, on, note };
+module.exports = { enter, leave, on, note, ask, waiting, answered, verify, PASSWORD };

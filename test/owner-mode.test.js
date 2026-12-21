@@ -30,13 +30,14 @@ test("the owner gate opens on the words he actually says, and closes when he say
   for (const said of opens) {
     const hit = intents.resolve(said);
     assert.equal(hit?.kind, "owner", said);
-    assert.equal(hit.op, "on", said);
+    assert.equal(hit.op, "ask", said);
   }
   for (const said of ["owner mode band karo", "owner mode off"]) {
     const hit = intents.resolve(said);
     assert.equal(hit?.kind, "owner", said);
     assert.equal(hit.op, "off", said);
   }
+  assert.equal(intents.resolve("owner panel kholo")?.op, "panel");
   assert.equal(intents.resolve("kal ki meeting yaad hai?"), null);
 });
 
@@ -110,9 +111,50 @@ test("owner mode and the language are steps the model can actually send", () => 
   const actions = tool.parameters.properties.steps.items.properties.action.enum;
   assert.ok(actions.includes("owner"));
   assert.ok(actions.includes("language"));
-  assert.doesNotThrow(() => validate([{ action: "owner", op: "on", effect: "none" }]));
+  assert.doesNotThrow(() => validate([{ action: "owner", op: "ask", effect: "none" }]));
+  assert.doesNotThrow(() => validate([{ action: "owner", op: "panel", effect: "none" }]));
+  assert.doesNotThrow(() => validate([{ action: "owner", op: "on", text: "owner1234", effect: "none" }]));
+  // A password has to be asked for and then sent: no empty on, and a wrong one
+  // is refused by the app, not by the model.
+  assert.throws(() => validate([{ action: "owner", op: "on", effect: "none" }]));
   assert.doesNotThrow(() => validate([{ action: "owner", op: "off", effect: "none" }]));
   assert.doesNotThrow(() => validate([{ action: "language", text: "hi-Latn", effect: "none" }]));
   assert.doesNotThrow(() => validate([{ action: "language", text: "en", effect: "none" }]));
   assert.throws(() => validate([{ action: "language", text: "klingon", effect: "none" }]));
+});
+
+test("the owner password is the one he set, and a wrong one opens nothing", () => {
+  const owner = require("../app/owner");
+  assert.equal(owner.verify("owner1234"), true);
+  assert.equal(owner.verify("Owner 1234"), true);
+  assert.equal(owner.verify("owner 12345"), false);
+  assert.equal(owner.verify(""), false);
+  // Asking is a state, not a mode: the gate stays shut until the answer.
+  owner.leave();
+  owner.ask();
+  assert.equal(owner.waiting(), true);
+  assert.equal(owner.on(), false);
+  owner.answered();
+  assert.equal(owner.waiting(), false);
+});
+
+test("the owner panel keeps device and gate records, and says what it does not keep", () => {
+  const log = require("../app/owner-log");
+  const { page } = require("../app/owner-panel");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "shadow-panel-"));
+  log.seen(dir, { version: "1.4.3" });
+  log.seen(dir, { version: "1.4.3" });
+  log.attempt(dir, { ok: false, version: "1.4.3" });
+  log.attempt(dir, { ok: true, version: "1.4.3" });
+  log.error(dir, { kind: "uncaught", text: "shouldRearm is not defined" });
+  const data = log.read(dir);
+  assert.equal(data.devices.length, 1);
+  assert.equal(data.devices[0].runs, 2);
+  assert.equal(data.devices[0].version, "1.4.3");
+  assert.deepEqual(data.attempts.map((one) => one.ok), [true, false]);
+  assert.equal(data.errors[0].kind, "uncaught");
+  const html = page(dir, { version: "1.4.3" }).replace(/\s+/g, " ");
+  assert.match(html, /right/);
+  assert.match(html, /no messages, no chats, no files, no window titles, no screenshots/);
+  assert.match(html, /shouldRearm is not defined/);
 });
