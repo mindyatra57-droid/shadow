@@ -203,6 +203,45 @@ class Updates {
       this.checking = false;
     }
   }
+  // Owner mode: check, download, install, and say what happened. No dialog and
+  // no button, because he asked for it to happen on its own.
+  async ownerAutoInstall() {
+    if (!this.app.isPackaged) return { ok: false, reason: "unpackaged" };
+    if (this.checking) return { ok: false, reason: "busy" };
+    this.checking = true;
+    try {
+      const update = this.ready || (await this.latest());
+      if (!update)
+        return { ok: false, reason: "current", version: this.current };
+      const canInstall =
+        update.automatic &&
+        (this.platform !== "linux" || !!process.env.APPIMAGE);
+      if (!canInstall) return { ok: false, reason: "manual", version: update.version };
+      if (!this.ready) {
+        this.publish("downloading", 0);
+        await this.download(update);
+        this.ready = update;
+      }
+      this.beforeRestart();
+      this.markRestart(update.version);
+      // The line is spoken first; the restart follows a few seconds later.
+      setTimeout(() => {
+        try {
+          this.updater.quitAndInstall(true, true);
+        } catch {}
+      }, 4000);
+      return { ok: true, version: update.version };
+    } catch (error) {
+      return {
+        ok: false,
+        reason: "failed",
+        version: this.offer?.version || "",
+        message: String(error?.message || error),
+      };
+    } finally {
+      this.checking = false;
+    }
+  }
   shouldTell(choice) {
     return typeof choice !== "boolean" && this.app.isPackaged && !this.later;
   }

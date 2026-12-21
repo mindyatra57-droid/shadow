@@ -158,3 +158,51 @@ test("the owner panel keeps device and gate records, and says what it does not k
   assert.match(html, /no messages, no chats, no files, no window titles, no screenshots/);
   assert.match(html, /shouldRearm is not defined/);
 });
+
+test("owner mode can update itself, and never says it cannot", () => {
+  const owner = require("../app/owner");
+  owner.enter();
+  const note = owner.note();
+  owner.leave();
+  assert.match(note, /You can update yourself/);
+  assert.match(note, /never say you cannot update, upgrade or modify yourself/);
+  assert.match(note, /read your own error records/);
+  // The updater's owner path exists, takes no dialog, and reports what happened.
+  const { Updates } = require("../app/updates");
+  assert.equal(typeof Updates.prototype.ownerAutoInstall, "function");
+  const source = fs.readFileSync(path.join(__dirname, "..", "app", "updates.js"), "utf8");
+  assert.match(source, /quitAndInstall\(true, true\)/);
+  // A development run says so instead of pretending it updated.
+  const fake = Object.create(Updates.prototype);
+  fake.app = { isPackaged: false };
+  return fake.ownerAutoInstall().then((answer) => {
+    assert.equal(answer.ok, false);
+    assert.equal(answer.reason, "unpackaged");
+  });
+});
+
+test("a fix bundle is applied in owner mode, and still has to prove itself", async () => {
+  const selfUpdate = require("../app/self-update");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "shadow-fix-"));
+  const appDir = path.join(dir, "app");
+  fs.mkdirSync(appDir, { recursive: true });
+  fs.writeFileSync(path.join(appDir, "keep.js"), "module.exports = 1;\n");
+  const bundle = { files: [{ path: "keep.js", text: "module.exports = 2;\n" }] };
+  const answer = await selfUpdate.update({
+    appDir,
+    backupDir: path.join(dir, "backups"),
+    bundle,
+    version: "1.4.3",
+    ownerMode: true,
+  });
+  assert.equal(answer.ok, true, JSON.stringify(answer.problems));
+  assert.equal(fs.readFileSync(path.join(appDir, "keep.js"), "utf8"), "module.exports = 2;\n");
+  // Without owner mode and without a key, it is still refused.
+  const refused = await selfUpdate.update({
+    appDir,
+    backupDir: path.join(dir, "backups"),
+    bundle,
+    version: "1.4.3",
+  });
+  assert.equal(refused.ownerOnly, true);
+});

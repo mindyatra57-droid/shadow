@@ -9,6 +9,7 @@ const intents = require("../app/local-intents");
 const owner = require("../app/owner");
 const log = require("../app/owner-log");
 const { page } = require("../app/owner-panel");
+const { Updates } = require("../app/updates");
 const { instructions, withOwner } = require("../app/realtime");
 const { Links, rewrite } = require("../app/links");
 const { validate } = require("../app/commands");
@@ -75,6 +76,18 @@ const panelOk =
   /no messages, no chats, no files, no window titles, no screenshots/.test(panel);
 const panelPanel = intents.resolve("owner panel kholo");
 
+// Updating itself, and fixing itself, are real steps he can ask for by voice.
+const ownerSteps = ["update", "bugs", "fix", "panel"].map((op) => {
+  let accepted = true;
+  try {
+    validate([{ action: "owner", op, effect: "none" }]);
+  } catch {
+    accepted = false;
+  }
+  return { op, accepted };
+});
+const updater = typeof Updates.prototype.ownerAutoInstall === "function";
+
 owner.leave();
 const off = withOwner(instructions);
 owner.enter();
@@ -89,6 +102,8 @@ console.log(
       wrong,
       right,
       panelOk,
+      ownerSteps,
+      updater,
       panelPanel,
       language,
       pages,

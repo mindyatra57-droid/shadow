@@ -184,6 +184,9 @@ if (want("1")) {
     if (!result.right) fail("owner mode", "the right password was not accepted");
     if (!result.panelOk) fail("owner mode", "the owner panel is missing its records or its privacy line");
     if (result.panelPanel?.op !== "panel") fail("owner mode", '"owner panel" did not open the panel');
+    if (!result.updater) fail("owner mode", "the app has no self-update path for the owner");
+    for (const one of result.ownerSteps)
+      if (!one.accepted) fail("owner mode", "the model cannot send owner op " + one.op);
     for (const one of result.pages) {
       const wanted = /instagram/i.test(one.text) ? instagram : portfolio;
       if (one.became !== "open" || one.url !== wanted)

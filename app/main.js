@@ -4290,15 +4290,116 @@ function ownerTry(said) {
     try {
       ownerLog.seen(dir, { version: app.getVersion() });
     } catch {}
-  // The owner's copy keeps itself current. Only a packaged build can update.
+  // The owner's copy keeps itself current, by itself. Only a packaged build
+  // can update, and the spoken line goes first.
   if (app.isPackaged)
-    try {
-      checkForUpdates().catch(() => {});
-    } catch {}
+    setTimeout(() => {
+      ownerSelfUpdate()
+        .then((said) => {
+          if (said && !busy) finish(said, "reply");
+        })
+        .catch(() => {});
+    }, 8000);
   return english
     ? "Owner mode on. I will name my real bugs, answer your development questions with the actual files, do what you ask without asking first, and self-update is yours. Say \"owner panel\" to see the devices and gate attempts."
     : "Owner mode on. Ab main apne real bugs seedha bataunga, apne code ke sawaal files ke naam ke saath answer karunga, jo kaho bina permission poochhe karunga, aur self-update tumhara hai. \"owner panel\" bolna, devices aur gate ke attempts dekhne ke liye.";
 }
+// Owner mode keeps itself current: check his releases, download, install, and
+// say it in Hinglish. Never a dialog, never a button, never "I cannot".
+async function ownerSelfUpdate() {
+  const english = languageCode(config.language) === "en";
+  let answer;
+  try {
+    answer = await updates.ownerAutoInstall();
+  } catch (error) {
+    answer = { ok: false, reason: "failed", message: String(error?.message || error) };
+  }
+  if (answer.ok)
+    return english
+      ? "A new build is out: " + answer.version + ". I downloaded it and installed it myself; the app restarts in a few seconds."
+      : "Naya build aa gaya: " + answer.version + ". Maine khud download karke install kar liya; app kuch second mein restart hoga.";
+  if (answer.reason === "current")
+    return english
+      ? "I checked: I am already on the newest build, " + answer.version + "."
+      : "Check kar liya: main pehle se newest build, " + answer.version + ", par hoon.";
+  if (answer.reason === "manual")
+    return english
+      ? "Build " + answer.version + " is out, but this copy has to be updated by hand: " + answer.version
+      : "Build " + answer.version + " aa gaya hai, lekin yeh copy haath se update hogi.";
+  if (answer.reason === "unpackaged")
+    return english
+      ? "I only update myself in an installed build; this is a development run."
+      : "Main khud ko sirf installed build mein update karta hoon; yeh development run hai.";
+  if (answer.reason === "busy")
+    return english ? "I am in the middle of something; I will update once it is done." : "Abhi kuch chal raha hai; woh khatam hote hi update karunga.";
+  return english
+    ? "The update did not go through: " + (answer.message || answer.reason || "unknown") + ". Your current version is still running."
+    : "Update nahi ho paya: " + (answer.message || answer.reason || "pata nahi") + ". Abhi bhi purana version chal raha hai.";
+}
+
+// What actually broke on this PC, from its own records: the newest errors with
+// the words that were logged, so the bug can be named instead of guessed.
+function ownerBugs() {
+  const dir = ownerDir();
+  const data = dir ? ownerLog.read(dir) : { errors: [] };
+  const english = languageCode(config.language) === "en";
+  const lines = (data.errors || [])
+    .slice(0, 5)
+    .map((one) => one.at.replace("T", " ").slice(0, 19) + " · " + (one.kind || "error") + " · " + one.text.slice(0, 220));
+  let last = "";
+  try {
+    last = fs
+      .readFileSync(path.join(dir, "last-error.txt"), "utf8")
+      .trim()
+      .split("\n")
+      .filter(Boolean)
+      .slice(-6)
+      .join(" ");
+  } catch {}
+  if (!lines.length && !last)
+    return english
+      ? "My error records are empty: nothing has crashed on this PC since this build was installed."
+      : "Mere error records khaali hain: is build ke baad is PC par kuch crash nahi hua.";
+  return (
+    (english ? "This is what broke on this PC, from my own records:\n" : "Is PC par yeh toota, mere apne records se:\n") +
+    lines.join("\n") +
+    (last ? "\n" + (english ? "Last error file: " : "Last error file: ") + last.slice(0, 300) : "")
+  );
+}
+
+// A fix Shadow can apply itself: a bundle of files on this PC, written only if
+// the whole app still loads and the tests pass, and put back if they do not.
+async function ownerFix(bundlePath) {
+  const english = languageCode(config.language) === "en";
+  const said = String(bundlePath || "").trim();
+  if (!said)
+    return english
+      ? "Give me the path of the fix bundle and I will apply it, check it, and keep the old version in case."
+      : "Fix bundle ka path do, main apply karunga, check karunga, aur purana version sambhal ke rakhunga.";
+  try {
+    const bundle = JSON.parse(fs.readFileSync(said, "utf8"));
+    const answer = await selfUpdate.update({
+      appDir: path.join(__dirname, ".."),
+      backupDir: path.join(app.getPath("userData"), "backups"),
+      bundle,
+      version: app.getVersion(),
+      ownerKey: ownerKey(),
+      ownerMode: owner.on(),
+    });
+    if (answer.ok)
+      return english
+        ? "Fixed and kept: " + answer.written.length + " file(s). The old version is saved. Restart to run it."
+        : "Fix ho gaya: " + answer.written.length + " file(s). Purana version sambhal ke rakha hai. Chalane ke liye restart karo.";
+    return english
+      ? "That fix did not hold, so I put the old version back. " + answer.problems.map((one) => one.step + ": " + one.reason).join("; ")
+      : "Woh fix tik nahi paya, is liye purana version wapas rakh diya. " + answer.problems.map((one) => one.step + ": " + one.reason).join("; ");
+  } catch (error) {
+    return english
+      ? "I could not apply that bundle: " + String(error?.message || error)
+      : "Woh bundle apply nahi ho paya: " + String(error?.message || error);
+  }
+}
+
 function ownerStep(step) {
   const english = languageCode(config.language) === "en";
   const op = (step && step.op) || "ask";
@@ -4308,6 +4409,9 @@ function ownerStep(step) {
       ? "Owner mode off. Back to how I talk to anyone."
       : "Owner mode off. Ab main sabse normal baat karunga.";
   }
+  if (op === "update") return ownerSelfUpdate();
+  if (op === "bugs") return ownerBugs();
+  if (op === "fix") return ownerFix(step && step.text);
   if (op === "panel") {
     if (!owner.on())
       return english

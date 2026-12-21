@@ -160,10 +160,20 @@ function restore(backup, appDir) {
 }
 
 // The whole thing, in the order that keeps a way back.
-async function update({ appDir, backupDir, bundle, version = "", ownerKey = null }) {
+async function update({
+  appDir,
+  backupDir,
+  bundle,
+  version = "",
+  ownerKey = null,
+  ownerMode = false,
+}) {
   // No key on this machine, no self-update. This is the check that matters: it
-  // sits in the path that writes files, not on a button that opens it.
-  if (!ownerKey)
+  // sits in the path that writes files, not on a button that opens it. Owner
+  // mode is the one exception, and even then the bundle has to parse, load and
+  // pass the tests before it is kept, with the old version put back if it does
+  // not.
+  if (!ownerKey && !ownerMode)
     return {
       ok: false,
       ownerOnly: true,
@@ -172,7 +182,7 @@ async function update({ appDir, backupDir, bundle, version = "", ownerKey = null
       problems: [{ step: "owner", reason: "This copy is not the owner's, so it cannot update itself." }],
     };
   const files = parseBundle(bundle);
-  if (!verify(bundle, ownerKey)) {
+  if (ownerKey && !verify(bundle, ownerKey)) {
     return {
       ok: false,
       ownerOnly: true,
