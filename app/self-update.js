@@ -10,6 +10,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { spawnSync } = require("node:child_process");
+const vm = require("node:vm");
 
 const KEEP = 3;
 
@@ -103,12 +104,25 @@ function write(appDir, files) {
 }
 
 // A changed file has to be a file JavaScript can load.
+//
+// Compiled here, in this process. It used to spawn `process.execPath --check`,
+// which inside a packaged build is the app itself: it launched a second Shadow,
+// which exited 0, so a file with a syntax error was reported as fine. A check
+// that cannot fail is worse than no check.
 function parses(file) {
-  const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8", timeout: 20000 });
-  return { ok: result.status === 0, reason: (result.stderr || "").trim().split("\n").slice(0, 3).join(" ") };
+  try {
+    const text = fs.readFileSync(file, "utf8");
+    new vm.Script(text, { filename: file });
+    return { ok: true, reason: "" };
+  } catch (error) {
+    return {
+      ok: false,
+      reason: String(error?.message || error).replace(/\s+/g, " ").slice(0, 300),
+    };
+  }
 }
 
-// Every module the app loads still loads, with the app's own module list.
+// Every file the app loads still compiles, with the app's own file list.
 function loads(appDir) {
   const folder = path.join(appDir, "app");
   if (!fs.existsSync(folder)) return { ok: true };
@@ -192,6 +206,11 @@ async function update({
     };
   }
   const where = snapshot({ appDir, backupDir, version });
+  // A file the bundle creates is not in the copy that was taken, so putting the
+  // copy back would leave it behind. Remember those and take them away too.
+  const added = files
+    .map((file) => file.path)
+    .filter((name) => !fs.existsSync(path.join(appDir, name)));
   const written = write(appDir, files);
   const check = [];
   for (const file of written) {
@@ -210,6 +229,11 @@ async function update({
   }
   if (check.length) {
     restore(where, appDir);
+    for (const name of added) {
+      try {
+        fs.rmSync(path.join(appDir, name), { force: true });
+      } catch {}
+    }
     return { ok: false, rolledBack: true, backup: where, written, problems: check };
   }
   return { ok: true, rolledBack: false, backup: where, written, problems: [] };

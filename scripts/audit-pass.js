@@ -200,6 +200,31 @@ if (want("1")) {
   }
 }
 
+// 8c. nothing installs that cannot be authenticated
+if (want("1")) {
+  ran.push("check-artifacts");
+  const out = spawnSync(
+    process.execPath,
+    [path.join(root, "scripts", "check-artifacts.js")],
+    { cwd: root, encoding: "utf8", timeout: 60000 },
+  );
+  const result = marked(out.stdout || "");
+  if (!result) fail("artifacts", "no result");
+  else {
+    if (!result.downloadUrlPinned)
+      fail("artifacts", "the download address is not built from his repository: " + result.feedUrl);
+    for (const [name, refused] of Object.entries(result.manifestRefused || {}))
+      if (!refused) fail("artifacts", "a manifest with a " + name + " was accepted");
+    if (!result.manifestAcceptsGood) fail("artifacts", "a correct manifest was refused");
+    if (result.offeredDraft || result.offeredPrerelease || result.offeredWrongName)
+      fail("artifacts", "a draft, a prerelease or a differently named asset was offered");
+    if (result.installedOnFailure) fail("artifacts", "an update was installed when the catalog could not be read");
+    if (!result.escapeRefused) fail("artifacts", "a bundle that writes outside the app was not refused");
+    if (!result.brokenRolledBack) fail("artifacts", "a broken bundle was not taken back cleanly");
+    if (!result.goodApplied) fail("artifacts", "a good bundle was not applied");
+  }
+}
+
 // 9. his own links, by the name he calls them
 if (want("1")) {
   ran.push("check-links");

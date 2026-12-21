@@ -206,3 +206,43 @@ test("a fix bundle is applied in owner mode, and still has to prove itself", asy
   });
   assert.equal(refused.ownerOnly, true);
 });
+
+test("a fix bundle that breaks a file is taken back, including files it added", async () => {
+  const selfUpdate = require("../app/self-update");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "shadow-rollback-"));
+  const appDir = path.join(dir, "app");
+  fs.mkdirSync(appDir, { recursive: true });
+  fs.writeFileSync(path.join(appDir, "keep.js"), "module.exports = 1;\n");
+  const answer = await selfUpdate.update({
+    appDir,
+    backupDir: path.join(dir, "backups"),
+    bundle: {
+      files: [
+        { path: "keep.js", text: "module.exports = 2;\n" },
+        { path: "added.js", text: "function broken( { return 1\n" },
+      ],
+    },
+    version: "1.4.5",
+    ownerMode: true,
+  });
+  assert.equal(answer.ok, false);
+  assert.equal(answer.rolledBack, true);
+  assert.equal(fs.readFileSync(path.join(appDir, "keep.js"), "utf8"), "module.exports = 1;\n");
+  assert.equal(fs.existsSync(path.join(appDir, "added.js")), false);
+});
+
+test("the parse check cannot be fooled by the app it is running inside", () => {
+  // Inside a packaged build process.execPath is the app, so a spawned
+  // "--check" started a second Shadow that exited 0 and reported a syntax
+  // error as fine. The check now compiles the file in this process.
+  const selfUpdate = require("../app/self-update");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "shadow-parse-"));
+  const bad = path.join(dir, "bad.js");
+  fs.writeFileSync(bad, "function broken( { return 1\n");
+  assert.equal(selfUpdate.parses(bad).ok, false);
+  const good = path.join(dir, "good.js");
+  fs.writeFileSync(good, "module.exports = 1;\n");
+  assert.equal(selfUpdate.parses(good).ok, true);
+  const source = fs.readFileSync(path.join(__dirname, "..", "app", "self-update.js"), "utf8");
+  assert.doesNotMatch(source, /spawnSync\(process\.execPath, \["--check"/);
+});
