@@ -3,7 +3,7 @@
 // A self-update is a bundle: a list of files with their new contents. Before a
 // single byte changes, the whole app folder is copied aside. Then the files are
 // written, and the result has to prove itself: every changed file must parse,
-// every module the app loads must still load, and the tests must pass when the
+// every file the app loads must still compile, and the tests must pass when the
 // app has them. If any of that fails, the copy is put back and the app is
 // exactly as it was. It never keeps a build it could not verify.
 const fs = require("node:fs");
@@ -35,9 +35,24 @@ function snapshot({ appDir, backupDir, version = "", now = Date.now() }) {
     }
   };
   copy(appDir, target);
-  const made = fs.readdirSync(backupDir).filter((name) => !name.startsWith(".")).sort();
+  // Oldest first, by the time each copy was made, never by its name: a version
+  // like 1.10.0 sorts before 1.9.0, and pruning by name would then throw away
+  // the copy just taken and leave no way back.
+  const made = fs
+    .readdirSync(backupDir)
+    .filter((name) => !name.startsWith("."))
+    .map((name) => {
+      const full = path.join(backupDir, name);
+      let at = 0;
+      try {
+        at = fs.statSync(full).mtimeMs;
+      } catch {}
+      return { name, full, at };
+    })
+    .sort((a, b) => a.at - b.at);
   for (const old of made.slice(0, Math.max(0, made.length - KEEP)))
-    fs.rmSync(path.join(backupDir, old), { recursive: true, force: true });
+    if (old.full !== target)
+      fs.rmSync(old.full, { recursive: true, force: true });
   return target;
 }
 

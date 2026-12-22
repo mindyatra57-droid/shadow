@@ -32,6 +32,19 @@ test("a good update is written and kept", async () => {
   assert.match(fs.readFileSync(path.join(appDir, "app", "one.js"), "utf8"), /2/);
 });
 
+test("the copy just taken is never the one pruned, whatever its version sorts like", () => {
+  const { appDir, backupDir } = workspace();
+  fs.mkdirSync(backupDir, { recursive: true });
+  // Three older copies whose names sort after "1.10.0".
+  for (const name of ["1.7.0-a", "1.8.0-b", "1.9.0-c"])
+    fs.mkdirSync(path.join(backupDir, name), { recursive: true });
+  const made = self.snapshot({ appDir, backupDir, version: "1.10.0" });
+  assert.equal(fs.existsSync(made), true, "the copy just taken was pruned");
+  const left = fs.readdirSync(backupDir);
+  assert.equal(left.length, self.KEEP);
+  assert.equal(left.includes(path.basename(made)), true);
+});
+
 test("an update that does not parse is rolled back, and the old file is back", async () => {
   const { appDir, backupDir } = workspace();
   const before = fs.readFileSync(path.join(appDir, "app", "one.js"), "utf8");

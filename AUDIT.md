@@ -250,6 +250,16 @@ twice in a row; this is audit tooling, not an app bug.
     shortfall. Translated in all three languages. (Found reading
     `app/setup.js`.)
 
+38. A self-update could throw away the very copy it had just taken, and with
+    it the way back. Backups are kept three deep and were pruned by folder name,
+    which is the version first: "1.10.0" sorts before "1.9.0", so on the update
+    to 1.10.0 the new copy sorted first and was the one deleted. If that update
+    then failed its checks, the restore would look for a folder that was gone,
+    and the app would be left half-written with nothing to put back. Copies are
+    now pruned oldest-first by the time each was made, and the copy just taken is
+    never a candidate. A test builds that exact version list and fails without
+    the fix. (Found reading `app/self-update.js` a second time.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -513,6 +523,38 @@ fixed: the two-minute timeout timer is armed after the child's close handler, so
 a command that finishes at once leaves one unref'd timer behind for two minutes
 that does nothing when it fires.
 
+`app/rollback.js`: read line by line, no bug found. The way back holds: the
+installer's name comes from the brand and the platform, so a renamed build does
+not ask for a name that 404s or fetch a Windows installer on a Mac; the hash is
+never invented, because a release with no hash for this file is refused rather
+than run; a kept installer is checked against the hash it was kept with, and a
+file that has changed since is deleted and reported; a download is built beside
+the name and only moved into place once all of it arrived; and every refusal
+carries the release link so a person can do it by hand.
+
+`app/self-update.js`: read a second time, one bug fixed (38 above). What was
+checked again and holds: a bundle path that climbs out, names a drive or starts
+at a root is refused before anything is read; each file is written through a
+temporary name and renamed, so a crash leaves the old file or the new one; a
+changed file is compiled in the updater's own process rather than by launching
+the app as if it were node; a file the bundle adds is removed again when the
+update is rolled back; and no owner key means no self-update, checked in the path
+that writes files rather than on the button that opens it.
+
+One thing noted, not changed: `loads()` compiles the app's top-level files; it
+does not require them, so a bundle that added a `require` of a module that does
+not exist would compile and be kept. Requiring them inside the updater would
+boot the app's own modules as a side effect, so the honest limit is the comment
+on that function, which says it compiles the app's file list. The top-of-file
+comment said "every module the app loads must still load" and overstated it; it
+now says compiles.
+
+`app/owner-panel.js`: read again line by line, no bug found. Every value it draws
+is escaped, the panel only ever shows names and numbers (never a token value or
+the password), its page is built in the main process and loaded as a data URL so
+nothing external can be reached from it, and the records it reads come from the
+app's own log through one door.
+
 ## Open, from the machine pass
 
 - `app/chat-stream.js`: 21 loose equality comparisons
@@ -632,7 +674,7 @@ that does nothing when it fires.
 | `app/overlay.js` | 68 | machine-clean |
 | `app/owner-log.js` | 130 | read in full |
 | `app/owner-panel-preload.js` | 7 | read in full |
-| `app/owner-panel.js` | 180 | read in full |
+| `app/owner-panel.js` | 180 | read in full, nothing to fix |
 | `app/owner-tools.js` | 147 | read in full |
 | `app/owner.js` | 84 | read in full |
 | `app/paint-core.js` | 256 | read in full, nothing to fix |
@@ -652,8 +694,8 @@ that does nothing when it fires.
 | `app/reader-window.js` | 162 | read in full, nothing to fix |
 | `app/reader.js` | 275 | read in full, nothing to fix |
 | `app/realtime.js` | 444 | read in full, nothing to fix |
-| `app/rollback.js` | 202 | machine-clean |
-| `app/self-update.js` | 262 | read in full |
+| `app/rollback.js` | 336 | read in full, nothing to fix |
+| `app/self-update.js` | 262 | read in full twice: 1 bug fixed (38) |
 | `app/serve.js` | 452 | read in full, three bugs fixed (30-32) |
 | `app/settings.js` | 780 | read in full: 1 bug fixed (19) |
 | `app/setup-preload.js` | 41 | machine-clean |
