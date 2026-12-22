@@ -7,7 +7,7 @@ const { translateCommand, search } = require("./jiwa-commands");
 // shouldRearm is used by the re-arm timer below, which is a function of its own:
 // requiring it inside enableWake() left it out of scope here, and every re-arm
 // threw "shouldRearm is not defined".
-const { shouldRearm } = require("./wake");
+const { shouldRearm, canRestart } = require("./wake");
 function chrome() {
   for (const key of ["ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"]) {
     const root = process.env[key];
@@ -54,6 +54,9 @@ function start(adapter) {
     } catch {}
   };
   let listener,
+    // When the recogniser last had to be restarted, so a microphone that keeps
+    // failing is given up on instead of restarted for ever.
+    wakeRestarts = [],
     wakeState = "off",
     // "live" or "local" while the person wants Hey Jiwa. An AI voice session
     // pauses the listener; it comes back when that session ends.
@@ -156,14 +159,15 @@ function start(adapter) {
         );
       }
     };
-    let restarts = 0;
     child.on("error", failed);
     child.on("exit", (code) => {
       if (listener !== child) return;
       // A recogniser that quits is usually the microphone being taken by
       // another app. Try twice before telling the person it is not working.
-      if (restarts < 2 && code !== 0) {
-        restarts += 1;
+      const now = Date.now();
+      wakeRestarts = wakeRestarts.filter((at) => now - at < 60000);
+      if (code !== 0 && canRestart(wakeRestarts, now)) {
+        wakeRestarts.push(now);
         notify("wake", "Restarting local speech recognition");
         disableWake();
         setTimeout(() => {
@@ -181,7 +185,7 @@ function start(adapter) {
           wakeState = cloud ? "armed" : "standby";
           notify(
             "wake",
-            cloud ? "Say Shadow to start AI voice" : "Say Shadow to wake",
+            cloud ? "Say Opensky to start AI voice" : "Say Opensky to wake",
           );
         };
         if (line === "READY") {

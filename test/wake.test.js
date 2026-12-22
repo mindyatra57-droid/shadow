@@ -113,3 +113,16 @@ test("listening comes back by itself once nothing is running", () => {
     false,
   );
 });
+
+test("a recogniser that keeps dying is restarted twice, not for ever", () => {
+  const { canRestart } = require("../app/wake");
+  const now = Date.now();
+  // Two restarts in the last minute are the whole allowance.
+  assert.equal(canRestart([], now), true);
+  assert.equal(canRestart([now - 5000], now), true);
+  assert.equal(canRestart([now - 5000, now - 4000], now), false);
+  // Once they are older than a minute, it may try again: the microphone may
+  // have been fixed in the meantime.
+  assert.equal(canRestart([now - 61000, now - 60000], now), true);
+  assert.equal(canRestart(undefined, now), true);
+});

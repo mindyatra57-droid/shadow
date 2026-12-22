@@ -172,7 +172,11 @@ test("no app file reads a module binding that is only declared further down and 
 test("the re-arm path requires shouldRearm once, at module scope, before any use", () => {
   const text = fs.readFileSync(path.join(__dirname, "..", "app", "jiwa.js"), "utf8");
   const lines = text.split("\n");
-  const declared = lines.findIndex((line) => /^const \{ shouldRearm \} = require\("\.\/wake"\);$/.test(line));
+  // The shape is what matters: module scope, before any use. Other names may
+  // come from the same require, as canRestart does.
+  const declared = lines.findIndex((line) =>
+    /^const \{[^}]*\bshouldRearm\b[^}]*\} = require\("\.\/wake"\);$/.test(line),
+  );
   assert.ok(declared >= 0, "shouldRearm must be required at module scope");
   const firstUse = lines.findIndex((line) => /shouldRearm\s*\(/.test(line));
   assert.ok(firstUse > declared, "shouldRearm must be required before it is used");

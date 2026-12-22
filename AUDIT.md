@@ -170,6 +170,15 @@ AUDIT-JSON line. The release gate runs it too.
     kept as it is, and a test covers all three characters on both path shapes.
     (Found reading `app/music.js`.)
 
+29. The wake-word recogniser could restart for ever. Its "try twice before
+    telling the person" count lived inside the function that starts it, and the
+    restart calls that function again, so every restart began with a fresh
+    count: a microphone held by another app meant a new PowerShell process and a
+    new "Restarting local speech recognition" message every second or so, with
+    no end. The allowance is now two restarts a minute, counted across
+    restarts, in the same place as the other wake rules, and a test covers the
+    rule. (Found reading `app/jiwa.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -292,6 +301,20 @@ not a bug today: the page list draws a row for every page, up to 2,000, and it
 is rebuilt on every page turn, so a very large book will feel heavy in that
 window.
 
+`app/jiwa.js`: read line by line, one bug fixed (29). The dashboard's own
+paths hold: the theme, chime and wake choices that survive a restart, the
+version note that says an update landed, the pending-update note that says it
+did not, the dictation timeout, the Chrome tab opening, and the re-arm loop that
+keeps asking for two minutes and then stops.
+
+One open finding from that read, deliberately not fixed: fifteen places still
+type the current name instead of an old one for the brand layer to rename, so
+they would survive a rebrand unchanged. They are the window titles of its own
+apps (Cards, Editor, Files, Music, Notes, Reader, Studio, Terminal), two lines in
+the abilities and drawing code, the analytics page title, the Linux autostart
+entry name, and two strings in the dashboard. None of them is wrong today. The
+sweep belongs with the next rebrand, not with this audit.
+
 ## Open, from the machine pass
 
 - `app/chat-stream.js`: 21 loose equality comparisons
@@ -376,7 +399,7 @@ window.
 | `app/jiwa-commands.js` | 103 | machine-clean |
 | `app/jiwa-preload.js` | 7 | machine-clean |
 | `app/jiwa-view.js` | 449 | machine-clean |
-| `app/jiwa.js` | 856 | machine-clean |
+| `app/jiwa.js` | 856 | read in full: 1 bug fixed (29) |
 | `app/knowledge.js` | 521 | read in full, nothing to fix |
 | `app/label-worker.js` | 139 | machine-clean |
 | `app/label.js` | 45 | machine-clean |

@@ -66,6 +66,19 @@ class Listener {
   }
 }
 
+// A recogniser that quits is usually the microphone being taken by another app.
+// Restarting it is worth two tries, not an endless one: each restart used to
+// start counting again, so a microphone that never came back was restarted for
+// ever, with a fresh process and a fresh message every second.
+const RESTART_LIMIT = 2;
+const RESTART_WINDOW = 60000;
+function canRestart(times, now = Date.now()) {
+  return (
+    (times || []).filter((at) => now - at < RESTART_WINDOW).length <
+    RESTART_LIMIT
+  );
+}
+
 // Listening goes off while a click is handled, and it has to come back by
 // itself once the app is idle again. One attempt was not enough: a click that
 // started something slow left it off until the next click.
@@ -73,4 +86,4 @@ function shouldRearm({ wakeMode, listening, active, voice, closed } = {}) {
   return !!wakeMode && !listening && !active && !voice && !closed;
 }
 
-module.exports = { Listener, shouldRearm, confidence };
+module.exports = { Listener, shouldRearm, confidence, canRestart };
