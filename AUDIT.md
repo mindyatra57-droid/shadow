@@ -30,7 +30,10 @@ AUDIT-JSON line. The release gate runs it too.
    "open chrome", was taken as an answer. Now only something that is not a
    command, an intent or a learned ability counts as the password, and stopping
    the app cancels the prompt. (Found reading `stop()` in app/main.js.)
-7. Five test files asserted on upstream demo, design and docs assets this build
+7. The rollback installer name was a literal (`Shadow-Windows-Setup.exe`): a
+   renamed build would 404, and on macOS it fetched a Windows installer. It is
+   now built from the brand and the platform. (Found reading `app/rollback.js`.)
+8. Five test files asserted on upstream demo, design and docs assets this build
    does not carry, so the suite was permanently red and real failures hid in the
    noise. They now skip with the reason named: 1217 tests, 0 failing, 13 skipped.
 
