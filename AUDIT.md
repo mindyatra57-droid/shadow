@@ -315,6 +315,20 @@ the abilities and drawing code, the analytics page title, the Linux autostart
 entry name, and two strings in the dashboard. None of them is wrong today. The
 sweep belongs with the next rebrand, not with this audit.
 
+`app/headless/cli.js`, `app/headless/capture.js`: read line by line, no bug
+found in either. The argument parsing, the provider selection, the one-request-
+per-line loop, the Ctrl+C rule that cancels once and exits on the second press,
+the review gate applied to a whole batch before any step runs, and the four
+platform capture backends all hold.
+
+The finding is not in the code but in what happens to it: this whole subsystem
+is unreachable in the build. `package.json` has no `bin` entry, no script runs
+it, and nothing in `app/` or `scripts/` requires it, so the terminal mode exists
+only for the test suite. Its own help text also still calls it `opensky-cli`.
+Wiring it would mean a `bin` entry and a name that matches the app; that is a
+product decision, and for a person with the installed Windows app a node CLI is
+not something they can run, so it is recorded here rather than changed.
+
 ## Open, from the machine pass
 
 - `app/chat-stream.js`: 21 loose equality comparisons
@@ -385,8 +399,8 @@ sweep belongs with the next rebrand, not with this audit.
 | `app/gemini.js` | 748 | read in full, no bug in this file |
 | `app/gnome.js` | 318 | machine-clean |
 | `app/headless/approve.js` | 92 | machine-clean |
-| `app/headless/capture.js` | 431 | machine-clean |
-| `app/headless/cli.js` | 483 | machine-clean |
+| `app/headless/capture.js` | 431 | read in full; not reachable in this build (see below) |
+| `app/headless/cli.js` | 483 | read in full; not reachable in this build (see below) |
 | `app/headless/open.js` | 69 | machine-clean |
 | `app/headless/runner.js` | 223 | machine-clean |
 | `app/headless/target.js` | 147 | machine-clean |
