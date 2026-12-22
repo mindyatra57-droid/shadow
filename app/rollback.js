@@ -11,6 +11,7 @@
 // says how far it has got instead of looking frozen.
 const fs = require("node:fs");
 const path = require("node:path");
+const crypto = require("node:crypto");
 const brand = require("./brand-data");
 
 const KEEP = 20;
@@ -58,6 +59,71 @@ function setupName(platform = process.platform) {
   return platform === "darwin"
     ? brand.name + "-Mac-AppleSilicon.dmg"
     : brand.name + "-Windows-Setup.exe";
+}
+
+// The manifest the updater already trusts for a release, and the hash it carries
+// for one file. No hash is invented here: if the release does not carry one for
+// this file, the rollback refuses to run it.
+function manifestUrl(repo, version) {
+  return `https://github.com/${repo}/releases/download/v${version}/latest.yml`;
+}
+
+// The manifest is a short, fixed shape. It is read line by line rather than
+// with a YAML library, because a library is a build-time dependency this app
+// does not ship, and a rollback must not depend on something that is not there.
+function hashFromManifest(text, file) {
+  const wanted = String(file || "").trim();
+  if (!wanted) return "";
+  let current = "";
+  for (const line of String(text || "").split("\n")) {
+    const url = /^\s*-?\s*url:\s*(.+?)\s*$/.exec(line);
+    if (url) {
+      current = url[1].replace(/^["']|["']$/g, "");
+      continue;
+    }
+    const hash = /^\s*sha512:\s*([A-Za-z0-9+/=]+)\s*$/.exec(line);
+    if (hash && current === wanted) return hash[1];
+  }
+  return "";
+}
+
+function digest(file) {
+  const hash = crypto.createHash("sha512");
+  hash.update(fs.readFileSync(file));
+  return hash.digest("base64");
+}
+
+function sidecar(file) {
+  return file + ".sha512";
+}
+
+// What the file should be, from the note kept beside it when it was checked.
+function storedHash(file) {
+  try {
+    return fs.readFileSync(sidecar(file), "utf8").trim();
+  } catch {
+    return "";
+  }
+}
+
+function rememberHash(file, sha512) {
+  try {
+    fs.writeFileSync(sidecar(file), String(sha512 || ""), { mode: 0o600 });
+  } catch {}
+}
+
+// Fetches the manifest for this version, when there is one to fetch.
+async function manifestHash(repo, version, file, request = fetch) {
+  try {
+    const answer = await request(manifestUrl(repo, version), {
+      redirect: "follow",
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!answer.ok) return "";
+    return hashFromManifest(await answer.text(), file);
+  } catch {
+    return "";
+  }
 }
 
 function installerUrl(repo, version, platform = process.platform) {
@@ -141,6 +207,7 @@ async function prepare({
   target,
   download = fetchInstaller,
   progress = () => {},
+  request = fetch,
 }) {
   const version = target || previous(userData, current);
   if (!version)
@@ -161,9 +228,36 @@ async function prepare({
     `Got the ${version} installer${
       bytes ? ` (${Math.round(bytes / 1048576)} MB)` : ""
     }. Running it puts ${version} back over ${current}; your settings and key stay as they are. Say "roll back now" and I run it.`;
-  // Already on this PC: no network, no wait, and it works offline.
+  const name = setupName();
+  // Already on this PC: no network, no wait, and it works offline - but only
+  // against the hash it was checked with when it arrived, so a file that has
+  // been changed since is caught before it is run.
   const ready = kept(userData, version);
-  if (ready)
+  if (ready) {
+    let expected = storedHash(ready);
+    if (!expected) {
+      expected = await manifestHash(repo, version, name, request);
+      if (expected) rememberHash(ready, expected);
+    }
+    if (!expected)
+      return {
+        ok: false,
+        version,
+        url,
+        reason: "unverified",
+        line: `The ${version} installer is on this PC, but there is no hash to check it against, so I will not run it. The link is ${url} if you want it by hand.`,
+      };
+    if (digest(ready) !== expected) {
+      fs.rmSync(ready, { force: true });
+      fs.rmSync(sidecar(ready), { force: true });
+      return {
+        ok: false,
+        version,
+        url,
+        reason: "tampered",
+        line: `The ${version} installer on this PC does not match the hash it came with, so I deleted it. I can fetch it again.`,
+      };
+    }
     return {
       ok: true,
       version,
@@ -173,6 +267,7 @@ async function prepare({
       cached: true,
       line: line(fs.statSync(ready).size),
     };
+  }
   let got;
   try {
     got = await download(url, dest, progress);
@@ -188,6 +283,31 @@ async function prepare({
       status: got && got.status,
       line: `I could not fetch the ${version} installer from GitHub just now. The link is ${url} if you want it by hand.`,
     };
+  // A downloaded installer is checked against the hash the release carries for
+  // it, before it is offered. No hash in the release means no rollback: an
+  // unverified installer is not worth the risk of putting one back.
+  const expected = await manifestHash(repo, version, name, request);
+  if (!expected) {
+    fs.rmSync(dest, { force: true });
+    return {
+      ok: false,
+      version,
+      url,
+      reason: "unverified",
+      line: `The ${version} release carries no hash for ${name}, so I will not run that installer. The link is ${url} if you want it by hand.`,
+    };
+  }
+  if (digest(dest) !== expected) {
+    fs.rmSync(dest, { force: true });
+    return {
+      ok: false,
+      version,
+      url,
+      reason: "tampered",
+      line: `The ${version} installer did not match the hash the release carries for it, so I deleted it and stopped.`,
+    };
+  }
+  rememberHash(dest, expected);
   return {
     ok: true,
     version,
@@ -200,6 +320,9 @@ async function prepare({
 
 module.exports = {
   setupName,
+  manifestUrl,
+  hashFromManifest,
+  digest,
   record,
   previous,
   read,

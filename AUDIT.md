@@ -40,9 +40,26 @@ AUDIT-JSON line. The release gate runs it too.
 9. A YouTube voice search turned the wake word back on for someone who had
    switched it off, because the re-arm after dictation did not check that
    listening was on. (Found reading `dictate()` in `app/jiwa.js`.)
-10. Five test files asserted on upstream demo, design and docs assets this build
+10. The rollback installer was downloaded and run with no check of its own: it
+    trusted TLS. It is now verified against the sha512 the same release manifest
+    carries (the one the updater already trusts), the hash is kept beside the
+    file so an offline rollback is still checked against what it arrived as, and
+    a release with no hash for that file fails the rollback instead of running
+    something unverified. (Found reading `app/rollback.js`.)
+11. Five test files asserted on upstream demo, design and docs assets this build
    does not carry, so the suite was permanently red and real failures hid in the
    noise. They now skip with the reason named: 1217 tests, 0 failing, 13 skipped.
+
+## Known limitations of the packaged app (not bugs to fix)
+
+- The fix-bundle test gate cannot run inside an installed build: the installer
+  ships `app/**` and `assets/**` only, so there is no `test/` folder, and
+  `process.execPath` is the app rather than node. It reports skipped with that
+  reason and never reports a pass. What a bundle is actually checked by in the
+  installed app is compiling every changed file in the updater's own process.
+- Owner mode is an app-level role with a password in the build. It is not
+  OS-level security: anyone using an unlocked PC who knows the password can open
+  it.
 
 ## Open, from the machine pass
 
