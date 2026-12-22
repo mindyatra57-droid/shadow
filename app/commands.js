@@ -1192,15 +1192,17 @@ function validate(steps, limit = maxSteps) {
         s.mode = s.text;
         delete s.text;
       }
+      // A colour is checked for a stroke and for a fill alike: a fill that was
+      // handed a name it could not read used to be painted black without a word.
+      if (s.colour !== undefined) {
+        if (typeof s.colour !== "string" || !/^#[0-9a-f]{3,8}$/i.test(s.colour))
+          throw Error("A colour is a hex value such as #1b1b1f");
+      }
       if (op === "stroke") {
         const points = Array.isArray(s.points) ? s.points : null;
         if (!points || points.length < 1 || points.length > 4000)
           throw Error("A stroke needs between 1 and 4000 points");
         s.points = points;
-        if (s.colour !== undefined) {
-          if (typeof s.colour !== "string" || !/^#[0-9a-f]{3,8}$/i.test(s.colour))
-            throw Error("A colour is a hex value such as #1b1b1f");
-        }
         if (s.size !== undefined) {
           const n = Number(s.size);
           if (!Number.isFinite(n) || n < 1 || n > 400) throw Error("A brush size is 1 to 400");

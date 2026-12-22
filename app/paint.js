@@ -91,12 +91,15 @@ function drawStroke(points, options = {}) {
   if (!path.length) return 0;
 
   // The eraser is a brush that takes away instead of putting down: the same
-  // path, drawn with destination-out.
+  // path, drawn in the paper's own colour. It used to punch transparency
+  // through the picture instead, which the screen hid and a saved picture did
+  // not: a JPEG has no transparency and filled the erased area with black, and
+  // a PNG saved holes where the paper shows.
   if (state.erase) {
     ctx.save();
-    ctx.globalCompositeOperation = "destination-out";
+    ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = 1;
-    ctx.strokeStyle = "#000";
+    ctx.strokeStyle = paper;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.lineWidth = size;

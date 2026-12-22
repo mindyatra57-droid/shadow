@@ -24,6 +24,15 @@ test("a colour that is not a hex value is refused", () => {
   );
 });
 
+test("a fill with a colour that is not a hex value is refused, not painted black", () => {
+  assert.throws(
+    () => validate([{ action: "paint", op: "fill", x: 10, y: 12, colour: "red" }]),
+    /hex value/,
+  );
+  const steps = validate([{ action: "paint", op: "fill", x: 10, y: 12, colour: "#d6336c" }]);
+  assert.equal(steps[0].colour, "#d6336c");
+});
+
 test("a brush size outside the range is refused", () => {
   assert.throws(
     () => validate([{ action: "paint", op: "stroke", points: [[1, 2]], size: 900 }]),

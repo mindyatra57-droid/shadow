@@ -201,6 +201,30 @@ AUDIT-JSON line. The release gate runs it too.
     place. The closing tag is now found in the page itself. (Found reading
     `app/serve.js`.)
 
+33. A fill told to use a colour it could not read was painted black without a
+    word. A stroke's colour was checked and refused with a sentence, but the
+    same field on a fill was never looked at, so "fill this shape in red" came
+    out black. The check now covers a fill as well as a stroke, and a test
+    covers both. (Found reading the drawing app's page and its command rules.)
+
+34. The eraser punched transparency through the picture instead of erasing on
+    the paper. On screen it looked right, because the page behind the canvas
+    is the same paper colour, but a saved picture did not: a JPEG has no
+    transparency and filled the erased area with black, and a PNG saved holes
+    where the paper shows. The eraser now draws in the paper's own colour, so
+    what is saved is what the screen shows. Proved by reading the drawing
+    path; this page cannot run in the test suite, so no test covers it.
+    (Found reading `app/paint.js`.)
+
+35. The first thing Shadow did in the drawing app usually failed. Opening the
+    app only starts its page loading, and the next step of the same reply asked
+    that page to do something: it answered "Cannot read properties of undefined
+    (reading 'apply')" and the stroke or the save was lost. Every call into the
+    page now waits for it to finish loading, and a failed load is reported in
+    words. A test stands a fake window in for a real one and proves a call made
+    in the same breath as the open waits for the page. (Found reading
+    `app/studio.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -391,6 +415,18 @@ the hand-written zip's headers, checksums and directory offsets are correct,
 and a file that cannot be read is named and left out rather than failing the
 zip.
 
+`app/paint.js`, `app/paint.html`, `app/paint-core.js`, `app/studio.js` and
+`app/studio-preload.js`: the drawing app read line by line, two bugs fixed (34
+and 35 above) and one in its command rules (33). What was checked and holds:
+the smoothing, the dab spacing and the watercolour scatter are bounded and
+never place a mark outside the canvas; a flood fill walks only inside the
+picture and stops when the colour is already the one asked for; a stroke from
+Shadow is read through one shape check, so no other kind of object reaches the
+canvas; every control Shadow can press is the same action a hand presses; the
+page cannot navigate anywhere and asks the app for nothing but a save; and a
+saved file is checked against the picture's own first bytes before it is
+written, so a wrong format is refused rather than saved under a false name.
+
 ## Open, from the machine pass
 
 - `app/chat-stream.js`: 21 loose equality comparisons
@@ -513,8 +549,8 @@ zip.
 | `app/owner-panel.js` | 180 | read in full |
 | `app/owner-tools.js` | 147 | read in full |
 | `app/owner.js` | 84 | read in full |
-| `app/paint-core.js` | 256 | machine-clean |
-| `app/paint.js` | 449 | machine-clean |
+| `app/paint-core.js` | 256 | read in full, nothing to fix |
+| `app/paint.js` | 449 | read in full, one bug fixed (34) |
 | `app/paste.js` | 123 | machine-clean |
 | `app/pdf.js` | 217 | read in full |
 | `app/permissions.js` | 130 | machine-clean |
@@ -541,8 +577,8 @@ zip.
 | `app/sketch.js` | 277 | machine-clean |
 | `app/sky.js` | 190 | machine-clean |
 | `app/speech.js` | 151 | read in full, no bug found |
-| `app/studio-preload.js` | 12 | machine-clean |
-| `app/studio.js` | 174 | machine-clean |
+| `app/studio-preload.js` | 12 | read in full, nothing to fix |
+| `app/studio.js` | 174 | read in full, one bug fixed (35) |
 | `app/study-apps.js` | 406 | machine-clean |
 | `app/study-preload.js` | 19 | machine-clean |
 | `app/system.js` | 205 | machine-clean |

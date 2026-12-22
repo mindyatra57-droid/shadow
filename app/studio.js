@@ -11,6 +11,11 @@ const core = require("./paint-core");
 
 let windowRef = null;
 let wired = false;
+// The page's own load. A step that opens the app and draws in it arrives in
+// the same breath, and the first drawing used to run against a window whose
+// page had not loaded yet, so it failed on a page with nothing in it.
+let loading = null;
+let loadError = null;
 
 // Downloads is where he asked for his drawings, and the fallback is Pictures.
 function downloads() {
@@ -101,9 +106,17 @@ function open() {
       nodeIntegration: false,
     },
   });
-  windowRef.loadFile(path.join(__dirname, "paint.html"));
+  loadError = null;
+  loading = windowRef.loadFile(path.join(__dirname, "paint.html")).then(
+    () => {},
+    (error) => {
+      loadError = error;
+    },
+  );
   windowRef.on("closed", () => {
     windowRef = null;
+    loading = null;
+    loadError = null;
   });
   // A drawing app never navigates anywhere.
   windowRef.webContents.setWindowOpenHandler(({ url }) => {
@@ -119,6 +132,10 @@ function ready() {
 }
 
 async function call(script) {
+  if (!ready()) throw Error("The drawing app is not open.");
+  await loading;
+  if (loadError)
+    throw Error("The drawing app did not open: " + loadError.message);
   if (!ready()) throw Error("The drawing app is not open.");
   return windowRef.webContents.executeJavaScript(script, true);
 }
