@@ -136,11 +136,16 @@ function loads(appDir) {
   return { ok: broken.length === 0, reason: broken.join(" | ") };
 }
 
-// The tests, when the app carries them. No test folder is not a failure: it is
-// an app installed without its sources.
+// The tests, when the app carries them and a node runtime can run them. No test
+// folder is not a failure: it is an app installed without its sources. No node
+// runtime is not a pass either: in a packaged build process.execPath is the app,
+// so spawning it would start a second Shadow that exits cleanly and report a
+// broken bundle as fine.
 function tests(appDir) {
   const hasTests = fs.existsSync(path.join(appDir, "test"));
-  if (!hasTests) return { ok: true, skipped: true };
+  if (!hasTests) return { ok: true, skipped: true, why: "no test folder in this copy" };
+  if (process.versions.electron)
+    return { ok: true, skipped: true, why: "no node runtime inside the packaged app" };
   const result = spawnSync(process.execPath, ["--test"], {
     cwd: appDir,
     encoding: "utf8",

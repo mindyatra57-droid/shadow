@@ -2,7 +2,9 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const { hourly, geminiHourly, scenarios, table } = require("../scripts/costs");
-test("published spending examples match the calculator", () => {
+const { missing } = require("./support/fixtures");
+const demoGap = missing(["demo/results"]);
+test("published spending examples match the calculator", { skip: demoGap }, () => {
   const doc = fs.readFileSync(require.resolve("../docs/costs.md"), "utf8");
   assert(doc.includes(table()));
   const regular = hourly(scenarios[1]);

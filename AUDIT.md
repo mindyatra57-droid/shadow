@@ -1,0 +1,407 @@
+# Shadow code audit
+
+Every file in `app/`, `scripts/` and `test/`, and what has been done to it.
+The goal is zero errors and zero bugs. "Machine-clean" means it compiles the way
+Node loads it and every module it requires exists; it does not mean a person has
+read it yet. "Read in full" means every line was read and either cleared or fixed.
+
+Run `node scripts/audit-code.js` for the machine half at any time; it prints one
+AUDIT-JSON line. The release gate runs it too.
+
+## Totals
+
+- 364 files, 79253 lines.
+- Syntax errors: 0.
+- Modules that do not resolve: 0 in the app; 5 in tests that read upstream demo assets this build does not carry (those tests now skip with the reason named).
+- Duplicate top-level bindings: 0.
+
+## Fixed so far
+
+1. `shouldRearm` read outside its scope in `app/jiwa.js` (1.4.0), plus a packaging
+   gate that refuses a packed `jiwa.js` with that shape (1.5.1).
+2. The fix-bundle syntax and module-load check could not fail inside a packaged
+   build: it spawned `process.execPath --check`, which is the app itself (fixed in 1.5.1).
+3. Rollback left files a bundle had added behind (fixed in 1.5.0).
+4. Error records carried no build version, so an old crash looked live (1.5.1).
+5. The test gate in `self-update.js` would have spawned the app instead of node;
+   it now reports skipped with the reason instead of passing silently.
+6. Five test files asserted on upstream demo, design and docs assets this build
+   does not carry, so the suite was permanently red and real failures hid in the
+   noise. They now skip with the reason named: 1217 tests, 0 failing, 13 skipped.
+
+## Open, from the machine pass
+
+- `app/chat-stream.js`: 21 loose equality comparisons
+- `app/connector.js`: 6 loose equality comparisons
+- `app/main.js`: 28 empty catch blocks; check that none hides a failure that matters
+- `app/self-update.js`: runs process.execPath with a node flag, which inside a packaged build is the app itself
+- `scripts/check-artifacts.js`: 6 loose equality comparisons
+
+## Files
+
+| File | Lines | Status |
+| --- | ---: | --- |
+| `app/abilities.js` | 302 | machine-clean |
+| `app/ai.js` | 210 | machine-clean |
+| `app/analytics.js` | 221 | machine-clean |
+| `app/android.js` | 268 | machine-clean |
+| `app/animate.js` | 309 | machine-clean |
+| `app/app-map.js` | 142 | machine-clean |
+| `app/apps.js` | 206 | machine-clean |
+| `app/attachments.js` | 287 | machine-clean |
+| `app/audio.js` | 20 | machine-clean |
+| `app/bar-bounds.js` | 55 | machine-clean |
+| `app/bar.js` | 749 | machine-clean |
+| `app/brand-data.js` | 32 | machine-clean |
+| `app/brand-dom.js` | 144 | machine-clean |
+| `app/canvas.js` | 108 | machine-clean |
+| `app/cards-core.js` | 223 | machine-clean |
+| `app/cards-page.js` | 279 | machine-clean |
+| `app/cards-window.js` | 145 | machine-clean |
+| `app/chat-completions.js` | 290 | machine-clean |
+| `app/chat-stream.js` | 217 | machine-clean |
+| `app/coach.js` | 32 | machine-clean |
+| `app/codex.js` | 498 | machine-clean |
+| `app/commands.js` | 1742 | machine-clean |
+| `app/connections.js` | 179 | machine-clean |
+| `app/connector.js` | 139 | machine-clean |
+| `app/controls/answer.js` | 59 | machine-clean |
+| `app/controls/cost.js` | 213 | machine-clean |
+| `app/controls/front.js` | 70 | machine-clean |
+| `app/controls/guard.js` | 591 | machine-clean |
+| `app/controls/linux.js` | 289 | machine-clean |
+| `app/controls/mac.js` | 372 | machine-clean |
+| `app/controls/map.js` | 225 | machine-clean |
+| `app/controls/numbers.js` | 162 | machine-clean |
+| `app/controls/platform.js` | 99 | machine-clean |
+| `app/controls/question.js` | 157 | machine-clean |
+| `app/controls/review-preload.js` | 70 | machine-clean |
+| `app/controls/review.js` | 288 | machine-clean |
+| `app/controls/wave-view.js` | 7 | machine-clean |
+| `app/controls/windows.js` | 469 | machine-clean |
+| `app/controls/worker.js` | 24 | machine-clean |
+| `app/conversation.js` | 45 | machine-clean |
+| `app/curriculum.js` | 183 | machine-clean |
+| `app/deepseek.js` | 34 | machine-clean |
+| `app/download.js` | 85 | machine-clean |
+| `app/editor-core.js` | 428 | machine-clean |
+| `app/editor-preload.js` | 8 | machine-clean |
+| `app/editor-window.js` | 274 | machine-clean |
+| `app/editor.js` | 317 | machine-clean |
+| `app/examples.js` | 84 | machine-clean |
+| `app/explorer-core.js` | 294 | machine-clean |
+| `app/explorer-preload.js` | 10 | machine-clean |
+| `app/explorer-window.js` | 517 | machine-clean |
+| `app/explorer.js` | 437 | machine-clean |
+| `app/files.js` | 279 | machine-clean |
+| `app/gateway-url.js` | 65 | machine-clean |
+| `app/gemini-wire.js` | 213 | machine-clean |
+| `app/gemini.js` | 748 | machine-clean |
+| `app/gnome.js` | 318 | machine-clean |
+| `app/headless/approve.js` | 92 | machine-clean |
+| `app/headless/capture.js` | 431 | machine-clean |
+| `app/headless/cli.js` | 483 | machine-clean |
+| `app/headless/open.js` | 69 | machine-clean |
+| `app/headless/runner.js` | 223 | machine-clean |
+| `app/headless/target.js` | 147 | machine-clean |
+| `app/helper.js` | 37 | machine-clean |
+| `app/hinglish.js` | 305 | machine-clean |
+| `app/hotkey.js` | 146 | machine-clean |
+| `app/i18n.js` | 2382 | machine-clean |
+| `app/input-guard.js` | 160 | machine-clean |
+| `app/inspect.js` | 136 | machine-clean |
+| `app/jiwa-commands.js` | 103 | machine-clean |
+| `app/jiwa-preload.js` | 7 | machine-clean |
+| `app/jiwa-view.js` | 449 | machine-clean |
+| `app/jiwa.js` | 856 | machine-clean |
+| `app/knowledge.js` | 521 | machine-clean |
+| `app/label-worker.js` | 139 | machine-clean |
+| `app/label.js` | 45 | machine-clean |
+| `app/languages.js` | 159 | machine-clean |
+| `app/light.js` | 29 | machine-clean |
+| `app/links.js` | 267 | read in full |
+| `app/linux.js` | 270 | machine-clean |
+| `app/local-intents.js` | 97 | read in full |
+| `app/local-services.js` | 314 | machine-clean |
+| `app/local-vision.js` | 491 | machine-clean |
+| `app/login.js` | 193 | machine-clean |
+| `app/main.js` | 5421 | machine-clean |
+| `app/memory.js` | 408 | machine-clean |
+| `app/menu-preload.js` | 9 | machine-clean |
+| `app/menu.js` | 52 | machine-clean |
+| `app/minicpm.js` | 176 | machine-clean |
+| `app/motion.js` | 152 | machine-clean |
+| `app/music-core.js` | 198 | machine-clean |
+| `app/music-preload.js` | 8 | machine-clean |
+| `app/music-window.js` | 189 | machine-clean |
+| `app/music.js` | 470 | machine-clean |
+| `app/native.js` | 301 | machine-clean |
+| `app/network.js` | 81 | machine-clean |
+| `app/notes-core.js` | 111 | machine-clean |
+| `app/notes-page.js` | 227 | machine-clean |
+| `app/notes-window.js` | 137 | machine-clean |
+| `app/notes.js` | 88 | machine-clean |
+| `app/on-device.js` | 182 | machine-clean |
+| `app/openai.js` | 113 | machine-clean |
+| `app/openrouter.js` | 47 | machine-clean |
+| `app/options.js` | 30 | machine-clean |
+| `app/overlay.js` | 68 | machine-clean |
+| `app/owner-log.js` | 130 | read in full |
+| `app/owner-panel-preload.js` | 7 | read in full |
+| `app/owner-panel.js` | 180 | read in full |
+| `app/owner-tools.js` | 147 | read in full |
+| `app/owner.js` | 84 | read in full |
+| `app/paint-core.js` | 256 | machine-clean |
+| `app/paint.js` | 449 | machine-clean |
+| `app/paste.js` | 123 | machine-clean |
+| `app/pdf.js` | 190 | machine-clean |
+| `app/permissions.js` | 130 | machine-clean |
+| `app/plan.js` | 221 | machine-clean |
+| `app/pointing.js` | 262 | machine-clean |
+| `app/preload.js` | 44 | machine-clean |
+| `app/presence.js` | 256 | machine-clean |
+| `app/providers.js` | 305 | machine-clean |
+| `app/pulse-preload.js` | 8 | machine-clean |
+| `app/pulse.js` | 93 | machine-clean |
+| `app/queue.js` | 124 | machine-clean |
+| `app/reader-core.js` | 550 | machine-clean |
+| `app/reader-window.js` | 162 | machine-clean |
+| `app/reader.js` | 275 | machine-clean |
+| `app/realtime.js` | 444 | machine-clean |
+| `app/rollback.js` | 202 | machine-clean |
+| `app/self-update.js` | 262 | read in full |
+| `app/serve.js` | 452 | machine-clean |
+| `app/settings.js` | 780 | machine-clean |
+| `app/setup-preload.js` | 41 | machine-clean |
+| `app/setup-window.js` | 350 | machine-clean |
+| `app/setup.js` | 1274 | machine-clean |
+| `app/shortcuts.js` | 81 | machine-clean |
+| `app/sketch.js` | 277 | machine-clean |
+| `app/sky.js` | 190 | machine-clean |
+| `app/speech.js` | 151 | machine-clean |
+| `app/studio-preload.js` | 12 | machine-clean |
+| `app/studio.js` | 174 | machine-clean |
+| `app/study-apps.js` | 406 | machine-clean |
+| `app/study-preload.js` | 19 | machine-clean |
+| `app/system.js` | 205 | machine-clean |
+| `app/task-files.js` | 205 | machine-clean |
+| `app/terminal-core.js` | 153 | machine-clean |
+| `app/terminal-preload.js` | 20 | machine-clean |
+| `app/terminal-window.js` | 384 | machine-clean |
+| `app/terminal.js` | 187 | machine-clean |
+| `app/tokens.js` | 112 | machine-clean |
+| `app/trouble.js` | 173 | machine-clean |
+| `app/trustedrouter.js` | 35 | machine-clean |
+| `app/ui.js` | 182 | machine-clean |
+| `app/updates.js` | 455 | read in full |
+| `app/vector.js` | 199 | machine-clean |
+| `app/vercel.js` | 62 | machine-clean |
+| `app/video.js` | 318 | machine-clean |
+| `app/visibility.js` | 57 | machine-clean |
+| `app/wake.js` | 77 | read in full |
+| `app/wave.js` | 93 | machine-clean |
+| `app/wayland.js` | 129 | machine-clean |
+| `app/web.js` | 196 | machine-clean |
+| `app/whatsapp/index.js` | 25 | machine-clean |
+| `app/whatsapp/src/action.js` | 80 | machine-clean |
+| `app/whatsapp/src/browser.js` | 56 | machine-clean |
+| `app/whatsapp/src/cli.js` | 48 | machine-clean |
+| `app/whatsapp/src/limiter.js` | 87 | machine-clean |
+| `app/whatsapp/src/lines.js` | 44 | machine-clean |
+| `app/whatsapp/src/paths.js` | 34 | machine-clean |
+| `app/whatsapp/src/qr.js` | 18 | machine-clean |
+| `app/whatsapp/src/service.js` | 550 | machine-clean |
+| `app/whatsapp/test/action.test.js` | 78 | machine-clean |
+| `app/whatsapp/test/helpers.js` | 68 | machine-clean |
+| `app/whatsapp/test/limiter.test.js` | 52 | machine-clean |
+| `app/whatsapp/test/service.test.js` | 363 | machine-clean |
+| `app/whisper.js` | 192 | machine-clean |
+| `app/window-control.js` | 228 | machine-clean |
+| `app/windows-apps.js` | 141 | machine-clean |
+| `app/workflows.js` | 236 | machine-clean |
+| `scripts/assets.js` | 15 | machine-clean |
+| `scripts/audit-code.js` | 117 | read in full |
+| `scripts/audit-editor-drift.js` | 32 | machine-clean |
+| `scripts/audit-explorer.js` | 91 | machine-clean |
+| `scripts/audit-ops.js` | 45 | machine-clean |
+| `scripts/audit-pass.js` | 295 | machine-clean |
+| `scripts/audit-windows.js` | 89 | machine-clean |
+| `scripts/brand.js` | 188 | machine-clean |
+| `scripts/check-analytics.js` | 38 | machine-clean |
+| `scripts/check-apps.js` | 153 | machine-clean |
+| `scripts/check-artifacts.js` | 185 | machine-clean |
+| `scripts/check-attach.js` | 63 | machine-clean |
+| `scripts/check-chatgpt-mic.js` | 93 | machine-clean |
+| `scripts/check-chatgpt.js` | 75 | machine-clean |
+| `scripts/check-dependencies.js` | 29 | machine-clean |
+| `scripts/check-gemini-pause.js` | 183 | machine-clean |
+| `scripts/check-gemini.js` | 115 | machine-clean |
+| `scripts/check-gnome.js` | 128 | machine-clean |
+| `scripts/check-languages.js` | 103 | machine-clean |
+| `scripts/check-links.js` | 44 | machine-clean |
+| `scripts/check-live-voice.js` | 193 | machine-clean |
+| `scripts/check-llama.js` | 56 | machine-clean |
+| `scripts/check-local.js` | 225 | machine-clean |
+| `scripts/check-lockfile.js` | 83 | machine-clean |
+| `scripts/check-music.js` | 97 | machine-clean |
+| `scripts/check-offline-ui.js` | 68 | machine-clean |
+| `scripts/check-overlay.js` | 53 | machine-clean |
+| `scripts/check-owner-mode.js` | 124 | machine-clean |
+| `scripts/check-owner-panel-ui.js` | 46 | machine-clean |
+| `scripts/check-playlist.js` | 65 | machine-clean |
+| `scripts/check-save-formats.js` | 64 | machine-clean |
+| `scripts/check-scroll.js` | 217 | machine-clean |
+| `scripts/check-studio.js` | 84 | machine-clean |
+| `scripts/check-study-apps.js` | 214 | machine-clean |
+| `scripts/check-update-ui.js` | 120 | machine-clean |
+| `scripts/check-whisper.js` | 97 | machine-clean |
+| `scripts/check-window-tasks.js` | 108 | machine-clean |
+| `scripts/costs.js` | 146 | machine-clean |
+| `scripts/demo-previews.js` | 35 | machine-clean |
+| `scripts/design-screens.js` | 123 | machine-clean |
+| `scripts/design.js` | 137 | machine-clean |
+| `scripts/figures.js` | 208 | machine-clean |
+| `scripts/jiwa-check.js` | 199 | machine-clean |
+| `scripts/jiwa-native-check.js` | 103 | machine-clean |
+| `scripts/jiwa-review-smoke.js` | 43 | machine-clean |
+| `scripts/llama.js` | 43 | machine-clean |
+| `scripts/native-build.js` | 124 | machine-clean |
+| `scripts/pointing.js` | 28 | machine-clean |
+| `scripts/post.js` | 147 | machine-clean |
+| `scripts/results.js` | 128 | machine-clean |
+| `scripts/screenshots.js` | 116 | machine-clean |
+| `scripts/sequence.js` | 79 | machine-clean |
+| `scripts/shopping-gif.js` | 67 | machine-clean |
+| `scripts/smoke-controls.js` | 153 | machine-clean |
+| `scripts/smoke-setup.js` | 199 | machine-clean |
+| `scripts/smoke-wayland.js` | 123 | machine-clean |
+| `scripts/smoke-workflows.js` | 70 | machine-clean |
+| `scripts/smoke.js` | 1117 | machine-clean |
+| `scripts/start.js` | 21 | machine-clean |
+| `scripts/synthetic-speech.js` | 34 | machine-clean |
+| `scripts/verify-package.js` | 125 | machine-clean |
+| `scripts/verify-programs.js` | 30 | machine-clean |
+| `scripts/verify-sources.js` | 57 | machine-clean |
+| `scripts/verify-update.js` | 30 | machine-clean |
+| `scripts/whisper.js` | 68 | machine-clean |
+| `test/abilities.test.js` | 239 | machine-clean |
+| `test/aim.test.js` | 224 | machine-clean |
+| `test/analytics.test.js` | 76 | machine-clean |
+| `test/android.test.js` | 108 | machine-clean |
+| `test/animate.test.js` | 149 | machine-clean |
+| `test/app-map.test.js` | 51 | machine-clean |
+| `test/approval.test.js` | 462 | machine-clean |
+| `test/apps-command.test.js` | 247 | machine-clean |
+| `test/apps-windows.test.js` | 324 | machine-clean |
+| `test/attachments.test.js` | 120 | machine-clean |
+| `test/bar-bounds.test.js` | 114 | machine-clean |
+| `test/bar-preview.test.js` | 466 | machine-clean |
+| `test/benchmarks.test.js` | 76 | machine-clean |
+| `test/brand.test.js` | 194 | machine-clean |
+| `test/canvas.test.js` | 109 | machine-clean |
+| `test/capabilities.test.js` | 51 | machine-clean |
+| `test/cards-core.test.js` | 94 | machine-clean |
+| `test/chat-completions.test.js` | 338 | machine-clean |
+| `test/chat-stream.test.js` | 320 | machine-clean |
+| `test/codex-environment.test.js` | 53 | machine-clean |
+| `test/codex-protocol.test.js` | 228 | machine-clean |
+| `test/connections.test.js` | 216 | machine-clean |
+| `test/control-guard.test.js` | 647 | machine-clean |
+| `test/conversation.test.js` | 188 | machine-clean |
+| `test/core.test.js` | 304 | machine-clean |
+| `test/costs.test.js` | 19 | machine-clean |
+| `test/custom-gateway.test.js` | 220 | machine-clean |
+| `test/deepseek.test.js` | 220 | machine-clean |
+| `test/demo.test.js` | 61 | machine-clean |
+| `test/design.test.js` | 154 | machine-clean |
+| `test/desktop-demo.test.js` | 58 | machine-clean |
+| `test/desktop-tasks.test.js` | 234 | machine-clean |
+| `test/early-transcription.test.js` | 267 | machine-clean |
+| `test/editor-core.test.js` | 142 | machine-clean |
+| `test/explorer-core.test.js` | 170 | machine-clean |
+| `test/files.test.js` | 130 | machine-clean |
+| `test/fixtures/ui-strings.js` | 65 | machine-clean |
+| `test/gemini.test.js` | 1266 | machine-clean |
+| `test/gnome.test.js` | 461 | machine-clean |
+| `test/headless-approve.test.js` | 101 | machine-clean |
+| `test/headless-capture.test.js` | 315 | machine-clean |
+| `test/headless-cli.test.js` | 1718 | machine-clean |
+| `test/headless-runner.test.js` | 463 | machine-clean |
+| `test/hinglish.test.js` | 68 | machine-clean |
+| `test/i18n.test.js` | 158 | machine-clean |
+| `test/input-guard.test.js` | 336 | machine-clean |
+| `test/inspect.test.js` | 96 | machine-clean |
+| `test/jiwa.test.js` | 73 | machine-clean |
+| `test/keyboard-approval.test.js` | 211 | machine-clean |
+| `test/knowledge.test.js` | 225 | machine-clean |
+| `test/language-guides.test.js` | 136 | machine-clean |
+| `test/languages.test.js` | 163 | machine-clean |
+| `test/light.test.js` | 28 | machine-clean |
+| `test/links.test.js` | 126 | machine-clean |
+| `test/linux-controls.test.js` | 249 | machine-clean |
+| `test/linux.test.js` | 134 | machine-clean |
+| `test/local-services.test.js` | 124 | machine-clean |
+| `test/local-vision.test.js` | 385 | machine-clean |
+| `test/local.test.js` | 366 | machine-clean |
+| `test/lockfile.test.js` | 65 | machine-clean |
+| `test/login.test.js` | 409 | machine-clean |
+| `test/mac-controls.test.js` | 274 | machine-clean |
+| `test/memory.test.js` | 253 | machine-clean |
+| `test/minicpm.test.js` | 103 | machine-clean |
+| `test/motion.test.js` | 126 | machine-clean |
+| `test/music-core.test.js` | 97 | machine-clean |
+| `test/network.test.js` | 62 | machine-clean |
+| `test/notes-core.test.js` | 48 | machine-clean |
+| `test/notes.test.js` | 54 | machine-clean |
+| `test/numbers.test.js` | 360 | machine-clean |
+| `test/ollama.test.js` | 215 | machine-clean |
+| `test/onboarding.test.js` | 379 | machine-clean |
+| `test/openai.test.js` | 168 | machine-clean |
+| `test/owner-mode.test.js` | 306 | machine-clean |
+| `test/owner.test.js` | 33 | machine-clean |
+| `test/paint-command.test.js` | 82 | machine-clean |
+| `test/paint-core.test.js` | 129 | machine-clean |
+| `test/paste.test.js` | 238 | machine-clean |
+| `test/pdf.test.js` | 99 | machine-clean |
+| `test/plan.test.js` | 150 | machine-clean |
+| `test/pointing-pool.test.js` | 363 | machine-clean |
+| `test/preload.test.js` | 146 | machine-clean |
+| `test/presence.test.js` | 78 | machine-clean |
+| `test/provider-environment.test.js` | 95 | machine-clean |
+| `test/pulse.test.js` | 114 | machine-clean |
+| `test/queue.test.js` | 69 | machine-clean |
+| `test/reader-core.test.js` | 189 | machine-clean |
+| `test/realtime.test.js` | 344 | machine-clean |
+| `test/recover.test.js` | 322 | machine-clean |
+| `test/rollback.test.js` | 188 | machine-clean |
+| `test/self-update.test.js` | 145 | machine-clean |
+| `test/serve.test.js` | 233 | machine-clean |
+| `test/setup-window.test.js` | 48 | machine-clean |
+| `test/setup.test.js` | 280 | machine-clean |
+| `test/shortcuts.test.js` | 503 | machine-clean |
+| `test/sketch.test.js` | 108 | machine-clean |
+| `test/studio-save.test.js` | 42 | machine-clean |
+| `test/study-apps.test.js` | 68 | machine-clean |
+| `test/subscription.test.js` | 527 | machine-clean |
+| `test/support/fixtures.js` | 18 | machine-clean |
+| `test/system.test.js` | 141 | machine-clean |
+| `test/terminal-core.test.js` | 146 | machine-clean |
+| `test/timer-scope.test.js` | 186 | machine-clean |
+| `test/tokens.test.js` | 133 | machine-clean |
+| `test/trustedrouter.test.js` | 144 | machine-clean |
+| `test/typed-command.test.js` | 184 | machine-clean |
+| `test/updates.test.js` | 453 | machine-clean |
+| `test/vector.test.js` | 91 | machine-clean |
+| `test/vercel.test.js` | 294 | machine-clean |
+| `test/verify-programs.test.js` | 54 | machine-clean |
+| `test/verify-sources.test.js` | 68 | machine-clean |
+| `test/video.test.js` | 137 | machine-clean |
+| `test/wake.test.js` | 116 | machine-clean |
+| `test/wayland.test.js` | 205 | machine-clean |
+| `test/web.test.js` | 126 | machine-clean |
+| `test/whisper.test.js` | 241 | machine-clean |
+| `test/window-lifecycle.test.js` | 153 | machine-clean |
+| `test/windows-apps.test.js` | 192 | machine-clean |
+| `test/windows-controls.test.js` | 308 | machine-clean |
+| `test/windows-extended-keys.test.js` | 80 | machine-clean |
+| `test/workflows.test.js` | 280 | machine-clean |

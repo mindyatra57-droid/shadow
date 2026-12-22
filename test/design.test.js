@@ -4,6 +4,12 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const prettier = require("prettier");
+const { missing } = require("./support/fixtures");
+const gap = missing(["design/tokens.json", "design/prototype.html"]);
+if (gap) {
+  test("the upstream design assets", { skip: gap }, () => {});
+  return;
+}
 const design = require("../scripts/design");
 
 const tokens = JSON.parse(design.read("tokens.json"));

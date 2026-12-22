@@ -225,6 +225,24 @@ if (want("1")) {
   }
 }
 
+// 8c2. every line compiles, every module resolves
+if (want("1")) {
+  ran.push("check-code");
+  const out = spawnSync(process.execPath, [path.join(root, "scripts", "audit-code.js")], {
+    cwd: root,
+    encoding: "utf8",
+    timeout: 60000,
+  });
+  const result = marked(out.stdout || "");
+  if (!result) fail("code", "no result");
+  else {
+    if (result.syntax.length) fail("code", result.syntax.length + " file(s) do not compile: " + result.syntax[0].name + " " + result.syntax[0].reason);
+    const appMissing = result.missing.filter((one) => !one.name.startsWith("test/"));
+    if (appMissing.length) fail("code", "a module does not resolve: " + appMissing[0].name + " -> " + appMissing[0].module);
+    if (result.duplicates.length) fail("code", "two top-level bindings share a name in " + result.duplicates[0].name);
+  }
+}
+
 // 8d. the owner panel opens, reads through its own door, and draws every record
 if (want("1")) {
   ran.push("check-owner-panel-ui");

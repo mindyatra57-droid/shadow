@@ -1,5 +1,11 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { missing } = require("./support/fixtures");
+const gap = missing(["demo/report.cjs", "demo/results/cues.json"]);
+if (gap) {
+  test("the upstream demo recordings", { skip: gap }, () => {});
+  return;
+}
 const { summarize } = require("../demo/report.cjs");
 const cues = require("../demo/results/cues.json");
 const gemini = require("../demo/results/gemini-4-live.json");

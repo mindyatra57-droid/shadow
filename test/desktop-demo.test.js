@@ -5,6 +5,12 @@ const { createHash } = require("node:crypto");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { validate } = require("../app/commands");
+const { missing } = require("./support/fixtures");
+const gap = missing(["demo/desktop/run.json", "demo/desktop/cut.json"]);
+if (gap) {
+  test("the upstream desktop demo recordings", { skip: gap }, () => {});
+  return;
+}
 const run = require("../demo/desktop/run.json");
 const edit = require("../demo/desktop/cut.json");
 

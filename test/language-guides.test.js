@@ -8,6 +8,12 @@ const { languageCode } = require("../app/languages");
 const phrases = require("../app/phrases.json");
 const { defaults } = require("../app/providers");
 
+const { missing } = require("./support/fixtures");
+const gap = missing(["docs/languages"]);
+if (gap) {
+  test("the upstream language guides", { skip: gap }, () => {});
+  return;
+}
 const root = join(__dirname, "../docs/languages");
 const guides = readdirSync(root).filter(
   (f) => f.endsWith(".md") && f !== "README.md",
