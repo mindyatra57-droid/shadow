@@ -382,3 +382,14 @@ test("stopping the private model while it sorts prevents everything after it", a
   assert.deepEqual(setupResult.done, []);
   assert.deepEqual(setupResult.errors, []);
 });
+
+test("a private model that answers the sorting question in prose gets a plain error", async () => {
+  const { client, errors, done } = onDevice([
+    "It is a question about what is on the screen.",
+  ]);
+  await client.ask("What is on my screen?");
+  assert.deepEqual(done, []);
+  assert.equal(errors.length, 1);
+  // The parser's own complaint about a token is not something to show anyone.
+  assert.match(errors[0], /didn’t return valid JSON/);
+});

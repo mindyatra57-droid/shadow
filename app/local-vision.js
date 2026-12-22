@@ -299,18 +299,26 @@ class LocalVision {
         this.arm();
         this.status("Looking…");
         await this.server();
-        const { kind } = JSON.parse(
-          await this.complete(
-            [
-              { role: "system", content: sortingRules },
-              { role: "user", content: text },
-            ],
-            false,
-            signal,
-            { schema: sorting },
-          ),
+        const sorted = await this.complete(
+          [
+            { role: "system", content: sortingRules },
+            { role: "user", content: text },
+          ],
+          false,
+          signal,
+          { schema: sorting },
         );
         if (signal.aborted) return;
+        // A small model can answer in prose. Say so in words, not with the
+        // parser's own complaint about a token.
+        let kind;
+        try {
+          ({ kind } = JSON.parse(sorted));
+        } catch {
+          throw Error(
+            "The local model didn’t return valid JSON. Try a shorter request or a different model.",
+          );
+        }
         if (kind === "question") return await this.look(text, signal);
       }
       let rejected = false,

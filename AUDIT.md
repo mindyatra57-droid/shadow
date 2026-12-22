@@ -155,6 +155,13 @@ AUDIT-JSON line. The release gate runs it too.
     than that showed as empty; they are filtered first now. (Found reading
     `app/explorer-window.js`.)
 
+27. The on-device model's first question - is this a question or a task - is
+    answered in JSON, and the reply was parsed with no guard. A small model that
+    answered in prose put the parser's own complaint on screen ("Unexpected
+    token 'I', "It is a que"... is not valid JSON"). It now says what happened
+    in the same words the other reply in that file already used. (Found reading
+    `app/local-vision.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -241,6 +248,14 @@ app never clicks WhatsApp's terms button itself; and two lines are written into
 the file instead of `lines.js` ("Connecting to WhatsApp.", the too-long message),
 which is where every other sentence it says lives.
 
+`app/codex.js`: read line by line, no bug found. The CLI discovery, the JSON-RPC
+loop with its 30-second request deadline, the once-only replan when a batch
+exceeds the limit, the screenshot hash that keeps a repeated frame out of the
+model's view, and the interrupt and close paths all hold. Checked and cleared:
+the two errors that name the old app are both replaced before display by the
+"sign in" page, and `close()` cannot throw on a failed spawn (Node still makes
+the stdio streams; measured, not assumed).
+
 ## Open, from the machine pass
 
 - `app/chat-stream.js`: 21 loose equality comparisons
@@ -273,7 +288,7 @@ which is where every other sentence it says lives.
 | `app/chat-completions.js` | 290 | machine-clean |
 | `app/chat-stream.js` | 217 | machine-clean |
 | `app/coach.js` | 32 | machine-clean |
-| `app/codex.js` | 498 | machine-clean |
+| `app/codex.js` | 498 | read in full, nothing to fix |
 | `app/commands.js` | 1742 | read in full: 2 bugs fixed (22, 23) |
 | `app/connections.js` | 179 | machine-clean |
 | `app/connector.js` | 139 | machine-clean |
@@ -335,7 +350,7 @@ which is where every other sentence it says lives.
 | `app/linux.js` | 270 | machine-clean |
 | `app/local-intents.js` | 97 | read in full |
 | `app/local-services.js` | 313 | read: endpoint, get, model checks; no bug found |
-| `app/local-vision.js` | 493 | prompt fixed (22); rest not read yet |
+| `app/local-vision.js` | 500 | read in full: 2 bugs fixed (22, 27) |
 | `app/login.js` | 193 | machine-clean |
 | `app/main.js` | 5421 | partly read: lines 1-330, stop/finish, and every empty catch site |
 | `app/memory.js` | 407 | read in full, no bug found |
