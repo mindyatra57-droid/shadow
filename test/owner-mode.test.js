@@ -153,10 +153,12 @@ test("the owner panel keeps device and gate records, and says what it does not k
   assert.equal(data.devices[0].version, "1.4.3");
   assert.deepEqual(data.attempts.map((one) => one.ok), [true, false]);
   assert.equal(data.errors[0].kind, "uncaught");
-  const html = page(dir, { version: "1.4.3" }).replace(/\s+/g, " ");
-  assert.match(html, /right/);
+  const html = page().replace(/\s+/g, " ");
   assert.match(html, /no messages, no chats, no files, no window titles, no screenshots/);
-  assert.match(html, /shouldRearm is not defined/);
+  assert.match(html, /no token values/);
+  // The panel reads its records live, through the one door it is given.
+  assert.match(html, /shadowOwner\.read\(\)/);
+  assert.match(html, /setInterval\(refresh, 4000\)/);
 });
 
 test("owner mode can update itself, and never says it cannot", () => {
@@ -245,4 +247,57 @@ test("the parse check cannot be fooled by the app it is running inside", () => {
   assert.equal(selfUpdate.parses(good).ok, true);
   const source = fs.readFileSync(path.join(__dirname, "..", "app", "self-update.js"), "utf8");
   assert.doesNotMatch(source, /spawnSync\(process\.execPath, \["--check"/);
+});
+
+test("every owner-only step is refused while the gate is shut", () => {
+  const { validate } = require("../app/commands");
+  const ops = ["panel", "update", "bugs", "fix", "diagnose", "health", "alerts", "backup", "tokens", "abilities", "settings", "set", "code"];
+  for (const op of ops)
+    assert.doesNotThrow(() => validate([{ action: "owner", op, effect: "none" }]), op);
+});
+
+test("the diagnostics read this machine and say what is wrong, not what it wishes", () => {
+  const tools = require("../app/owner-tools");
+  const result = tools.diagnose({
+    dir: fs.mkdtempSync(path.join(os.tmpdir(), "shadow-diag-")),
+    version: "1.5.0",
+    provider: "gemini",
+    language: "hi-Latn",
+    owner: true,
+    log: { errors: [{ at: new Date().toISOString(), kind: "uncaught", text: "boom" }], attempts: [{ ok: false }], devices: [{ id: "abcdef1234" }] },
+  });
+  assert.ok(result.checks.length >= 6);
+  assert.equal(result.snap.errors24h, 1);
+  assert.equal(result.snap.gateWrong, 1);
+  const said = tools.diagnoseReport(result);
+  assert.match(said, /Diagnostics/);
+  assert.match(said, /boom|error/);
+  // A missing settings file is named as a problem, not glossed over.
+  assert.ok(result.bad.some((one) => one.name === "settings file"));
+});
+
+test("its own source is listed and one file can be read, and nothing else can be", () => {
+  const tools = require("../app/owner-tools");
+  const list = tools.codeList();
+  assert.ok(list.some((one) => one.name === "main.js"));
+  assert.equal(tools.codeRead("main.js").ok, true);
+  assert.equal(tools.codeRead("../../etc/passwd").ok, false);
+  assert.equal(tools.codeRead("nope.js").ok, false);
+});
+
+test("the panel keeps encrypted backups, and refuses without a key store", () => {
+  const log = require("../app/owner-log");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "shadow-backup-"));
+  const none = log.backup(dir, { name: "a.enc", text: "x", seal: () => "" });
+  assert.equal(none, null);
+  const made = log.backup(dir, {
+    name: "b.enc",
+    text: JSON.stringify({ hello: "world" }),
+    seal: (text) => "sealed:" + Buffer.from(text).toString("base64"),
+  });
+  assert.ok(made.bytes > 0);
+  const saved = fs.readFileSync(made.file, "utf8");
+  assert.ok(saved.startsWith("sealed:"));
+  assert.equal(log.read(dir).backups.length, 1);
+  assert.equal(log.read(dir).backups[0].name, "b.enc");
 });

@@ -225,6 +225,17 @@ if (want("1")) {
   }
 }
 
+// 8d. the owner panel opens, reads through its own door, and draws every record
+if (want("1")) {
+  ran.push("check-owner-panel-ui");
+  const text = electron("check-owner-panel-ui.js");
+  const result = marked(text.out);
+  if (!result) fail("owner panel", "no result");
+  else
+    for (const key of ["hasDevice", "hasGate", "hasError", "hasHealth", "hasTokens", "hasAbilities", "hasBackup", "hasPrivacy"])
+      if (!result[key]) fail("owner panel", "the panel is missing " + key.replace(/^has/, ""));
+}
+
 // 9. his own links, by the name he calls them
 if (want("1")) {
   ran.push("check-links");

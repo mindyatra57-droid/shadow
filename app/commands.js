@@ -656,7 +656,7 @@ const abilityLines = [
   {
     covers: ["owner"],
     phrase:
-      "ask for the owner password when he wants owner mode, open it only when the password is right, close it when he says so, show the owner panel of devices, gate attempts and errors, update itself from his releases on its own, and read its own error records to name and apply a fix",
+      "ask for the owner password when he wants owner mode, open it only when the password is right, close it when he says so, show the owner panel of health, devices, gate attempts and errors, run diagnostics, back up its settings and log encrypted, list the token names, list the abilities it was taught, change a setting, read one of its own files, update itself from his releases on its own, and read its own error records to name and apply a fix",
   },
   {
     covers: ["language"],
@@ -1357,7 +1357,12 @@ function validate(steps, limit = maxSteps) {
       // what happened. It changes what Shadow is told about who it is talking
       // to, and nothing else.
       const op = s.op || "ask";
-      if (!["ask", "on", "off", "panel", "update", "bugs", "fix"].includes(op))
+      if (
+        ![
+          "ask", "on", "off", "panel", "update", "bugs", "fix", "diagnose",
+          "health", "alerts", "backup", "tokens", "abilities", "settings", "set", "code",
+        ].includes(op)
+      )
         throw Error("Say whether owner mode goes on, goes off, or opens the panel");
       s.op = op;
       if (s.text !== undefined) {

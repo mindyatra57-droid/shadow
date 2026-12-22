@@ -67,13 +67,17 @@ log.seen(dir, { version: "1.4.3" });
 log.attempt(dir, { ok: false, version: "1.4.3" });
 log.attempt(dir, { ok: true, version: "1.4.3" });
 log.error(dir, { kind: "uncaught", text: "shouldRearm is not defined" });
-const panel = page(dir, { version: "1.4.3" }).replace(/\s+/g, " ");
+const panel = page().replace(/\s+/g, " ");
+const stored = log.read(dir);
 const panelOk =
   /owner gate attempts/i.test(panel) &&
-  /wrong/.test(panel) &&
-  /right/.test(panel) &&
-  /shouldRearm is not defined/.test(panel) &&
-  /no messages, no chats, no files, no window titles, no screenshots/.test(panel);
+  /errors and crashes/i.test(panel) &&
+  /no messages, no chats, no files, no window titles, no screenshots/.test(panel) &&
+  /no token values/.test(panel) &&
+  /setInterval\(refresh, 4000\)/.test(panel) &&
+  stored.attempts.length === 2 &&
+  stored.attempts[0].ok === true &&
+  stored.errors[0].text === "shouldRearm is not defined";
 const panelPanel = intents.resolve("owner panel kholo");
 
 // Updating itself, and fixing itself, are real steps he can ask for by voice.

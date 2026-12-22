@@ -103,6 +103,7 @@ const owner = require("./owner");
 const intents = require("./local-intents");
 const ownerLog = require("./owner-log");
 const ownerPanel = require("./owner-panel");
+const ownerTools = require("./owner-tools");
 const os = require("node:os");
 const crypto = require("node:crypto");
 const music = require("./music-window");
@@ -4131,6 +4132,11 @@ async function waitInputRelease(token) {
 }
 // The files he attaches to a request, chosen in his own file picker. The picker
 // returns paths; nothing is read until the request is sent.
+ipcMain.handle("ownerPanel:read", (event) => {
+  // Only the panel window may read this, and only while it exists.
+  if (!event.sender || event.sender !== ownerPanel.window?.()?.webContents) return {};
+  return ownerRead();
+});
 ipcMain.handle("copyError", async (event, file) => {
   if (event.sender !== bar?.webContents) return { ok: false };
   try {
@@ -4400,9 +4406,46 @@ async function ownerFix(bundlePath) {
   }
 }
 
+// Everything the panel shows, read fresh. Tokens are names only: a value is
+// never read out of the store, let alone shown.
+function ownerRead() {
+  const dir = ownerDir();
+  const data = dir ? ownerLog.read(dir) : { devices: [], errors: [], attempts: [], health: null, backups: [] };
+  let names = [];
+  let available = false;
+  try {
+    const store = tokens();
+    available = Boolean(store?.available);
+    names = (store?.list() || []).map((one) => one.name || one.service || "token");
+  } catch {}
+  let abilities = [];
+  try {
+    abilities = learned().names() || [];
+  } catch {}
+  const snap = ownerTools.snapshot({
+    dir,
+    version: app.getVersion(),
+    provider: provider(),
+    language: languageCode(config.language),
+    owner: owner.on(),
+    log: data,
+  });
+  return { ...data, ...snap, health: snap, version: app.getVersion(), tokens: names, tokensAvailable: available, abilities };
+}
+
+// The owner role is checked here, on the step itself, not described to a model
+// and trusted. Anything that changes this copy needs the gate to be open.
+const OWNER_ONLY = new Set([
+  "panel", "update", "bugs", "fix", "diagnose", "backup", "tokens", "abilities",
+  "settings", "set", "code", "health", "alerts",
+]);
 function ownerStep(step) {
   const english = languageCode(config.language) === "en";
   const op = (step && step.op) || "ask";
+  if (OWNER_ONLY.has(op) && !owner.on())
+    return english
+      ? "That is only available in owner mode."
+      : "Woh sirf owner mode mein milta hai.";
   if (op === "off") {
     owner.leave();
     return english
@@ -4413,20 +4456,145 @@ function ownerStep(step) {
   if (op === "bugs") return ownerBugs();
   if (op === "fix") return ownerFix(step && step.text);
   if (op === "panel") {
-    if (!owner.on())
-      return english
-        ? "That is only available in owner mode."
-        : "Woh sirf owner mode mein khulta hai.";
-    const dir = ownerDir();
-    if (!dir) return english ? "I could not open the panel." : "Panel nahi khul paya.";
     try {
-      ownerPanel.open(dir, { version: app.getVersion() });
+      ownerPanel.open({ read: ownerRead });
     } catch {
       return english ? "I could not open the panel." : "Panel nahi khul paya.";
     }
     return english
-      ? "Opened the owner panel: this device, every try at the gate, and every error."
-      : "Owner panel khol diya: yeh device, gate ki har koshish, aur har error.";
+      ? "Opened the owner panel: health, this device, every try at the gate, every error, the token names, the learned abilities and the backups. It updates itself while it is open."
+      : "Owner panel khol diya: health, yeh device, gate ki har koshish, har error, token ke naam, sikhaayi abilities aur backups. Khula rehne par khud update hota rehta hai.";
+  }
+  if (op === "diagnose") {
+    const result = ownerTools.diagnose({
+      dir: ownerDir(),
+      version: app.getVersion(),
+      provider: provider(),
+      language: languageCode(config.language),
+      owner: owner.on(),
+      log: ownerDir() ? ownerLog.read(ownerDir()) : null,
+    });
+    try {
+      ownerLog.health(ownerDir(), result.snap);
+    } catch {}
+    return ownerTools.diagnoseReport(result, { english });
+  }
+  if (op === "health") {
+    const data = ownerRead();
+    try {
+      ownerLog.health(ownerDir(), data.health);
+    } catch {}
+    return ownerTools.report(data.health, { english });
+  }
+  if (op === "alerts") {
+    const data = ownerRead();
+    const wrong = (data.attempts || []).filter((one) => !one.ok).length;
+    return english
+      ? data.errors.length || wrong
+        ? "Since this copy was installed: " + data.errors.length + " error(s) and " + wrong + " wrong gate attempt(s). The panel lists each one with its time."
+        : "Nothing has crashed and nobody has tried the gate."
+      : data.errors.length || wrong
+        ? "Is copy ke baad: " + data.errors.length + " error aur " + wrong + " galat gate koshish. Panel mein har ek ka time hai."
+        : "Kuch crash nahi hua aur gate par kisi ne koshish nahi ki.";
+  }
+  if (op === "backup") {
+    try {
+      const dir = ownerDir();
+      const name = "shadow-" + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + ".enc";
+      const body = JSON.stringify({
+        at: new Date().toISOString(),
+        version: app.getVersion(),
+        preferences: config,
+        log: ownerLog.read(dir),
+      });
+      const made = ownerLog.backup(dir, {
+        name,
+        text: body,
+        seal: (text) =>
+          safeStorage.isEncryptionAvailable()
+            ? safeStorage.encryptString(text).toString("base64")
+            : "",
+      });
+      if (!made)
+        return english
+          ? "This machine has no key store, so I will not write a backup that anyone could read."
+          : "Is machine par key store nahi hai, is liye main aisa backup nahi likhunga jo koi padh le.";
+      return english
+        ? "Backed up the settings and this log, encrypted with this PC's key: " + path.basename(made.file) + " (" + made.bytes + " bytes)."
+        : "Settings aur log ka backup le liya, is PC ki key se encrypted: " + path.basename(made.file) + " (" + made.bytes + " bytes).";
+    } catch (error) {
+      return english ? "The backup did not finish: " + String(error?.message || error) : "Backup nahi ban paya: " + String(error?.message || error);
+    }
+  }
+  if (op === "tokens") {
+    const data = ownerRead();
+    if (!data.tokensAvailable)
+      return english ? "This machine has no key store, so no token can be kept here." : "Is machine par key store nahi hai, is liye yahan token nahi rakha ja sakta.";
+    return data.tokens.length
+      ? (english ? "Stored tokens, names only: " : "Rakhe hue token, sirf naam: ") + data.tokens.join(", ") + "."
+      : english
+        ? "No sign-in token is stored."
+        : "Koi sign-in token rakha hua nahi hai.";
+  }
+  if (op === "abilities") {
+    const data = ownerRead();
+    return data.abilities.length
+      ? (english ? "Abilities I have been taught: " : "Mujhe sikhaayi gayi abilities: ") + data.abilities.join(", ") + "."
+      : english
+        ? "No ability has been taught yet. Teach one and it is saved and used."
+        : "Abhi koi ability nahi sikhaayi gayi. Sikhao, main use save karke use karunga.";
+  }
+  if (op === "settings") {
+    return (
+      (english ? "Current settings: " : "Abhi ki settings: ") +
+      [
+        "language " + languageCode(config.language),
+        "model " + provider(),
+        "review " + reviewMode(),
+        "updates " + (config.automaticUpdates === false ? "off" : "on"),
+        "speed " + (config.speed || "normal"),
+        "light " + (light().on ? "on" : "off"),
+      ].join(", ") +
+      (english ? ". Say which one to change." : ". Batao kaunsa badalna hai.")
+    );
+  }
+  if (op === "set") {
+    const said = String((step && step.text) || "").trim().toLowerCase();
+    if (/^(?:language|bhasha)/.test(said)) return languageStep({ text: /english|en/.test(said) ? "en" : "hi-Latn" });
+    if (/^updates?/.test(said)) {
+      const on = !/off|band|no/.test(said);
+      try {
+        write({ ...config, automaticUpdates: on });
+      } catch {}
+      return english ? "Automatic update checks are " + (on ? "on" : "off") + "." : "Automatic update check " + (on ? "on" : "off") + " hai.";
+    }
+    if (/^review/.test(said)) {
+      const mode = /never|hands/.test(said) ? "never" : /all/.test(said) ? "all" : "matters";
+      try {
+        write({ ...config, reviewMode: mode });
+      } catch {}
+      return english ? "Review is " + mode + "." : "Review " + mode + " hai.";
+    }
+    return english
+      ? "I can change language, updates or review. Say which, like \"set review never\"."
+      : "Main language, updates ya review badal sakta hoon. Batao, jaise \"review never karo\".";
+  }
+  if (op === "code") {
+    const said = String((step && step.text) || "").trim();
+    if (!said)
+      return (
+        (english ? "These are the files this copy is made of: " : "Yeh files is copy ki hain: ") +
+        ownerTools
+          .codeList()
+          .slice(0, 24)
+          .map((one) => one.name + " (" + Math.round(one.bytes / 1024) + " KB)")
+          .join(", ") +
+        (english ? ". Name one to read it." : ". Kisi ka naam bolo, padh ke suna dunga.")
+      );
+    const read = ownerTools.codeRead(said);
+    return read.ok
+      ? (english ? "The first lines of " : "Pehli lines, ") + read.name + " (" + read.bytes + " bytes):\n" + read.text.slice(0, 1800)
+      : read.reason;
   }
   if (op === "on" && step && typeof step.text === "string" && step.text.trim())
     return ownerTry(step.text);

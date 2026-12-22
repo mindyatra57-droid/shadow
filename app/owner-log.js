@@ -8,7 +8,14 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 
-const EMPTY = () => ({ version: 1, devices: [], errors: [], attempts: [] });
+const EMPTY = () => ({
+  version: 1,
+  devices: [],
+  errors: [],
+  attempts: [],
+  health: null,
+  backups: [],
+});
 
 function file(dir) {
   return path.join(dir, "owner-log.json");
@@ -22,6 +29,8 @@ function read(dir) {
       devices: Array.isArray(data?.devices) ? data.devices : [],
       errors: Array.isArray(data?.errors) ? data.errors : [],
       attempts: Array.isArray(data?.attempts) ? data.attempts : [],
+      health: data?.health && typeof data.health === "object" ? data.health : null,
+      backups: Array.isArray(data?.backups) ? data.backups : [],
     };
   } catch {
     return EMPTY();
@@ -87,4 +96,33 @@ function error(dir, { kind = "", text = "" } = {}) {
   return write(dir, data);
 }
 
-module.exports = { read, seen, attempt, error, deviceId, file };
+// The last time the app looked at its own health, so the panel opens with the
+// newest numbers instead of an empty card.
+function health(dir, snapshot) {
+  const data = read(dir);
+  data.health = { at: new Date().toISOString(), ...snapshot };
+  return write(dir, data);
+}
+
+// An encrypted copy of the settings and this log. The key is the one the
+// machine already holds, so a copy is only readable on this PC by this person.
+function backup(dir, { name = "", text = "", seal = null } = {}) {
+  if (typeof seal !== "function" || !name) return null;
+  const folder = path.join(dir, "backups");
+  fs.mkdirSync(folder, { recursive: true });
+  const file = path.join(folder, name);
+  const sealed = seal(text);
+  if (!sealed) return null;
+  fs.writeFileSync(file, sealed, { mode: 0o600 });
+  const data = read(dir);
+  data.backups.unshift({
+    at: new Date().toISOString(),
+    name,
+    bytes: Buffer.byteLength(sealed),
+  });
+  data.backups = data.backups.slice(0, 20);
+  write(dir, data);
+  return { file, bytes: Buffer.byteLength(sealed) };
+}
+
+module.exports = { read, seen, attempt, error, health, backup, deviceId, file };
