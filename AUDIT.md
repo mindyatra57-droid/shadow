@@ -62,7 +62,13 @@ AUDIT-JSON line. The release gate runs it too.
     reported as a file that cannot be read: an entry whose index points past the
     end of the file was read without a bounds check. (Found reading
     `app/attachments.js`.)
-15. Five test files asserted on upstream demo, design and docs assets this build
+15. The PDF reader only understood words written in parentheses. A PDF whose
+    font writes its text as hex strings - common for any file with an embedded
+    font - came back as "this PDF's words are pictures", which was wrong. Both
+    spellings are read now, in a plain string and inside a TJ array, and the
+    hex is decoded as UTF-16BE or one byte per pair of digits depending on its
+    length. (Found reading `app/pdf.js`.)
+16. Five test files asserted on upstream demo, design and docs assets this build
    does not carry, so the suite was permanently red and real failures hid in the
    noise. They now skip with the reason named: 1217 tests, 0 failing, 13 skipped.
 
@@ -210,7 +216,7 @@ Linux path starts shelling out for it.
 | `app/paint-core.js` | 256 | machine-clean |
 | `app/paint.js` | 449 | machine-clean |
 | `app/paste.js` | 123 | machine-clean |
-| `app/pdf.js` | 190 | machine-clean |
+| `app/pdf.js` | 217 | read in full |
 | `app/permissions.js` | 130 | machine-clean |
 | `app/plan.js` | 221 | machine-clean |
 | `app/pointing.js` | 262 | machine-clean |

@@ -96,3 +96,17 @@ test("a very long PDF comes back capped", async () => {
   assert.equal(out.truncated, true);
   assert.equal(out.text.length, 20);
 });
+
+test("words written as hex strings are read, both ways a PDF writes them", () => {
+  const pdf = require("../app/pdf");
+  const utf16 = Buffer.from(
+    "BT <00480065006C006C006F00200057006F0072006C0064> Tj ET",
+    "latin1",
+  );
+  assert.equal(pdf.textFromContent(utf16).text, "Hello World");
+  const bytes = Buffer.from("BT <48656C6C6F20576F726C64> Tj ET", "latin1");
+  assert.equal(pdf.textFromContent(bytes).text, "Hello World");
+  // Inside a TJ array, where the kerning numbers sit beside the strings.
+  const array = Buffer.from("BT [<00480065006C006C006F> -120 <0057006F0072006C0064>] TJ ET", "latin1");
+  assert.equal(pdf.textFromContent(array).text, "Hello World");
+});

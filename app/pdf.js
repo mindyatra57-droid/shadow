@@ -60,16 +60,29 @@ function isFlate(dict) {
 function textFromContent(content) {
   const source = content.toString("latin1");
   const pieces = [];
-  const show = /(?:\[((?:[^\]\\]|\\.)*)\]\s*TJ)|(?:\(((?:[^()\\]|\\.)*)\)\s*(?:Tj|'))/g;
+  // A string is either in parentheses or in angle brackets as hex, and both
+  // are common: a font that carries its own table writes its words as hex.
+  const show =
+    /(?:\[((?:[^\]\\]|\\.)*)\]\s*TJ)|(?:\(((?:[^()\\]|\\.)*)\)\s*(?:Tj|'))|(?:<([0-9A-Fa-f\s]*)>\s*(?:Tj|'))/g;
   let match;
   while ((match = show.exec(source))) {
+    if (match[3] !== undefined) {
+      pieces.push(hexText(match[3]));
+      continue;
+    }
     const raw = match[1] !== undefined ? match[1] : match[2];
     if (match[1] !== undefined) {
       // A TJ array: strings in parentheses, kerning in numbers. A wide negative
       // number is the gap between words, and it is the only space there is.
-      for (const part of raw.matchAll(/\(((?:[^()\\]|\\.)*)\)|(-?\d+(?:\.\d+)?)/g)) {
-        if (part[2] !== undefined) {
-          if (Number(part[2]) <= -100) pieces.push(" ");
+      for (const part of raw.matchAll(
+        /\(((?:[^()\\]|\\.)*)\)|(<([0-9A-Fa-f\s]*)>)|(-?\d+(?:\.\d+)?)/g,
+      )) {
+        if (part[4] !== undefined) {
+          if (Number(part[4]) <= -100) pieces.push(" ");
+          continue;
+        }
+        if (part[3] !== undefined) {
+          pieces.push(hexText(part[3]));
           continue;
         }
         pieces.push(unescape(part[1]));
@@ -120,6 +133,16 @@ function toUnicode(content) {
     }
   }
   return map;
+}
+
+// A hex string in a content stream is either UTF-16BE (most CID fonts) or one
+// byte per pair of digits. Which one it is shows in the length.
+function hexText(hex) {
+  const clean = String(hex || "").replace(/[^0-9A-Fa-f]/g, "");
+  if (!clean.length) return "";
+  if (clean.length % 4 === 0) return utf16(clean);
+  const even = clean.length % 2 ? clean.slice(0, -1) : clean;
+  return Buffer.from(even, "hex").toString("latin1");
 }
 
 function utf16(hex) {
@@ -186,4 +209,4 @@ async function read(file, options = {}) {
   return extract(bytes, options);
 }
 
-module.exports = { read, extract, streams, textFromContent, toUnicode, readable };
+module.exports = { read, extract, streams, textFromContent, toUnicode, readable, hexText };
