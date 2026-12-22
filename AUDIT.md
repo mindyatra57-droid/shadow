@@ -325,9 +325,25 @@ The finding is not in the code but in what happens to it: this whole subsystem
 is unreachable in the build. `package.json` has no `bin` entry, no script runs
 it, and nothing in `app/` or `scripts/` requires it, so the terminal mode exists
 only for the test suite. Its own help text also still calls it `opensky-cli`.
-Wiring it would mean a `bin` entry and a name that matches the app; that is a
-product decision, and for a person with the installed Windows app a node CLI is
-not something they can run, so it is recorded here rather than changed.
+
+Decided, and settled: it stays developer-only. It is not wired and not deleted.
+A `bin` entry would serve only someone working in the source tree, because the
+installed Windows app has no node runtime to run it, and deleting it would break
+the tests that cover it. The `opensky-cli` strings are rebrand work, not audit
+work, and belong with the sweep named below.
+
+`app/explorer.js`: read line by line, no bug found. The page refuses "approve"
+in so many words, so a deletion can only come from the person's own click in
+the dialog; the keyboard rules, the place list and the sort cycle all hold.
+
+`app/editor-core.js`: read line by line, no bug found. The tokeniser's string,
+comment and number rules, the markup and markdown scanners, the end-of-line
+memory that keeps a Windows file's line endings on save, the indent that pads a
+whole selection, and the find that wraps to the top all hold. One small thing
+noted, not fixed: indenting a selection that sits inside one line moves the
+caret to just after the inserted spaces and collapses the selection, which is
+what a person wants when they press Tab on a caret but loses the selection if
+they had one.
 
 ## Open, from the machine pass
 
@@ -384,7 +400,7 @@ not something they can run, so it is recorded here rather than changed.
 | `app/curriculum.js` | 183 | machine-clean |
 | `app/deepseek.js` | 34 | machine-clean |
 | `app/download.js` | 85 | machine-clean |
-| `app/editor-core.js` | 428 | machine-clean |
+| `app/editor-core.js` | 428 | read in full, nothing to fix |
 | `app/editor-preload.js` | 8 | machine-clean |
 | `app/editor-window.js` | 274 | machine-clean |
 | `app/editor.js` | 317 | machine-clean |
@@ -392,7 +408,7 @@ not something they can run, so it is recorded here rather than changed.
 | `app/explorer-core.js` | 294 | machine-clean |
 | `app/explorer-preload.js` | 10 | machine-clean |
 | `app/explorer-window.js` | 517 | read in full: 1 bug fixed (26) |
-| `app/explorer.js` | 437 | machine-clean |
+| `app/explorer.js` | 437 | read in full, nothing to fix |
 | `app/files.js` | 288 | read in full |
 | `app/gateway-url.js` | 65 | machine-clean |
 | `app/gemini-wire.js` | 213 | machine-clean |
