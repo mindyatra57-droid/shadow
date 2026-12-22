@@ -52,13 +52,19 @@ function previous(userData, current) {
   return list.length ? list[list.length - 1].version : null;
 }
 
-// The file name comes from the brand and the platform, never from a literal:
-// a renamed build publishes differently named assets, and a rollback that asked
-// for the old name would 404, while on macOS it would fetch a Windows installer.
-function setupName(platform = process.platform) {
-  return platform === "darwin"
-    ? brand.name + "-Mac-AppleSilicon.dmg"
-    : brand.name + "-Windows-Setup.exe";
+// The name the release manifest carries for this platform's installer. It is
+// versioned, and it is the name the hash is filed under: the release also
+// carries a plain "Shadow-Windows-Setup.exe" copy for people to download by
+// hand, but that copy is not in the manifest, so a rollback that asked for it
+// could never be checked against a hash and refused every single time.
+function setupName(platform = process.platform, version = "", arch = process.arch) {
+  const target =
+    platform === "darwin"
+      ? "mac-" + arch + ".dmg"
+      : platform === "linux"
+        ? "linux-" + arch + ".AppImage"
+        : "win-" + arch + "-Setup.exe";
+  return brand.name + "-" + (version ? version + "-" : "") + target;
 }
 
 // The manifest the updater already trusts for a release, and the hash it carries
@@ -126,19 +132,34 @@ async function manifestHash(repo, version, file, request = fetch) {
   }
 }
 
-function installerUrl(repo, version, platform = process.platform) {
-  return `https://github.com/${repo}/releases/download/v${version}/${setupName(platform)}`;
+function installerUrl(
+  repo,
+  version,
+  platform = process.platform,
+  arch = process.arch,
+) {
+  return `https://github.com/${repo}/releases/download/v${version}/${setupName(platform, version, arch)}`;
 }
 
 // Where a fetched installer is kept. It stays after the rollback, so the same
 // version can be put back again without asking GitHub for it.
-function installerPath(userData, version, platform = process.platform) {
-  return path.join(userData, "rollback", setupName(platform).replace(brand.name + "-", brand.name + "-" + version + "-"));
+function installerPath(
+  userData,
+  version,
+  platform = process.platform,
+  arch = process.arch,
+) {
+  return path.join(userData, "rollback", setupName(platform, version, arch));
 }
 
-function kept(userData, version) {
+function kept(
+  userData,
+  version,
+  platform = process.platform,
+  arch = process.arch,
+) {
   try {
-    const found = installerPath(userData, version);
+    const found = installerPath(userData, version, platform, arch);
     const stat = fs.statSync(found);
     return stat.isFile() && stat.size > 0 ? found : null;
   } catch {
@@ -148,12 +169,18 @@ function kept(userData, version) {
 
 // Keeps an installer this PC already has, so a later rollback does not need
 // the release to still exist. Used for the file the updater downloaded.
-function keep(userData, version, source) {
+function keep(
+  userData,
+  version,
+  source,
+  platform = process.platform,
+  arch = process.arch,
+) {
   if (typeof version !== "string" || !version || !source) return null;
   try {
     const stat = fs.statSync(source);
     if (!stat.isFile() || !stat.size) return null;
-    const dest = installerPath(userData, version);
+    const dest = installerPath(userData, version, platform, arch);
     if (path.resolve(source) === path.resolve(dest)) return dest;
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.copyFileSync(source, dest);
@@ -208,6 +235,8 @@ async function prepare({
   download = fetchInstaller,
   progress = () => {},
   request = fetch,
+  platform = process.platform,
+  arch = process.arch,
 }) {
   const version = target || previous(userData, current);
   if (!version)
@@ -222,17 +251,17 @@ async function prepare({
       reason: "same",
       line: `That is the version already running (${current}).`,
     };
-  const url = installerUrl(repo, version);
-  const dest = installerPath(userData, version);
+  const url = installerUrl(repo, version, platform, arch);
+  const dest = installerPath(userData, version, platform, arch);
   const line = (bytes) =>
     `Got the ${version} installer${
       bytes ? ` (${Math.round(bytes / 1048576)} MB)` : ""
     }. Running it puts ${version} back over ${current}; your settings and key stay as they are. Say "roll back now" and I run it.`;
-  const name = setupName();
+  const name = setupName(platform, version, arch);
   // Already on this PC: no network, no wait, and it works offline - but only
   // against the hash it was checked with when it arrived, so a file that has
   // been changed since is caught before it is run.
-  const ready = kept(userData, version);
+  const ready = kept(userData, version, platform, arch);
   if (ready) {
     let expected = storedHash(ready);
     if (!expected) {

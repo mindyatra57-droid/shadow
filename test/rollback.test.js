@@ -7,12 +7,12 @@ const path = require("node:path");
 const rollback = require("../app/rollback");
 
 // The manifest a release carries, for the bytes a test pretends to download.
-function manifestFor(bytes) {
+function manifestFor(bytes, version = "0.6.5") {
   const sha = require("node:crypto")
     .createHash("sha512")
     .update(bytes)
     .digest("base64");
-  const name = rollback.setupName("win32");
+  const name = rollback.setupName("win32", version);
   return async () => ({
     ok: true,
     text: async () => "version: x\nfiles:\n  - url: " + name + "\n    sha512: " + sha + "\n",
@@ -48,8 +48,8 @@ test("the same version twice in a row is one entry", () => {
 
 test("the installer link is the release asset for that version", () => {
   assert.equal(
-    rollback.installerUrl("mindyatra57-droid/shadow", "0.6.5"),
-    "https://github.com/mindyatra57-droid/shadow/releases/download/v0.6.5/Shadow-Windows-Setup.exe",
+    rollback.installerUrl("mindyatra57-droid/shadow", "0.6.5", "win32", "x64"),
+    "https://github.com/mindyatra57-droid/shadow/releases/download/v0.6.5/Shadow-0.6.5-win-x64-Setup.exe",
   );
 });
 
@@ -61,11 +61,13 @@ test("a missing release says so with the link, and runs nothing", async () => {
     userData: dir,
     repo: "mindyatra57-droid/shadow",
     current: "0.7.0",
+    platform: "win32",
+    arch: "x64",
     download: async () => ({ ok: false, status: 404 }),
   });
   assert.equal(answer.ok, false);
   assert.equal(answer.reason, "download_failed");
-  assert.match(answer.line, /v0\.6\.5\/Shadow-Windows-Setup\.exe/);
+  assert.match(answer.line, /v0\.6\.5\/Shadow-0\.6\.5-win-x64-Setup\.exe/);
 });
 
 test("a downloaded installer is handed back, never run", async () => {
@@ -77,6 +79,8 @@ test("a downloaded installer is handed back, never run", async () => {
     userData: dir,
     repo: "mindyatra57-droid/shadow",
     current: "0.7.0",
+    platform: "win32",
+    arch: "x64",
     download: async (url, dest) => {
       asked.push(url);
       fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -88,7 +92,7 @@ test("a downloaded installer is handed back, never run", async () => {
   assert.equal(answer.ok, true);
   assert.equal(answer.version, "0.6.5");
   assert.deepEqual(asked, [
-    "https://github.com/mindyatra57-droid/shadow/releases/download/v0.6.5/Shadow-Windows-Setup.exe",
+    "https://github.com/mindyatra57-droid/shadow/releases/download/v0.6.5/Shadow-0.6.5-win-x64-Setup.exe",
   ]);
   assert.equal(fs.readFileSync(answer.path, "utf8"), "installer");
   assert.match(answer.line, /roll back now/);
@@ -116,7 +120,7 @@ test("a rollback uses the installer already on this PC, without GitHub", async (
   const dir = temp();
   rollback.record(dir, "0.6.5", 1);
   rollback.record(dir, "0.7.0", 2);
-  const kept = rollback.installerPath(dir, "0.6.5");
+  const kept = rollback.installerPath(dir, "0.6.5", "win32", "x64");
   fs.mkdirSync(path.dirname(kept), { recursive: true });
   fs.writeFileSync(kept, "installer");
   let tried = false;
@@ -124,6 +128,8 @@ test("a rollback uses the installer already on this PC, without GitHub", async (
     userData: dir,
     repo: "mindyatra57-droid/shadow",
     current: "0.7.0",
+    platform: "win32",
+    arch: "x64",
     download: async () => {
       tried = true;
       return { ok: true };
@@ -142,7 +148,10 @@ test("the installer an update downloaded is kept for the rollback after it", asy
   const downloaded = path.join(dir, "pending", "Shadow-0.7.0-win-x64-Setup.exe");
   fs.mkdirSync(path.dirname(downloaded), { recursive: true });
   fs.writeFileSync(downloaded, "installer bytes");
-  assert.equal(rollback.keep(dir, "0.7.0", downloaded), rollback.installerPath(dir, "0.7.0"));
+  assert.equal(
+    rollback.keep(dir, "0.7.0", downloaded, "win32", "x64"),
+    rollback.installerPath(dir, "0.7.0", "win32", "x64"),
+  );
   // The updater's own copy goes away; the kept one is what a rollback uses.
   fs.rmSync(downloaded);
   rollback.record(dir, "0.7.0", 1);
@@ -151,10 +160,12 @@ test("the installer an update downloaded is kept for the rollback after it", asy
     userData: dir,
     repo: "mindyatra57-droid/shadow",
     current: "0.8.0",
+    platform: "win32",
+    arch: "x64",
     download: async () => {
       throw Error("no network");
     },
-    request: manifestFor("installer bytes"),
+    request: manifestFor("installer bytes", "0.7.0"),
   });
   assert.equal(answer.ok, true);
   assert.equal(answer.version, "0.7.0");
@@ -202,21 +213,47 @@ test("a slow installer says how far it has got, and a short one is thrown away",
   assert.equal(fs.existsSync(short + ".part"), false);
 });
 
-test("the installer name follows the brand and the platform, not a literal", () => {
+test("the installer name is the one the release manifest carries", () => {
   const brand = require("../app/brand-data");
-  // Windows keeps the plain name this app already publishes.
+  // The versioned asset, because that is the name the manifest files the hash
+  // under. The plain "Shadow-Windows-Setup.exe" copy the release also carries
+  // is not in the manifest, so a rollback asking for it could never be checked.
   assert.equal(
-    rollback.installerUrl("owner/repo", "1.0.0", "win32"),
-    "https://github.com/owner/repo/releases/download/v1.0.0/" + brand.name + "-Windows-Setup.exe",
+    rollback.installerUrl("owner/repo", "1.0.0", "win32", "x64"),
+    "https://github.com/owner/repo/releases/download/v1.0.0/" +
+      brand.name +
+      "-1.0.0-win-x64-Setup.exe",
   );
   // macOS must not be handed a Windows installer, and a renamed build must not
   // ask for the old name.
   assert.equal(
-    rollback.installerUrl("owner/repo", "1.0.0", "darwin"),
-    "https://github.com/owner/repo/releases/download/v1.0.0/" + brand.name + "-Mac-AppleSilicon.dmg",
+    rollback.installerUrl("owner/repo", "1.0.0", "darwin", "arm64"),
+    "https://github.com/owner/repo/releases/download/v1.0.0/" +
+      brand.name +
+      "-1.0.0-mac-arm64.dmg",
   );
-  assert.match(rollback.installerPath("/tmp/x", "1.0.0", "win32"), /1\.0\.0-Windows-Setup\.exe$/);
-  assert.match(rollback.installerPath("/tmp/x", "1.0.0", "darwin"), /1\.0\.0-Mac-AppleSilicon\.dmg$/);
+  assert.match(
+    rollback.installerPath("/tmp/x", "1.0.0", "win32", "x64"),
+    /1\.0\.0-win-x64-Setup\.exe$/,
+  );
+  assert.match(
+    rollback.installerPath("/tmp/x", "1.0.0", "darwin", "arm64"),
+    /1\.0\.0-mac-arm64\.dmg$/,
+  );
+});
+
+test("the published manifest really carries a hash under the name a rollback asks for", () => {
+  // The v1.5.1 manifest exactly as GitHub serves it, so a future change to the
+  // asset name cannot quietly make every rollback refuse.
+  const published =
+    "version: 1.5.1\nfiles:\n - url: Shadow-1.5.1-win-x64-Setup.exe\n   sha512: x4Fspg/MkqCG3L4kigYvIyJErPuXdZzvhX1h3Z1OGF3l7PgO68oMZTrrlGEDjb5sDdVzqRhbgES5k8qrhLB6Lg==\n   size: 133928056\npath: Shadow-1.5.1-win-x64-Setup.exe\nsha512: x4Fspg/MkqCG3L4kigYvIyJErPuXdZzvhX1h3Z1OGF3l7PgO68oMZTrrlGEDjb5sDdVzqRhbgES5k8qrhLB6Lg==\n";
+  assert.equal(
+    rollback.hashFromManifest(published, rollback.setupName("win32", "1.5.1", "x64")),
+    "x4Fspg/MkqCG3L4kigYvIyJErPuXdZzvhX1h3Z1OGF3l7PgO68oMZTrrlGEDjb5sDdVzqRhbgES5k8qrhLB6Lg==",
+  );
+  // And the plain copy the release carries for people to download by hand is
+  // not in it, which is why the rollback cannot ask for that name.
+  assert.equal(rollback.hashFromManifest(published, "Shadow-Windows-Setup.exe"), "");
 });
 
 test("a rollback installer is checked against the hash the release carries", async () => {
@@ -225,7 +262,9 @@ test("a rollback installer is checked against the hash the release carries", asy
   const path = require("node:path");
   const crypto = require("node:crypto");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "shadow-rollback-hash-"));
-  const name = rollback.setupName("win32");
+  // The manifest for the version being rolled back to, which is what its
+  // hashes are filed under.
+  const name = rollback.setupName("win32", "0.9.0", "x64");
   const good = Buffer.from("an installer, pretend");
   const sha = crypto.createHash("sha512").update(good).digest("base64");
   const manifest =
@@ -241,20 +280,20 @@ test("a rollback installer is checked against the hash the release carries", asy
   // Recorded as a version this PC has run, so there is something to go back to.
   rollback.record(dir, "0.9.0");
   rollback.record(dir, "1.0.0");
-  const fine = await rollback.prepare({ userData: dir, repo: "o/r", current: "1.0.0", target: "0.9.0", download, request });
+  const fine = await rollback.prepare({ userData: dir, repo: "o/r", current: "1.0.0", target: "0.9.0", platform: "win32", arch: "x64", download, request });
   assert.equal(fine.ok, true, fine.line);
   assert.equal(fs.existsSync(fine.path), true);
 
   // The same file, changed on disk: caught, and removed.
   fs.writeFileSync(fine.path, Buffer.from("something else entirely"));
-  const changed = await rollback.prepare({ userData: dir, repo: "o/r", current: "1.0.0", target: "0.9.0", download, request });
+  const changed = await rollback.prepare({ userData: dir, repo: "o/r", current: "1.0.0", target: "0.9.0", platform: "win32", arch: "x64", download, request });
   assert.equal(changed.ok, false);
   assert.equal(changed.reason, "tampered");
   assert.equal(fs.existsSync(fine.path), false);
 
   // A release with no hash for this file: refused, and nothing left behind.
   const noHash = async () => ({ ok: true, text: async () => "files:\n  - url: other.exe\n    sha512: AAA==\n" });
-  const refused = await rollback.prepare({ userData: dir, repo: "o/r", current: "1.0.0", target: "0.9.0", download, request: noHash });
+  const refused = await rollback.prepare({ userData: dir, repo: "o/r", current: "1.0.0", target: "0.9.0", platform: "win32", arch: "x64", download, request: noHash });
   assert.equal(refused.ok, false);
   assert.equal(refused.reason, "unverified");
   assert.equal(fs.existsSync(refused.path || path.join(dir, "nothing")), false);
@@ -265,7 +304,7 @@ test("a rollback installer is checked against the hash the release carries", asy
     fs.writeFileSync(dest, Buffer.from("not the file"));
     return { ok: true, path: dest, bytes: 11 };
   };
-  const wrong = await rollback.prepare({ userData: dir, repo: "o/r", current: "1.0.0", target: "0.9.0", download: badDownload, request });
+  const wrong = await rollback.prepare({ userData: dir, repo: "o/r", current: "1.0.0", target: "0.9.0", platform: "win32", arch: "x64", download: badDownload, request });
   assert.equal(wrong.ok, false);
   assert.equal(wrong.reason, "tampered");
 });

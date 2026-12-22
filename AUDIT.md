@@ -260,6 +260,19 @@ twice in a row; this is audit tooling, not an app bug.
     never a candidate. A test builds that exact version list and fails without
     the fix. (Found reading `app/self-update.js` a second time.)
 
+39. Rolling back could never work: every attempt ended in a refusal. The
+    rollback downloaded the plain copy of the installer the release carries
+    ("Shadow-Windows-Setup.exe"), then asked the release manifest for that
+    file's hash to check it against - but the manifest files the hash under the
+    versioned name ("Shadow-1.5.1-win-x64-Setup.exe"), and the plain copy is not
+    in it at all. So the hash was never found and the rollback always stopped
+    with "the release carries no hash for this file". It now asks for the same
+    name the manifest carries, per platform and processor, which is also the
+    name the updater looks for. It still fails closed, and a test pins the real
+    published v1.5.1 manifest text so a future name change cannot quietly make
+    every rollback refuse again. (Found reading `app/updates.js` and comparing
+    its asset name with the rollback's.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -694,7 +707,7 @@ app's own log through one door.
 | `app/reader-window.js` | 162 | read in full, nothing to fix |
 | `app/reader.js` | 275 | read in full, nothing to fix |
 | `app/realtime.js` | 444 | read in full, nothing to fix |
-| `app/rollback.js` | 336 | read in full, nothing to fix |
+| `app/rollback.js` | 336 | read in full, one bug fixed (39) |
 | `app/self-update.js` | 262 | read in full twice: 1 bug fixed (38) |
 | `app/serve.js` | 452 | read in full, three bugs fixed (30-32) |
 | `app/settings.js` | 780 | read in full: 1 bug fixed (19) |
