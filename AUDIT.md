@@ -693,6 +693,19 @@ without pressing at all. The FFI bindings themselves, and the macOS key codes,
 are the part only the two real systems can confirm; that is recorded here rather
 than claimed as tested.
 
+`app/chat-completions.js`: read line by line, no bug found. What holds: a new
+request aborts the one before it, and every await is followed by a check that
+the turn is still the current one, so a late answer cannot land in a session
+that moved on; the tool loop is capped at twenty steps and a repeated tool-call
+id is refused rather than run twice; a reply that carries desktop steps as text
+is never run, it is shown with a sentence saying the model lacks native tool
+calls; a failure message is built from known causes only, so a rejected request
+cannot put the Authorization header on screen; and the screen picture is dropped
+from the conversation once the model has answered about it, so the next step does
+not re-send it. Noted, not fixed: `fail()` closes the session for every error it
+is given, including a paused one, which is the intended stop but also means a
+model's unreadable tool call ends the voice session rather than asking again.
+
 ## Open, from the machine pass
 
 - `app/chat-stream.js`: 21 loose equality comparisons
@@ -722,7 +735,7 @@ than claimed as tested.
 | `app/cards-core.js` | 222 | read in full, no bug found |
 | `app/cards-page.js` | 279 | machine-clean |
 | `app/cards-window.js` | 145 | machine-clean |
-| `app/chat-completions.js` | 290 | machine-clean |
+| `app/chat-completions.js` | 290 | read in full, nothing to fix |
 | `app/chat-stream.js` | 217 | machine-clean |
 | `app/coach.js` | 32 | machine-clean |
 | `app/codex.js` | 498 | read in full, nothing to fix |
