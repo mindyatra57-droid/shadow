@@ -147,6 +147,14 @@ AUDIT-JSON line. The release gate runs it too.
     the byte-order mark deciding, and nothing in a title can throw. (Found
     reading `app/reader-core.js`.)
 
+26. Copying a folder into itself was an endless copy. The guard was written for
+    a cut only, so a copy of a folder pasted into its own subfolder kept copying
+    the copy into the thing being copied. Both now refuse with the same sentence
+    the cut gave. In the same file, hidden files were counted against the 2,000
+    entry limit before being filtered out, so a folder with more hidden entries
+    than that showed as empty; they are filtered first now. (Found reading
+    `app/explorer-window.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -225,6 +233,14 @@ sentence and says plainly when it cannot. One tidy-up in the same pass: the
 research file was named with the word "shadow" written into the code; it now
 comes from the brand data, so a rename reaches it too.
 
+`app/whatsapp/src/service.js`: read line by line, no bug found. The state
+machine, the consent watch, the reconnect ceiling, the visible-to-headless
+switch after linking, the ambiguity rules that never guess a chat, and the rate
+limiter all hold. Two notes: `acceptTerms` is off in the shipped wiring, so the
+app never clicks WhatsApp's terms button itself; and two lines are written into
+the file instead of `lines.js` ("Connecting to WhatsApp.", the too-long message),
+which is where every other sentence it says lives.
+
 ## Open, from the machine pass
 
 - `app/chat-stream.js`: 21 loose equality comparisons
@@ -287,7 +303,7 @@ comes from the brand data, so a rename reaches it too.
 | `app/examples.js` | 84 | machine-clean |
 | `app/explorer-core.js` | 294 | machine-clean |
 | `app/explorer-preload.js` | 10 | machine-clean |
-| `app/explorer-window.js` | 517 | machine-clean |
+| `app/explorer-window.js` | 517 | read in full: 1 bug fixed (26) |
 | `app/explorer.js` | 437 | machine-clean |
 | `app/files.js` | 288 | read in full |
 | `app/gateway-url.js` | 65 | machine-clean |
@@ -406,7 +422,7 @@ comes from the brand data, so a rename reaches it too.
 | `app/whatsapp/src/lines.js` | 44 | machine-clean |
 | `app/whatsapp/src/paths.js` | 34 | machine-clean |
 | `app/whatsapp/src/qr.js` | 18 | machine-clean |
-| `app/whatsapp/src/service.js` | 550 | machine-clean |
+| `app/whatsapp/src/service.js` | 550 | read in full, nothing to fix |
 | `app/whatsapp/test/action.test.js` | 78 | machine-clean |
 | `app/whatsapp/test/helpers.js` | 68 | machine-clean |
 | `app/whatsapp/test/limiter.test.js` | 52 | machine-clean |

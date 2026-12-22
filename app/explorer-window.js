@@ -78,9 +78,10 @@ function view() {
 async function listing(dir) {
   const entries = await fs.readdir(dir, { withFileTypes: true });
   const rows = [];
-  for (const entry of entries.slice(0, MAX_ENTRIES)) {
-    // Hidden files stay out of the way, the way they do in Explorer.
-    if (entry.name.startsWith(".")) continue;
+  // Hidden files stay out of the way, the way they do in Explorer, and they do
+  // not use up the room the visible ones need.
+  const visible = entries.filter((entry) => !entry.name.startsWith("."));
+  for (const entry of visible.slice(0, MAX_ENTRIES)) {
     const full = path.join(dir, entry.name);
     let stat = null;
     try {
@@ -243,7 +244,9 @@ async function run(command = {}) {
         return { ok: false, reason: "Paste into a folder, not into a file." };
       const done = [];
       for (const source of state.clipboard.paths) {
-        if (state.clipboard.mode === "cut" && within(source, destDir))
+        // Copied or moved, a folder inside itself is an endless copy: the copy
+        // keeps landing in the thing it is copying.
+        if (within(source, destDir))
           return { ok: false, reason: "A folder cannot go inside itself." };
         const target = await unique(destDir, path.basename(source));
         if (state.clipboard.mode === "cut") await files.move(source, target);
