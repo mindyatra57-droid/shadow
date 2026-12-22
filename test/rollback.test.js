@@ -185,3 +185,20 @@ test("a slow installer says how far it has got, and a short one is thrown away",
   assert.equal(fs.existsSync(short), false);
   assert.equal(fs.existsSync(short + ".part"), false);
 });
+
+test("the installer name follows the brand and the platform, not a literal", () => {
+  const brand = require("../app/brand-data");
+  // Windows keeps the plain name this app already publishes.
+  assert.equal(
+    rollback.installerUrl("owner/repo", "1.0.0", "win32"),
+    "https://github.com/owner/repo/releases/download/v1.0.0/" + brand.name + "-Windows-Setup.exe",
+  );
+  // macOS must not be handed a Windows installer, and a renamed build must not
+  // ask for the old name.
+  assert.equal(
+    rollback.installerUrl("owner/repo", "1.0.0", "darwin"),
+    "https://github.com/owner/repo/releases/download/v1.0.0/" + brand.name + "-Mac-AppleSilicon.dmg",
+  );
+  assert.match(rollback.installerPath("/tmp/x", "1.0.0", "win32"), /1\.0\.0-Windows-Setup\.exe$/);
+  assert.match(rollback.installerPath("/tmp/x", "1.0.0", "darwin"), /1\.0\.0-Mac-AppleSilicon\.dmg$/);
+});

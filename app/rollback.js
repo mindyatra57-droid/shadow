@@ -11,6 +11,7 @@
 // says how far it has got instead of looking frozen.
 const fs = require("node:fs");
 const path = require("node:path");
+const brand = require("./brand-data");
 
 const KEEP = 20;
 
@@ -50,14 +51,23 @@ function previous(userData, current) {
   return list.length ? list[list.length - 1].version : null;
 }
 
-function installerUrl(repo, version) {
-  return `https://github.com/${repo}/releases/download/v${version}/Shadow-Windows-Setup.exe`;
+// The file name comes from the brand and the platform, never from a literal:
+// a renamed build publishes differently named assets, and a rollback that asked
+// for the old name would 404, while on macOS it would fetch a Windows installer.
+function setupName(platform = process.platform) {
+  return platform === "darwin"
+    ? brand.name + "-Mac-AppleSilicon.dmg"
+    : brand.name + "-Windows-Setup.exe";
+}
+
+function installerUrl(repo, version, platform = process.platform) {
+  return `https://github.com/${repo}/releases/download/v${version}/${setupName(platform)}`;
 }
 
 // Where a fetched installer is kept. It stays after the rollback, so the same
 // version can be put back again without asking GitHub for it.
-function installerPath(userData, version) {
-  return path.join(userData, "rollback", `Shadow-${version}-Setup.exe`);
+function installerPath(userData, version, platform = process.platform) {
+  return path.join(userData, "rollback", setupName(platform).replace(brand.name + "-", brand.name + "-" + version + "-"));
 }
 
 function kept(userData, version) {
@@ -189,6 +199,7 @@ async function prepare({
 }
 
 module.exports = {
+  setupName,
   record,
   previous,
   read,
