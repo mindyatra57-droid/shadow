@@ -476,7 +476,7 @@ const screens = {
       const room = state.have ? true : free >= needs.storage;
       storage.querySelector("small").textContent = room
         ? tr("Needs {size} GB free", { size: needs.storage })
-        : tr("Free {size} GB, then check again", {
+        : tr("{size} GB more is needed to install, then check again", {
             size: Math.ceil((needs.storage - free) * 10) / 10,
           });
       storage.state(

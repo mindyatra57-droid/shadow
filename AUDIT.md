@@ -232,6 +232,15 @@ AUDIT-JSON line. The release gate runs it too.
     its own title when its words change, and a test drives the real notes code
     through a stand-in window and proves it.
 
+37. The disk-shortfall line told him the wrong thing. When there was not
+    enough room for the offline model, the storage row said "Free 0.4 GB, then
+    check again", where 0.4 GB was how much he was short, not how much he had:
+    a person reading it would go looking for a problem that was not there. It
+    now says "{size} GB more is needed to install, then check again", in the
+    same shape as the other storage states, and the number is still the
+    shortfall. Translated in all three languages. (Found reading
+    `app/setup.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -303,10 +312,8 @@ Read a second time on the way to the setup window, with two machine checks added
 that the first read did not have: every element the page looks for is either in
 `app/setup.html` or built by the page itself, and every string carrying the
 product name goes through the rename. No bug found either time. One wording
-note, not fixed: when there is not enough disk for the offline model, the
-storage row says "Free 0.4 GB, then check again", where the number is the
-shortfall rather than the free space. The number is right and the sentence is
-ambiguous; that is copy work, not a fix.
+note: the storage row for a short disk read as if the shortfall were free space;
+that is fixed as 37 above.
 
 `app/reader-core.js`: read line by line, one bug fixed (25). The object map,
 the page tree walk with its depth guard, the content-stream line reader, the
@@ -621,7 +628,7 @@ the build. It joins the sweep already named above.
 | `app/settings.js` | 780 | read in full: 1 bug fixed (19) |
 | `app/setup-preload.js` | 41 | machine-clean |
 | `app/setup-window.js` | 350 | machine-clean |
-| `app/setup.js` | 1277 | read in full: 1 bug fixed (24) |
+| `app/setup.js` | 1277 | read in full: 2 bugs fixed (24, 37) |
 | `app/shortcuts.js` | 81 | machine-clean |
 | `app/sketch.js` | 277 | machine-clean |
 | `app/sky.js` | 190 | machine-clean |

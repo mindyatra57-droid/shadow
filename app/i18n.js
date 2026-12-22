@@ -59,7 +59,8 @@ const korean = {
     "화면과 음성이 외부로 나가지 않습니다. 다운로드한 뒤에는 오프라인에서도 작동합니다.",
   "Needs {size} GB": "{size}GB 필요",
   "Needs {size} GB free": "여유 공간 {size}GB 필요",
-  "Free {size} GB, then check again": "{size}GB를 비운 뒤 다시 확인하세요",
+  "{size} GB more is needed to install, then check again":
+    "설치하려면 {size}GB가 더 필요합니다. 그런 뒤 다시 확인하세요.",
   "{size} GB free": "{size}GB 사용 가능",
   "Continue while it downloads": "다운로드하는 동안 계속",
   Checking: "확인 중",
@@ -816,7 +817,8 @@ const simplifiedChinese = {
     "你的屏幕和声音不会离开这里。下载后可离线使用。",
   "Needs {size} GB": "需要 {size} GB",
   "Needs {size} GB free": "需要 {size} GB 可用空间",
-  "Free {size} GB, then check again": "请腾出 {size} GB，然后重新检查",
+  "{size} GB more is needed to install, then check again":
+    "安装还需要 {size} GB，腾出后请重新检查",
   "{size} GB free": "可用 {size} GB",
   "Continue while it downloads": "下载时继续",
   Checking: "正在检查",
@@ -1603,7 +1605,8 @@ const traditionalChinese = {
     "你的螢幕和聲音不會離開這裡。下載後可離線使用。",
   "Needs {size} GB": "需要 {size} GB",
   "Needs {size} GB free": "需要 {size} GB 可用空間",
-  "Free {size} GB, then check again": "請騰出 {size} GB，然後重新檢查",
+  "{size} GB more is needed to install, then check again":
+    "安裝還需要 {size} GB，騰出後請重新檢查",
   "{size} GB free": "可用 {size} GB",
   "Continue while it downloads": "下載時繼續",
   Checking: "正在檢查",
