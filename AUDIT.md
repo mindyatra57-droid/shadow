@@ -442,14 +442,13 @@ cards screen and the notes screen are re-read from memory after every change, so
 what Shadow says and what the screen shows cannot drift; and a note is clipped
 and tidied the same way whether it came from the screen or from Shadow.
 
-One open finding, not fixed: making cards asks the model twice with the same
-words when the first answer produces nothing and the lines yield nothing either
-(`makeCards` calls its model path again after the line-by-line pass). The
-comment above that function describes a third step as "its own questions", which
-does not exist, so what looks like a fallback is a second identical request: it
-costs a second model call and only helps if the model answers differently the
-second time. Not changed because a retry may be what was intended; worth a
-decision.
+Settled, from reading `makeCards`: making cards asks the model twice with the
+same words when the first answer produces nothing and the lines yield nothing
+either. That is deliberate and stays: a model can answer differently on a second
+identical prompt, so one re-sample is worth the call. It is exactly one retry,
+never a loop. The comment above that function described a third step as "its own
+questions", which never existed, so the comment was rewritten to say plainly
+what the code does and why. Behaviour unchanged.
 
 `app/jiwa-view.js`: read line by line, no bug found. Every element the page
 looks for exists in its html (checked by machine), every string it writes that

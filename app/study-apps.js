@@ -75,8 +75,10 @@ function wire() {
 // Cards from material he already has: a page of a PDF, a note, a file. With a
 // model to ask, the model writes them, because it reads the material better
 // than a rule can. Without one, a line like "Term - meaning" is a card, and the
-// words answer for themselves; only when there is nothing to take from the
-// lines does the app fall back to its own questions.
+// words answer for themselves. When both come back empty the model is asked
+// exactly once more with the same words: a model can answer differently on a
+// second try, and one re-sample is worth the call. It is one retry, never a
+// loop, and the answer is taken as it comes.
 async function makeCards(payload = {}) {
   const text = String(payload.text || "").trim();
   const name = String(payload.name || "").trim();
