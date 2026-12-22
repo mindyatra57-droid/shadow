@@ -428,16 +428,18 @@ function paintChips() {
   box.hidden = files.length === 0;
   // What happens to a file he attaches, said before he sends it, not after.
   const note = $("chipNote");
+  // The name the person sees everywhere else, not the id the app uses.
+  const service = prefs?.provider ? tr(serviceName(prefs.provider)) : "";
   note.textContent = files.length
-    ? "Read on this PC and sent to " +
-      (prefs && prefs.provider ? String(prefs.provider) : "the model you connected") +
-      " when you send."
+    ? service
+      ? tr("Read on this PC and sent to {service} when you send.", { service })
+      : tr("Read on this PC, and sent to the model you connect when you send.")
     : "";
   for (const file of files) {
     const chip = document.createElement("button");
     chip.type = "button";
     chip.className = "chip";
-    chip.title = "Remove " + file.name;
+    chip.title = tr("Remove {name}", { name: file.name });
     const kind = document.createElement("i");
     kind.className = "kind";
     kind.textContent = String(file.kind || "file").slice(0, 4);
@@ -622,12 +624,13 @@ sky.on("ui", async (name, data) => {
       // He is being asked for the owner password: say so where he types, and
       // do not keep what he says on screen.
       const mode = data && data.mode;
-      input.placeholder =
+      input.placeholder = tr(
         mode === "old"
           ? "Say the owner password you have now"
           : mode === "new"
             ? "Say the new owner password"
-            : "Say the password you want for self-update";
+            : "Say the password you want for self-update",
+      );
       input.value = "";
       input.focus();
       announce(input.placeholder);
@@ -638,9 +641,11 @@ sky.on("ui", async (name, data) => {
       const answer = await sky.invoke("copyError", data && data.path);
       show(
         "notice",
-        answer && answer.ok
-          ? "Error copied. Paste it where you like."
-          : "I could not copy the error.",
+        tr(
+          answer && answer.ok
+            ? "Error copied. Paste it where you like."
+            : "I could not copy the error.",
+        ),
       );
       break;
     }

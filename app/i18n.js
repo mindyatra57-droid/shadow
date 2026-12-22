@@ -755,6 +755,22 @@ const korean = {
     "Opensky가 스스로 업데이트를 확인하고, 준비되면 알려 줍니다.",
   "Tested just now. Something is still off.":
     "방금 테스트했습니다. 아직 꺼져 있는 항목이 있습니다.",
+  "Read on this PC and sent to {service} when you send.":
+    "이 컴퓨터에서 읽고, 보낼 때 {service}(으)로 전송됩니다.",
+  "Read on this PC, and sent to the model you connect when you send.":
+    "이 컴퓨터에서 읽고, 보낼 때 연결한 모델로 전송됩니다.",
+  "Say the owner password you have now":
+    "지금 쓰는 소유자 비밀번호를 말하세요",
+  "Say the new owner password":
+    "새 소유자 비밀번호를 말하세요",
+  "Say the password you want for self-update":
+    "자가 업데이트에 쓸 비밀번호를 말하세요",
+  "Error copied. Paste it where you like.":
+    "오류를 복사했습니다. 원하는 곳에 붙여넣으세요.",
+  "I could not copy the error.":
+    "오류를 복사하지 못했습니다.",
+  "Remove {name}":
+    "{name} 삭제",
 };
 
 const simplifiedChinese = {
@@ -1520,6 +1536,22 @@ const simplifiedChinese = {
     "Opensky 会自行检查更新，并在有可用更新时通知你。",
   "Tested just now. Something is still off.":
     "刚刚测试过。仍有项目处于关闭状态。",
+  "Read on this PC and sent to {service} when you send.":
+    "在此电脑上读取，发送时传送到 {service}。",
+  "Read on this PC, and sent to the model you connect when you send.":
+    "在此电脑上读取，发送时传送到你连接的模型。",
+  "Say the owner password you have now":
+    "说出你现在的所有者密码",
+  "Say the new owner password":
+    "说出新的所有者密码",
+  "Say the password you want for self-update":
+    "说出你要用于自我更新的密码",
+  "Error copied. Paste it where you like.":
+    "错误已复制。可以粘贴到任何地方。",
+  "I could not copy the error.":
+    "无法复制错误。",
+  "Remove {name}":
+    "移除 {name}",
 };
 
 const traditionalChinese = {
@@ -2286,6 +2318,22 @@ const traditionalChinese = {
     "Opensky 會自行檢查更新，並在有可用更新時通知你。",
   "Tested just now. Something is still off.":
     "剛剛測試過。仍有項目處於關閉狀態。",
+  "Read on this PC and sent to {service} when you send.":
+    "在此電腦上讀取，傳送時會送到 {service}。",
+  "Read on this PC, and sent to the model you connect when you send.":
+    "在此電腦上讀取，傳送時會送到你連接的模型。",
+  "Say the owner password you have now":
+    "說出你目前的所有者密碼",
+  "Say the new owner password":
+    "說出新的所有者密碼",
+  "Say the password you want for self-update":
+    "說出你要用於自我更新的密碼",
+  "Error copied. Paste it where you like.":
+    "錯誤已複製。可以貼到任何地方。",
+  "I could not copy the error.":
+    "無法複製錯誤。",
+  "Remove {name}":
+    "移除 {name}",
 };
 
 const translations = {

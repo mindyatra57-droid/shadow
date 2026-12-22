@@ -94,6 +94,16 @@ AUDIT-JSON line. The release gate runs it too.
     works" even when the test came back with a permission still switched off; it
     now reports what the rows above it show. (Found reading `app/settings.js`.)
 
+20. The bar's attachment note, shown before anything is sent, named the wrong
+    thing and said it only in English: it printed the app's internal id
+    ("sent to custom", "sent to here", "sent to chatgpt") where every other
+    screen shows the service's own name ("Your server", "On-device AI",
+    "ChatGPT"). It now uses that name, and the sentence goes through the
+    translation layer. The same file had four more things it says to the person
+    that never reached it: the three prompts asking for the owner password, the
+    two answers after copying an error, and the "Remove <file>" tooltip on an
+    attachment chip. (Found reading `app/bar.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -155,7 +165,7 @@ Linux path starts shelling out for it.
 | `app/attachments.js` | 293 | read: zip reader and read(); no other bug |
 | `app/audio.js` | 20 | machine-clean |
 | `app/bar-bounds.js` | 55 | machine-clean |
-| `app/bar.js` | 749 | machine-clean |
+| `app/bar.js` | 749 | read in full: 1 bug fixed (20) |
 | `app/brand-data.js` | 32 | machine-clean |
 | `app/brand-dom.js` | 144 | machine-clean |
 | `app/canvas.js` | 108 | machine-clean |
