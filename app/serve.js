@@ -229,7 +229,12 @@ function createServer(folder, { live = true } = {}) {
 
 function withLiveScript(body) {
   const text = body.toString("utf8");
-  const at = text.toLowerCase().lastIndexOf("</body>");
+  // Found by walking the page itself, not its lowercased copy: a letter like
+  // the Turkish İ lowercases to two characters, which moves every position
+  // after it and put the listener inside the closing tag.
+  const close = /<\/body>/gi;
+  let at = -1;
+  for (let found; (found = close.exec(text)); ) at = found.index;
   const out =
     at >= 0
       ? text.slice(0, at) + LIVE_SCRIPT + text.slice(at)
@@ -311,16 +316,40 @@ function crc32(buffer) {
 }
 
 function dosTime(date) {
+  // Zip counts the year from 1980 in nine bits, so it holds 1980 to 2107. A
+  // file dated outside that range (a copy with no clock behind it, or one from
+  // a PC whose clock was wrong) used to be written as a negative or oversized
+  // number, which throws, and one such file stopped the whole zip with a raw
+  // range error. The year is held to what zip can carry instead.
+  const year = Number.isFinite(date?.getFullYear?.())
+    ? Math.min(2107, Math.max(1980, date.getFullYear()))
+    : 1980;
   const time =
     (date.getHours() << 11) | (date.getMinutes() << 5) | (date.getSeconds() >> 1);
   const day =
-    ((date.getFullYear() - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate();
+    ((year - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate();
   return { time, day };
 }
 
 // The bytes of a zip holding exactly these files, written here so a locked
 // folder is a file left out and a sentence, not a raw error from a shell.
 function buildZip(files) {
+  // A zip without zip64 keeps every count in two bytes and every size in four.
+  // Past those, the write itself throws a range error that says nothing a
+  // person can act on, so the limit is named before anything is written.
+  if (files.length > 0xffff)
+    throw Error(
+      "This folder holds " +
+        files.length.toLocaleString("en-US") +
+        " files, and a zip made here can hold 65,535. Zip a smaller folder.",
+    );
+  const total = files.reduce((sum, file) => sum + (file.data?.length || 0), 0);
+  if (total > 0xffffffff)
+    throw Error(
+      "This folder holds " +
+        Math.round(total / 1e9) +
+        " GB, and a zip made here can hold 4 GB. Zip a smaller folder.",
+    );
   const locals = [];
   const central = [];
   let offset = 0;

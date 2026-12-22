@@ -10,7 +10,7 @@ AUDIT-JSON line. The release gate runs it too.
 
 ## Totals
 
-- 365 files, 79723 lines.
+- 366 files, 80236 lines.
 - Syntax errors: 0.
 - Modules that do not resolve: 0 in the app; 5 in tests that read upstream demo assets this build does not carry (those tests now skip with the reason named).
 - Duplicate top-level bindings: 0.
@@ -178,6 +178,28 @@ AUDIT-JSON line. The release gate runs it too.
     no end. The allowance is now two restarts a minute, counted across
     restarts, in the same place as the other wake rules, and a test covers the
     rule. (Found reading `app/jiwa.js`.)
+
+30. A folder zipped with one oddly dated file inside could not be zipped at
+    all. Zip counts the year from 1980 in nine bits, and the zip writer wrote
+    the year as it found it: a file dated 1971 (a copy with no clock behind it,
+    or one from a PC whose clock was wrong) became a negative date field, which
+    the buffer refuses, and the refusal came out as a raw range error instead of
+    the sentence the rest of that file promises. The year is now held to the
+    1980-2107 that zip can carry, and a file dated 1971 or 2200 both zip fine.
+    (Found reading `app/serve.js`.)
+
+31. The same zip writer had no answer for a folder too big to be a plain zip:
+    past 65,535 files or 4 GB the count and size fields overflow and the write
+    throws the same kind of raw range error. Both limits are now named in a
+    sentence before anything is written, instead of failing mid-way.
+    (Found reading `app/serve.js`.)
+
+32. The live-reload listener could land inside the closing tag of the page. Its
+    position was found in a lowercased copy of the page, and one letter, the
+    Turkish İ, lowercases to two characters, which shifts every position after
+    it: the page ended `</<script>body>` and the listener went in the wrong
+    place. The closing tag is now found in the page itself. (Found reading
+    `app/serve.js`.)
 
 ## Known limitations of the packaged app (not bugs to fix)
 
@@ -359,6 +381,16 @@ resolves to neither; and a click moved onto a named control only moves when one
 match is clearly closest. The three files are also covered by
 `test/control-guard.test.js`, which passes.
 
+`app/serve.js`: read line by line, three bugs fixed (30-32 above). What was
+checked and holds: no request path reaches outside the folder, including one
+written with encoded dots or backslashes, because the escape check runs on the
+decoded path; the server answers on this PC and the local network and nowhere
+else; only reading is allowed; the folder watcher falls back to polling where
+the platform cannot watch a tree, and both are stopped when the server closes;
+the hand-written zip's headers, checksums and directory offsets are correct,
+and a file that cannot be read is named and left out rather than failing the
+zip.
+
 ## Open, from the machine pass
 
 - `app/chat-stream.js`: 21 loose equality comparisons
@@ -500,7 +532,7 @@ match is clearly closest. The three files are also covered by
 | `app/realtime.js` | 444 | read in full, nothing to fix |
 | `app/rollback.js` | 202 | machine-clean |
 | `app/self-update.js` | 262 | read in full |
-| `app/serve.js` | 452 | machine-clean |
+| `app/serve.js` | 452 | read in full, three bugs fixed (30-32) |
 | `app/settings.js` | 780 | read in full: 1 bug fixed (19) |
 | `app/setup-preload.js` | 41 | machine-clean |
 | `app/setup-window.js` | 350 | machine-clean |

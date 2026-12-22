@@ -199,6 +199,49 @@ test("a file that is open in another program is left out and named", async () =>
   }
 });
 
+test("a file dated outside what zip can hold does not stop the zip", async () => {
+  const folder = site();
+  const target = path.join(
+    fs.mkdtempSync(path.join(os.tmpdir(), "shadow-zip-")),
+    "site.zip",
+  );
+  const cases = [new Date(1971, 5, 1, 12, 0, 0), new Date(2200, 0, 2, 3, 4, 6)];
+  for (const when of cases) {
+    try {
+      fs.utimesSync(path.join(folder, "app.js"), when, when);
+    } catch {
+      return; // The filesystem here keeps its own times.
+    }
+    if (fs.statSync(path.join(folder, "app.js")).mtime.getFullYear() === when.getFullYear()) {
+      const report = await zipFolder(folder, target);
+      assert.equal(report.files, 3);
+      const files = readZip(fs.readFileSync(target));
+      assert.equal(Object.keys(files).length, 3);
+      assert.equal(files["app.js"].toString(), "console.log(1)");
+    }
+  }
+});
+
+test("a page with a letter that lowercases to two still gets the listener inside the body", () => {
+  const page = withLiveScript(
+    Buffer.from("<html><body><p>\u0130stanbul</p></body></html>"),
+  );
+  const text = page.toString();
+  assert.match(text, /<\/p><script>/);
+  assert.match(text, /<\/script><\/body><\/html>$/);
+});
+
+test("a folder too big for a plain zip is refused in words", () => {
+  const many = Array.from({ length: 0x10000 }, (_, i) => ({
+    name: "f" + i,
+    data: Buffer.from("x"),
+    at: new Date(),
+  }));
+  assert.throws(() => buildZip(many), /holds 65,536 files/);
+  const heavy = [{ name: "big.bin", data: { length: 5e9 }, at: new Date() }];
+  assert.throws(() => buildZip(heavy), /can hold 4 GB/);
+});
+
 test("a folder that cannot be written says so in words, not an error code", async () => {
   const folder = site();
   await assert.rejects(
