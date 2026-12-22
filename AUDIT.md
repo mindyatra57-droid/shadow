@@ -199,7 +199,7 @@ Linux path starts shelling out for it.
 | `app/plan.js` | 221 | machine-clean |
 | `app/pointing.js` | 262 | machine-clean |
 | `app/preload.js` | 44 | machine-clean |
-| `app/presence.js` | 256 | machine-clean |
+| `app/presence.js` | 256 | read in full, no bug found |
 | `app/providers.js` | 305 | machine-clean |
 | `app/pulse-preload.js` | 8 | machine-clean |
 | `app/pulse.js` | 93 | machine-clean |
@@ -218,7 +218,7 @@ Linux path starts shelling out for it.
 | `app/shortcuts.js` | 81 | machine-clean |
 | `app/sketch.js` | 277 | machine-clean |
 | `app/sky.js` | 190 | machine-clean |
-| `app/speech.js` | 151 | machine-clean |
+| `app/speech.js` | 151 | read in full, no bug found |
 | `app/studio-preload.js` | 12 | machine-clean |
 | `app/studio.js` | 174 | machine-clean |
 | `app/study-apps.js` | 406 | machine-clean |
@@ -237,7 +237,7 @@ Linux path starts shelling out for it.
 | `app/vector.js` | 199 | machine-clean |
 | `app/vercel.js` | 62 | machine-clean |
 | `app/video.js` | 318 | machine-clean |
-| `app/visibility.js` | 57 | machine-clean |
+| `app/visibility.js` | 57 | read in full, no bug found |
 | `app/wake.js` | 77 | read in full |
 | `app/wave.js` | 93 | machine-clean |
 | `app/wayland.js` | 129 | machine-clean |
