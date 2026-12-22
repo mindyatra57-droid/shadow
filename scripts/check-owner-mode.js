@@ -74,6 +74,7 @@ const panelOk =
   /errors and crashes/i.test(panel) &&
   /no messages, no chats, no files, no window titles, no screenshots/.test(panel) &&
   /no token values/.test(panel) &&
+  /earlier build/.test(panel) &&
   /setInterval\(refresh, 4000\)/.test(panel) &&
   stored.attempts.length === 2 &&
   stored.attempts[0].ok === true &&

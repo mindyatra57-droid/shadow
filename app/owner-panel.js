@@ -94,10 +94,21 @@ function render(data) {
     ["When", "Password"],
     (data.attempts || []).map((one) => [when(one.at), one.ok ? "right" : "wrong"]),
     "Nobody has tried the gate on this PC yet.");
-  document.getElementById("errors").innerHTML = table(
-    ["When", "Kind", "What happened"],
-    (data.errors || []).map((one) => [when(one.at), one.kind, one.text]),
-    "Nothing has broken on this PC.");
+  const older = (data.errors || []).filter((one) => one.older).length;
+  document.getElementById("errors").innerHTML =
+    (older
+      ? '<p class="empty" style="margin-bottom:10px">' + esc(older) +
+        " of these happened on an earlier build. They are kept as history and are not a fault in the version you are running.</p>"
+      : "") +
+    table(
+      ["When", "Build", "Kind", "What happened"],
+      (data.errors || []).map((one) => [
+        when(one.at),
+        (one.version || "unknown") + (one.older ? " (earlier build)" : ""),
+        one.kind,
+        one.text,
+      ]),
+      "Nothing has broken on this PC.");
   document.getElementById("tokens").innerHTML = table(
     ["Service"], (data.tokens || []).map((one) => [one]),
     data.tokensAvailable === false ? "This machine has no key store, so no token can be kept." : "No sign-in token stored.");

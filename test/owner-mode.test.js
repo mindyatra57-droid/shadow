@@ -156,6 +156,8 @@ test("the owner panel keeps device and gate records, and says what it does not k
   const html = page().replace(/\s+/g, " ");
   assert.match(html, /no messages, no chats, no files, no window titles, no screenshots/);
   assert.match(html, /no token values/);
+  assert.match(html, /earlier build/);
+  assert.match(html, /\["When", "Build", "Kind", "What happened"\]/);
   // The panel reads its records live, through the one door it is given.
   assert.match(html, /shadowOwner\.read\(\)/);
   assert.match(html, /setInterval\(refresh, 4000\)/);

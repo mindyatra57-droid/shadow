@@ -122,3 +122,64 @@ test("a timer callback only reads names that are in scope", () => {
   const missing = [...used].filter((name) => !declared.has(name) && !known.has(name));
   assert.deepEqual(missing, [], "the timer reads names that are not in scope: " + missing.join(", "));
 });
+
+// The shouldRearm bug, generalised: a name that a function reads but that is
+// only initialised later - or only inside a different function - throws the
+// moment that function runs. This reads every app file and fails on the shape,
+// so the same crash cannot come back a third time under another name.
+function appFiles() {
+  const dir = path.join(__dirname, "..", "app");
+  return fs
+    .readdirSync(dir)
+    .filter((name) => name.endsWith(".js"))
+    .map((name) => ({ name, text: fs.readFileSync(path.join(dir, name), "utf8") }));
+}
+
+function moduleBindings(lines) {
+  const bindings = new Map();
+  lines.forEach((line, index) => {
+    const single = /^(?:const|let|class)\s+([A-Za-z_$][\w$]*)/.exec(line);
+    if (single) return bindings.set(single[1], index);
+    const many = /^(?:const|let)\s*\{([^}]*)\}/.exec(line);
+    if (many)
+      for (const part of many[1].split(",")) {
+        const name = part.split(/[:=]/)[0].trim();
+        if (/^[A-Za-z_$][\w$]*$/.test(name)) bindings.set(name, index);
+      }
+  });
+  return bindings;
+}
+
+test("no app file reads a module binding that is only declared further down and used before it", () => {
+  const problems = [];
+  for (const file of appFiles()) {
+    const lines = file.text.split("\n");
+    const bindings = moduleBindings(lines);
+    lines.forEach((line, index) => {
+      // A top-level call that runs while the module is still loading.
+      const call = /^([A-Za-z_$][\w$]*)\(/.exec(line);
+      if (!call) return;
+      const declared = bindings.get(call[1]);
+      if (declared !== undefined && declared > index)
+        problems.push(
+          file.name + ":" + (index + 1) + " calls " + call[1] + "() before its declaration on line " + (declared + 1),
+        );
+    });
+  }
+  assert.deepEqual(problems, []);
+});
+
+test("the re-arm path requires shouldRearm once, at module scope, before any use", () => {
+  const text = fs.readFileSync(path.join(__dirname, "..", "app", "jiwa.js"), "utf8");
+  const lines = text.split("\n");
+  const declared = lines.findIndex((line) => /^const \{ shouldRearm \} = require\("\.\/wake"\);$/.test(line));
+  assert.ok(declared >= 0, "shouldRearm must be required at module scope");
+  const firstUse = lines.findIndex((line) => /shouldRearm\s*\(/.test(line));
+  assert.ok(firstUse > declared, "shouldRearm must be required before it is used");
+  // And nothing may shadow it inside a function, which is how it went missing.
+  assert.equal(
+    lines.filter((line) => /^\s+(?:const|let|var)\s*\{[^}]*shouldRearm/.test(line)).length,
+    0,
+    "shouldRearm must not be destructured inside a function",
+  );
+});

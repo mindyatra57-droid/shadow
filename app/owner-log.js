@@ -85,10 +85,11 @@ function attempt(dir, { ok = false, version = "" } = {}) {
 }
 
 // Something broke. The same text the error card shows, cut to fit.
-function error(dir, { kind = "", text = "" } = {}) {
+function error(dir, { kind = "", text = "", version = "" } = {}) {
   const data = read(dir);
   data.errors.unshift({
     at: new Date().toISOString(),
+    version: String(version || ""),
     kind: String(kind).slice(0, 40),
     text: String(text).replace(/\s+/g, " ").slice(0, 600),
   });

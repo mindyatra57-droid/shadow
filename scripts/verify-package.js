@@ -68,6 +68,31 @@ module.exports = async ({
     if (!entries.includes(file))
       throw Error("Missing application file: " + file);
   }
+  // A fix that lives only in the checkout is not a fix. Read the file the way
+  // the app will read it: out of the package itself.
+  const packed = (name) => {
+    try {
+      return require("@electron/asar")
+        .extractFile(join(root, "app.asar"), name)
+        .toString("utf8");
+    } catch {
+      return "";
+    }
+  };
+  const jiwa = packed("app/jiwa.js");
+  if (!jiwa) throw Error("app/jiwa.js is missing from the package.");
+  const declared = jiwa.search(
+    /^const \{[^}]*\bshouldRearm\b[^}]*\} = require\("\.\/wake"\);$/m,
+  );
+  const used = jiwa.indexOf("shouldRearm(");
+  if (declared < 0 || used < declared)
+    throw Error(
+      "In the packaged app/jiwa.js, shouldRearm is used before it is required.",
+    );
+  if (/^[ \t]+const \{[^}]*\bshouldRearm\b/m.test(jiwa))
+    throw Error(
+      "In the packaged app/jiwa.js, shouldRearm is destructured inside a function, so it is out of scope where it is used.",
+    );
   if (electronPlatformName === "linux") {
     if (!existsSync(join(root, "app.asar.unpacked", "app", "gnome-portal.py")))
       throw Error(

@@ -4422,15 +4422,31 @@ function ownerRead() {
   try {
     abilities = learned().names() || [];
   } catch {}
+  const running = app.getVersion();
   const snap = ownerTools.snapshot({
     dir,
-    version: app.getVersion(),
+    version: running,
     provider: provider(),
     language: languageCode(config.language),
     owner: owner.on(),
     log: data,
   });
-  return { ...data, ...snap, health: snap, version: app.getVersion(), tokens: names, tokensAvailable: available, abilities };
+  // An error from an earlier build is history, not a live fault. Say which.
+  const errors = (data.errors || []).map((one) => ({
+    ...one,
+    older: Boolean(one.version) && one.version !== running,
+  }));
+  const onThisBuild = errors.filter((one) => !one.older);
+  return {
+    ...data,
+    errors,
+    ...snap,
+    health: { ...snap, errors24h: onThisBuild.filter((one) => Date.parse(one.at) >= Date.now() - 86400000).length, errorsOlder: errors.length - onThisBuild.length },
+    version: running,
+    tokens: names,
+    tokensAvailable: available,
+    abilities,
+  };
 }
 
 // The owner role is checked here, on the step itself, not described to a model
@@ -5026,7 +5042,12 @@ function survive(error, kind) {
   } catch {}
   try {
     const dir = ownerDir();
-    if (dir) ownerLog.error(dir, { kind, text: plain(error) + "\n" + String(error?.stack || "") });
+    if (dir)
+      ownerLog.error(dir, {
+        kind,
+        text: plain(error) + "\n" + String(error?.stack || ""),
+        version: app.getVersion(),
+      });
   } catch {}
   // A loop of the same failure would otherwise fill the bar; one line is enough.
   if (now - lastErrorAt < 1500) return;
