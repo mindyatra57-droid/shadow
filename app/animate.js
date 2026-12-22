@@ -33,7 +33,13 @@ function kenBurns({ input, output, seconds: length, from = 1, to = 1.15, fps = 3
   const total = seconds(length);
   const start = Number(from) > 0 ? Number(from) : 1;
   const end = Number(to) > 0 ? Number(to) : 1.1;
-  const frames = Math.round(total * fps);
+  const frames = Math.max(1, Math.round(total * fps));
+  // The zoom is counted from the start it was given, not from 1: the old
+  // expression added a step to whatever zoom the filter already had, so the
+  // picture always began at 1 and `from` only changed how fast it grew. A move
+  // asked to start at 1.5 began at 1, and one asked to stay at 1.5 did not
+  // move at all.
+  const step = (end - start) / frames;
   return [
     "-y",
     "-loop",
@@ -43,9 +49,11 @@ function kenBurns({ input, output, seconds: length, from = 1, to = 1.15, fps = 3
     "-t",
     String(total),
     "-vf",
-    "scale=1920:-2,zoompan=z='min(zoom+" +
-      ((end - start) / frames).toFixed(6) +
-      ",4)':d=" +
+    "scale=1920:-2,zoompan=z='min(" +
+      start.toFixed(6) +
+      "+" +
+      step.toFixed(6) +
+      "*on,4)':d=" +
       frames +
       ":s=1920x1080:fps=" +
       fps +

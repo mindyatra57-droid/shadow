@@ -273,6 +273,25 @@ twice in a row; this is audit tooling, not an app bug.
     every rollback refuse again. (Found reading `app/updates.js` and comparing
     its asset name with the rollback's.)
 
+40. The editor's search always said nothing was found. Pressing Enter in the
+    find box asked the page to find, then read the answer's match count without
+    waiting for it: the answer is a promise, so the count was always undefined
+    and the box said "Nothing matches that" every time, even when the words had
+    just been found and selected. It waits for the answer now, and says how many
+    matches there are and which line the selected one is on. Proved by reading;
+    this page cannot run in the test suite. (Found reading `app/editor.js`.)
+
+41. A moving still always began at full size, whatever it was asked for. The
+    Ken Burns filter added a step to the zoom the filter already had, so the
+    picture started at 1 and the "from" value only changed how fast it grew: a
+    move asked to start at 1.5 began at 1, and one asked to hold at 1.5 did not
+    move at all. The zoom is now counted from the start it was given. Proved
+    with ffmpeg itself: before the fix, "from 1.5 to 1.5" and "from 1 to 1"
+    produced byte-identical first frames; after it, the first frame is the
+    zoomed picture and "from 1" is unchanged. A test pins the filter, and the
+    older test that pinned the broken expression was loosened to what it was
+    really checking. (Found reading `app/animate.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -624,6 +643,25 @@ returns null for a snapshot and false for a match or a press, so the caller
 fails closed. The FFI signatures and the CGPoint/CGSize unboxing are the part
 only a Mac can confirm; that is recorded here rather than claimed as tested.
 
+`app/editor.js`: read line by line, one bug fixed (40 above). What holds: a save
+checks the file first and asks before one version replaces another; a file that
+changed under the window can be reloaded from disk; typing, replacing and
+finding happen in the page where the text is, and the disk only through the one
+bridge; the coloured copy behind the box is the same text and is skipped for a
+file too large to be worth colouring; and the page's own apply refuses
+"approve" in so many words, so Shadow cannot press the person's overwrite answer.
+
+`app/animate.js`: read line by line, one bug fixed (41 above). What holds: every
+length is refused past ten minutes or at zero; text inside a filter is escaped
+for colons, commas, quotes, backslashes and percent signs; a slideshow's
+cross-fade offsets follow the running timeline; a reel's photo list repeats the
+last picture the way the concat demuxer needs, one photo can hold longer than the
+rest, and the formats ffmpeg cannot read on a normal Windows install are named
+rather than silently dropped. One more thing noted, not fixed: a clip shorter
+than the fade-out asks for an out-fade that starts at zero and runs past the end,
+so a very short clip fades from its first frame. The in-fade is clamped to half
+the clip and the out-fade is not.
+
 ## Open, from the machine pass
 
 - `app/chat-stream.js`: 21 loose equality comparisons
@@ -640,7 +678,7 @@ only a Mac can confirm; that is recorded here rather than claimed as tested.
 | `app/ai.js` | 210 | machine-clean |
 | `app/analytics.js` | 221 | machine-clean |
 | `app/android.js` | 268 | machine-clean |
-| `app/animate.js` | 309 | machine-clean |
+| `app/animate.js` | 309 | read in full, one bug fixed (41) |
 | `app/app-map.js` | 142 | machine-clean |
 | `app/apps.js` | 206 | machine-clean |
 | `app/attachments.js` | 293 | read: zip reader and read(); no other bug |
@@ -682,7 +720,7 @@ only a Mac can confirm; that is recorded here rather than claimed as tested.
 | `app/editor-core.js` | 428 | read in full, nothing to fix |
 | `app/editor-preload.js` | 8 | machine-clean |
 | `app/editor-window.js` | 274 | machine-clean |
-| `app/editor.js` | 317 | machine-clean |
+| `app/editor.js` | 317 | read in full, one bug fixed (40) |
 | `app/examples.js` | 84 | machine-clean |
 | `app/explorer-core.js` | 294 | machine-clean |
 | `app/explorer-preload.js` | 10 | machine-clean |

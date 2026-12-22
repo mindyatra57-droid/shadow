@@ -6,10 +6,32 @@ const animate = require("../app/animate");
 test("a still photo drifts from one zoom to another", () => {
   const args = animate.kenBurns({ input: "photo.jpg", output: "out.mp4", seconds: 5 });
   const filter = args[args.indexOf("-vf") + 1];
-  assert.match(filter, /zoompan=z='min\(zoom\+/);
+  assert.match(filter, /zoompan=z='min\(/);
   assert.match(filter, /d=150/);
   assert.match(filter, /s=1920x1080/);
   assert.match(filter, /format=yuv420p/);
+});
+
+test("the zoom starts where it was told to start, not at 1", () => {
+  const filter = (props) => {
+    const args = animate.kenBurns({
+      input: "photo.jpg",
+      output: "out.mp4",
+      seconds: 2,
+      ...props,
+    });
+    return args[args.indexOf("-vf") + 1];
+  };
+  // From 1.5 to 2: the first frame is already at 1.5 and the step carries it
+  // to 2 over the clip.
+  assert.match(filter({ from: 1.5, to: 2 }), /z='min\(1\.500000\+0\.008333\*on,4\)'/);
+  // Asked to hold at 1.5, it holds at 1.5 instead of not moving at all.
+  assert.match(
+    filter({ from: 1.5, to: 1.5 }),
+    /z='min\(1\.500000\+0\.000000\*on,4\)'/,
+  );
+  // With nothing asked for, it still starts at 1.
+  assert.match(filter({}), /z='min\(1\.000000\+/);
 });
 
 test("a slideshow cross-fades each picture into the next", () => {

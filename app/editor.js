@@ -287,11 +287,22 @@ el("text").addEventListener("keydown", (event) => {
   }
 });
 
-el("find").addEventListener("keydown", (event) => {
+el("find").addEventListener("keydown", async (event) => {
   if (event.key === "Enter") {
     event.preventDefault();
-    const answer = apply({ act: "find", text: event.target.value });
-    if (answer && !answer.count) note("Nothing matches that.");
+    // The answer is a promise: without waiting for it, `count` was always
+    // undefined, so every search said "Nothing matches that" even when it had
+    // just found and selected the words.
+    const answer = await apply({ act: "find", text: event.target.value });
+    if (!answer) return;
+    if (!answer.count) return note("Nothing matches that.");
+    note(
+      answer.count +
+        (answer.count === 1 ? " match" : " matches") +
+        ", at line " +
+        answer.line +
+        ".",
+    );
   }
 });
 el("find").addEventListener("input", (event) => {
