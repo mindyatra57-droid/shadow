@@ -345,6 +345,20 @@ caret to just after the inserted spaces and collapses the selection, which is
 what a person wants when they press Tab on a caret but loses the selection if
 they had one.
 
+`app/controls/guard.js`, `app/controls/map.js` and `app/controls/cost.js`: read
+line by line together, because the guard's decisions only make sense against the
+two files it calls, and no bug was found in any of the three. What was checked
+and holds: a click is never treated as harmless whatever its name says; the
+"confirmed" words of a model cannot remove a question; an approved click whose
+target moved stops instead of clicking anyway; a button pressed natively that
+did not confirm is never clicked a second time; the retry signature catches a
+repeated input but not a deliberate second click at a different point; the
+control map refuses any control that is off the screen, unnamed, or carries
+something that looks like a secret; a hit that lands on two overlapping controls
+resolves to neither; and a click moved onto a named control only moves when one
+match is clearly closest. The three files are also covered by
+`test/control-guard.test.js`, which passes.
+
 ## Open, from the machine pass
 
 - `app/chat-stream.js`: 21 loose equality comparisons
@@ -382,12 +396,12 @@ they had one.
 | `app/connections.js` | 179 | machine-clean |
 | `app/connector.js` | 139 | machine-clean |
 | `app/controls/answer.js` | 59 | machine-clean |
-| `app/controls/cost.js` | 213 | machine-clean |
+| `app/controls/cost.js` | 213 | read in full, nothing to fix |
 | `app/controls/front.js` | 70 | machine-clean |
-| `app/controls/guard.js` | 591 | machine-clean |
+| `app/controls/guard.js` | 591 | read in full, nothing to fix |
 | `app/controls/linux.js` | 289 | machine-clean |
 | `app/controls/mac.js` | 372 | machine-clean |
-| `app/controls/map.js` | 225 | machine-clean |
+| `app/controls/map.js` | 225 | read in full, nothing to fix |
 | `app/controls/numbers.js` | 162 | machine-clean |
 | `app/controls/platform.js` | 99 | machine-clean |
 | `app/controls/question.js` | 158 | read in full: 1 bug fixed (22) |
