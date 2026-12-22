@@ -10,7 +10,7 @@ AUDIT-JSON line. The release gate runs it too.
 
 ## Totals
 
-- 364 files, 79253 lines.
+- 365 files, 79723 lines.
 - Syntax errors: 0.
 - Modules that do not resolve: 0 in the app; 5 in tests that read upstream demo assets this build does not carry (those tests now skip with the reason named).
 - Duplicate top-level bindings: 0.
@@ -70,7 +70,20 @@ AUDIT-JSON line. The release gate runs it too.
     length. (Found reading `app/pdf.js`.)
 16. Five test files asserted on upstream demo, design and docs assets this build
    does not carry, so the suite was permanently red and real failures hid in the
-   noise. They now skip with the reason named: 1217 tests, 0 failing, 13 skipped.
+   noise. They now skip with the reason named: 1228 tests, 0 failing, 13 skipped.
+
+17. `translate()` ran the brand rename over the words it had just substituted, so
+    a value the person chose was rewritten: a computer named `Opensky-laptop`
+    came out as `Shadow-laptop`, and a folder or file name carrying an old app
+    name came out as a path that does not exist. The name is now rewritten in
+    the app's own words only, before any value goes in. (Found reading
+    `app/i18n.js`.)
+
+18. One message the app says still had the current name baked in rather than a
+    name the brand layer can rewrite ("Shadow starts with Windows now"), which
+    would have survived a rebrand. It now uses the old name like the other 63
+    messages, and a test fails if any message in any language names the current
+    brand. (Found reading `app/i18n.js`.)
 
 ## Known limitations of the packaged app (not bugs to fix)
 
@@ -84,6 +97,17 @@ AUDIT-JSON line. The release gate runs it too.
   it.
 
 ## Read and cleared
+
+`app/i18n.js`: read line by line, two bugs fixed (17 and 18 above). The data was
+checked by machine as well: 1654 message/translation pairs, every one keeping
+the same `{placeholders}` as its source, no empty translation, no duplicate key,
+and no `{…}` that the filler would leave behind. Two things noted, not fixed:
+the Korean table is missing the three GNOME screen-permission lines that both
+Chinese tables carry (they are translated, so a Korean user on GNOME sees
+English), and `permissions()` returns `detail` and `screenDetail` that no window
+reads, so those six translations are carried for nothing. Neither can be seen by
+anyone today, because nothing displays them; showing them would be a change of
+behaviour, not a fix.
 
 `app/memory.js`: read line by line, no bug found. The seal, the one-line-per-
 entry file, the amend-in-place rewrite and the newest-first read all hold. One
@@ -104,7 +128,7 @@ Linux path starts shelling out for it.
 
 - `app/chat-stream.js`: 21 loose equality comparisons
 - `app/connector.js`: 6 loose equality comparisons
-- `app/main.js`: 28 empty catch blocks; check that none hides a failure that matters
+- `app/main.js`: 30 empty catch blocks; check that none hides a failure that matters
 - `app/self-update.js`: runs process.execPath with a node flag, which inside a packaged build is the app itself
 - `scripts/check-artifacts.js`: 6 loose equality comparisons
 
@@ -178,7 +202,7 @@ Linux path starts shelling out for it.
 | `app/helper.js` | 37 | machine-clean |
 | `app/hinglish.js` | 305 | machine-clean |
 | `app/hotkey.js` | 146 | machine-clean |
-| `app/i18n.js` | 2382 | machine-clean |
+| `app/i18n.js` | 2382 | read in full: 2 bugs fixed (17, 18) |
 | `app/input-guard.js` | 160 | machine-clean |
 | `app/inspect.js` | 136 | machine-clean |
 | `app/jiwa-commands.js` | 103 | machine-clean |

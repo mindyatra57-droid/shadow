@@ -110,6 +110,36 @@ test("everything the app says is translated, and nothing else is kept", () => {
     );
   }
 });
+test("the name is rewritten in the app's words, never in a value", () => {
+  // A host name, a folder or a file the person chose is their own text. An old
+  // app name inside it is not the app's name and must survive as it is.
+  assert.equal(
+    translate("en", "On {computer}", { computer: "Opensky-laptop" }),
+    "On Opensky-laptop",
+  );
+  assert.equal(
+    translate("ko", "On {computer}", { computer: "Jiwa-PC" }),
+    "Jiwa-PC에서 실행",
+  );
+  // The app's own words still carry the name it has now.
+  assert.match(translate("ko", "Opensky is up to date"), /^Shadow/);
+  assert.match(
+    translate("en", "Opensky starts with Windows now. Settings can turn it off."),
+    /^Shadow /,
+  );
+});
+test("no message hardcodes the name, so a rebrand reaches every language", () => {
+  const brand = require("../app/brand-data");
+  const { tables } = require("../app/i18n");
+  for (const [locale, table] of Object.entries(tables))
+    for (const [text, translation] of Object.entries(table)) {
+      assert.ok(!text.includes(brand.name), locale + " names it: " + text);
+      assert.ok(
+        !translation.includes(brand.name),
+        locale + " names it: " + text,
+      );
+    }
+});
 test("translations keep the same gaps to fill in", () => {
   const { tables } = require("../app/i18n");
   const gaps = (text) => (text.match(/\{\w+\}/g) || []).sort();

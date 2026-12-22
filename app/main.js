@@ -5396,7 +5396,7 @@ else
           startAtLoginOn = false;
           hub.notify(
             "note",
-            tr("Shadow starts with Windows now. Settings can turn it off."),
+            tr("Opensky starts with Windows now. Settings can turn it off."),
           );
         }
         scheduleUpdates();
