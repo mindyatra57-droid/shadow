@@ -112,6 +112,23 @@ AUDIT-JSON line. The release gate runs it too.
     send it, and a test asks the same question of each. (Found reading
     `app/gemini.js` and `app/gemini-wire.js`.)
 
+22. Three places the brand layer could not reach still carried an old name, and
+    the first is the worst place for one. The approval dialog, which is what the
+    person reads before anything is sent, paid or deleted, said "Check for
+    unsaved work. Jiwa will not force quit." and offered to save a screenshot
+    into "Pictures / Jiwa" - a folder that does not exist under that name. The
+    on-device model was told "You are Opensky." in its own instructions, so the
+    smallest model could answer as the old app. The tool description every model
+    reads said "Jiwa handles any approval itself". All three now come from the
+    brand data or the translation layer, and a test holds the approval dialog and
+    the instructions to the current name. (Found reading `app/commands.js`.)
+
+23. A taught ability could not hold more than one batch of steps. `teach add`
+    checked the ability against the store's own limit of 20 steps and then
+    validated it with the batch limit of 8, so a 12-step ability the schema
+    invites the model to write was refused with "Expected 1-8 actions". It now
+    validates with the ability limit. (Found reading `app/commands.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -165,6 +182,13 @@ smaller than the list looks, but the ones shown are shown as written. Fixing
 them means writing Korean and Chinese for each, which is a deliberate job, not a
 line edit.
 
+`app/commands.js`: read line by line, two bugs fixed (22, 23). The command
+grammar, the alias table, the prototype-name guards on `open`, the shortcut
+normaliser and the per-action validators all hold. Noted, not fixed: `aliases`
+and the `op` enum each repeat a few keys with the same value (harmless, but the
+list is longer than it reads), and the approval dialog still writes two of its
+titles in English only ("Close the <app> window?", "Save a screenshot?").
+
 ## Open, from the machine pass
 
 - `app/chat-stream.js`: 21 loose equality comparisons
@@ -198,7 +222,7 @@ line edit.
 | `app/chat-stream.js` | 217 | machine-clean |
 | `app/coach.js` | 32 | machine-clean |
 | `app/codex.js` | 498 | machine-clean |
-| `app/commands.js` | 1742 | machine-clean |
+| `app/commands.js` | 1742 | read in full: 2 bugs fixed (22, 23) |
 | `app/connections.js` | 179 | machine-clean |
 | `app/connector.js` | 139 | machine-clean |
 | `app/controls/answer.js` | 59 | machine-clean |
@@ -210,7 +234,7 @@ line edit.
 | `app/controls/map.js` | 225 | machine-clean |
 | `app/controls/numbers.js` | 162 | machine-clean |
 | `app/controls/platform.js` | 99 | machine-clean |
-| `app/controls/question.js` | 157 | machine-clean |
+| `app/controls/question.js` | 158 | read in full: 1 bug fixed (22) |
 | `app/controls/review-preload.js` | 70 | machine-clean |
 | `app/controls/review.js` | 288 | machine-clean |
 | `app/controls/wave-view.js` | 7 | machine-clean |
@@ -259,7 +283,7 @@ line edit.
 | `app/linux.js` | 270 | machine-clean |
 | `app/local-intents.js` | 97 | read in full |
 | `app/local-services.js` | 313 | read: endpoint, get, model checks; no bug found |
-| `app/local-vision.js` | 491 | machine-clean |
+| `app/local-vision.js` | 493 | prompt fixed (22); rest not read yet |
 | `app/login.js` | 193 | machine-clean |
 | `app/main.js` | 5421 | partly read: lines 1-330, stop/finish, and every empty catch site |
 | `app/memory.js` | 407 | read in full, no bug found |

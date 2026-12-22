@@ -1,3 +1,4 @@
+const brand = require("./brand-data");
 const { quickCommand } = require("./languages");
 const { shortcut } = require("./shortcuts");
 const { windowsApps } = require("./windows-apps");
@@ -998,7 +999,7 @@ const tool = {
               type: "string",
               enum: effects,
               description:
-                "What this step itself causes. pay: buys, books or orders. delete: removes anything. send: sends, posts, publishes or shares. move: moves or renames files. run: runs a command. agree: accepts terms, installs or grants access. Otherwise none. Jiwa handles any approval itself; never ask the user.",
+                "What this step itself causes. pay: buys, books or orders. delete: removes anything. send: sends, posts, publishes or shares. move: moves or renames files. run: runs a command. agree: accepts terms, installs or grants access. Otherwise none. " + brand.name + " handles any approval itself; never ask the user.",
             },
           },
         },
@@ -1652,7 +1653,9 @@ function validate(steps, limit = maxSteps) {
           ability.steps.length > maxAbilitySteps
         )
           throw Error("An ability has 1-" + maxAbilitySteps + " steps");
-        ability.steps = validate(ability.steps);
+        // An ability is a saved list, not one batch: it may hold as many
+        // steps as the store keeps, so the batch limit does not apply here.
+        ability.steps = validate(ability.steps, maxAbilitySteps);
         s.ability = {
           name: ability.name.trim(),
           phrase: ability.phrase.trim(),

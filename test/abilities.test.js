@@ -236,3 +236,25 @@ test("the hundredth ability is the limit, and nothing is dropped to make room", 
   assert.equal(reopened.names().length, MAX_ABILITIES);
   assert.equal(reopened.names()[0], "Ability 0");
 });
+
+test("a taught ability may hold as many steps as the store keeps", () => {
+  const { validate } = require("../app/commands");
+  const wait = () => ({ action: "wait", effect: "none" });
+  const teach = (count) =>
+    validate([
+      {
+        action: "teach",
+        op: "add",
+        effect: "none",
+        ability: {
+          name: "wind down",
+          phrase: "wind down",
+          steps: Array.from({ length: count }, wait),
+        },
+      },
+    ])[0];
+  // Twelve steps is one saved ability, not one call, so it is allowed.
+  assert.equal(teach(12).ability.steps.length, 12);
+  // Past the store's own limit it is still refused, in the store's words.
+  assert.throws(() => teach(21), /1-20 steps/);
+});

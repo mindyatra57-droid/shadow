@@ -771,6 +771,12 @@ const korean = {
     "오류를 복사하지 못했습니다.",
   "Remove {name}":
     "{name} 삭제",
+  "Check for unsaved work. Opensky will not force quit.":
+    "저장하지 않은 작업이 있는지 확인하세요. Opensky는 강제로 종료하지 않습니다.",
+  "Save the primary screen as a PNG in {folder}.":
+    "기본 화면을 PNG로 {folder}에 저장합니다.",
+  "a folder you choose":
+    "직접 고른 폴더",
 };
 
 const simplifiedChinese = {
@@ -1552,6 +1558,12 @@ const simplifiedChinese = {
     "无法复制错误。",
   "Remove {name}":
     "移除 {name}",
+  "Check for unsaved work. Opensky will not force quit.":
+    "请检查是否有未保存的工作。Opensky 不会强制退出。",
+  "Save the primary screen as a PNG in {folder}.":
+    "将主屏幕保存为 PNG，存放于 {folder}。",
+  "a folder you choose":
+    "你选择的文件夹",
 };
 
 const traditionalChinese = {
@@ -2334,6 +2346,12 @@ const traditionalChinese = {
     "無法複製錯誤。",
   "Remove {name}":
     "移除 {name}",
+  "Check for unsaved work. Opensky will not force quit.":
+    "請檢查是否有未儲存的工作。Opensky 不會強制結束。",
+  "Save the primary screen as a PNG in {folder}.":
+    "將主螢幕儲存為 PNG，存放於 {folder}。",
+  "a folder you choose":
+    "你選擇的資料夾",
 };
 
 const translations = {

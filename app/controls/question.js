@@ -1,6 +1,7 @@
 // Words for an approval. They come from what this computer can see: the action,
 // the control's own name, the app in front and the exact text. The AI's own
 // account of its plan never appears here.
+const brand = require("../brand-data");
 
 // Show line breaks and hidden characters, so nothing in the text is invisible.
 function visible(text) {
@@ -84,15 +85,16 @@ function question(
   };
   if (action === "close_window") {
     title = "Close the " + step.text + " window?";
-    details = "Check for unsaved work. Jiwa will not force quit.";
+    details = tr("Check for unsaved work. Opensky will not force quit.");
   } else if (action === "save_screenshot") {
     title = "Save a screenshot?";
-    details =
-      "Save the primary screen as a PNG in " +
-      (step.text === "choose"
-        ? "a folder you choose"
-        : step.text || "Pictures / Jiwa") +
-      ".";
+    // The folder it really saves into, and the name it has now.
+    details = tr("Save the primary screen as a PNG in {folder}.", {
+      folder:
+        step.text === "choose"
+          ? tr("a folder you choose")
+          : step.text || "Pictures/" + brand.name,
+    });
   } else if (kind === "pay") {
     title = tr("Pay for this?");
     details = effect();
