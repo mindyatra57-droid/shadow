@@ -112,6 +112,35 @@ function titleOf(html) {
   return match ? decode(match[1]) : "";
 }
 
+// This computer, and the network around it: loopback, private ranges, the
+// link-local metadata address and IPv6 in its several spellings. A page reader
+// that says it will not read the machine's own addresses has to mean it.
+function isOwnAddress(hostname) {
+  const host = String(hostname || "")
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, "");
+  if (!host) return false;
+  if (host === "localhost" || host.endsWith(".localhost")) return true;
+  // An IPv4 address written the way IPv6 carries it.
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(host);
+  const address = mapped ? mapped[1] : host;
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(address);
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    return false;
+  }
+  if (host === "::1" || host === "::") return true;
+  if (/^f[cd][0-9a-f]{2}:/.test(host)) return true;
+  if (/^fe[89ab][0-9a-f]:/.test(host)) return true;
+  return false;
+}
+
 async function request(url, { fetchImpl = fetch, signal } = {}) {
   const stop = signal || AbortSignal.timeout(TIMEOUT);
   const response = await fetchImpl(url, {
@@ -132,13 +161,16 @@ async function search(query, { limit = 6, fetchImpl = fetch, signal } = {}) {
   const asked = String(query || "").trim();
   if (!asked) throw Error("Say what to look for.");
   const body = new URLSearchParams({ q: asked, kl: "in-en" });
-  const stop = signal || AbortSignal.timeout(TIMEOUT);
+  // Each attempt gets its own deadline. One signal shared by both meant the
+  // fallback was already aborted whenever the first attempt timed out, so the
+  // second one could never answer.
+  const deadline = () => signal || AbortSignal.timeout(TIMEOUT);
   let html = "";
   try {
     const response = await fetchImpl(ENDPOINTS.html, {
       method: "POST",
       redirect: "follow",
-      signal: stop,
+      signal: deadline(),
       headers: {
         "User-Agent": AGENT,
         "Content-Type": "application/x-www-form-urlencoded",
@@ -155,7 +187,7 @@ async function search(query, { limit = 6, fetchImpl = fetch, signal } = {}) {
     try {
       const lite = await fetchImpl(ENDPOINTS.lite + "?" + body.toString(), {
         redirect: "follow",
-        signal: stop,
+        signal: deadline(),
         headers: { "User-Agent": AGENT, Accept: "text/html" },
       });
       if (lite.ok) results = parseResults(await lite.text());
@@ -178,7 +210,7 @@ async function page(url, { maxChars = MAX_PAGE, fetchImpl = fetch, signal } = {}
   }
   if (!/^https?:$/.test(parsed.protocol))
     throw Error("I only read http and https addresses.");
-  if (/^(localhost|127\.|0\.0\.0\.0|\[::1\])/i.test(parsed.hostname))
+  if (isOwnAddress(parsed.hostname))
     throw Error("I do not read this computer's own addresses.");
   const html = await request(parsed.href, { fetchImpl, signal });
   const text = toText(html);
@@ -192,4 +224,4 @@ async function page(url, { maxChars = MAX_PAGE, fetchImpl = fetch, signal } = {}
   };
 }
 
-module.exports = { search, page, parseResults, toText, titleOf, realLink, ENDPOINTS };
+module.exports = { search, page, parseResults, toText, titleOf, realLink, isOwnAddress, ENDPOINTS };

@@ -123,3 +123,47 @@ test("a page that answers with an error is reported as one", async () => {
     /answered 404/,
   );
 });
+
+test("the second search endpoint gets its own deadline", async () => {
+  const web = require("../app/web");
+  // The first endpoint times out; the lite fallback must still be tried, and
+  // must not be handed an already-aborted signal.
+  const calls = [];
+  const fetchImpl = async (url, options) => {
+    calls.push({ url, aborted: options.signal?.aborted === true });
+    if (calls.length === 1) {
+      const error = Error("timed out");
+      error.name = "TimeoutError";
+      throw error;
+    }
+    return {
+      ok: true,
+      text: async () =>
+        '<div class="result"><a class="result__a" href="https://example.com/x">Example</a>' +
+        '<a class="result__snippet">A page.</a></div>',
+    };
+  };
+  const found = await web.search("something", { fetchImpl });
+  assert.equal(found.results.length, 1);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].aborted, false);
+});
+
+test("every way of writing this computer's own address is refused", () => {
+  const web = require("../app/web");
+  for (const host of [
+    "localhost",
+    "127.0.0.1",
+    "[::1]",
+    "10.1.2.3",
+    "192.168.0.1",
+    "172.16.5.4",
+    "169.254.169.254",
+    "[::ffff:127.0.0.1]",
+    "100.64.0.1",
+    "fd00::1",
+  ])
+    assert.equal(web.isOwnAddress(host), true, host);
+  for (const host of ["example.com", "8.8.8.8", "172.32.0.1", "172.15.0.1"])
+    assert.equal(web.isOwnAddress(host), false, host);
+});

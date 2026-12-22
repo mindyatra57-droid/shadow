@@ -46,7 +46,14 @@ AUDIT-JSON line. The release gate runs it too.
     file so an offline rollback is still checked against what it arrived as, and
     a release with no hash for that file fails the rollback instead of running
     something unverified. (Found reading `app/rollback.js`.)
-11. Five test files asserted on upstream demo, design and docs assets this build
+11. A web search whose first endpoint timed out could never fall back: both
+    attempts shared one abort signal, so the second was already cancelled. Each
+    attempt now gets its own deadline. (Found reading `app/web.js`.)
+12. The page reader said it would not read this computer's own addresses, but
+    only blocked localhost, 127., 0.0.0.0 and [::1]. Private ranges, link-local,
+    the cloud metadata address and IPv4-in-IPv6 spellings went straight through.
+    It now refuses all of them. (Found reading `app/web.js`.)
+13. Five test files asserted on upstream demo, design and docs assets this build
    does not carry, so the suite was permanently red and real failures hid in the
    noise. They now skip with the reason named: 1217 tests, 0 failing, 13 skipped.
 
@@ -162,7 +169,7 @@ Linux path starts shelling out for it.
 | `app/links.js` | 267 | read in full |
 | `app/linux.js` | 270 | machine-clean |
 | `app/local-intents.js` | 97 | read in full |
-| `app/local-services.js` | 314 | machine-clean |
+| `app/local-services.js` | 313 | read: endpoint, get, model checks; no bug found |
 | `app/local-vision.js` | 491 | machine-clean |
 | `app/login.js` | 193 | machine-clean |
 | `app/main.js` | 5421 | partly read: lines 1-330, stop/finish, and every empty catch site |
@@ -176,7 +183,7 @@ Linux path starts shelling out for it.
 | `app/music-window.js` | 189 | machine-clean |
 | `app/music.js` | 470 | machine-clean |
 | `app/native.js` | 301 | machine-clean |
-| `app/network.js` | 81 | machine-clean |
+| `app/network.js` | 80 | read in full, no bug found |
 | `app/notes-core.js` | 111 | machine-clean |
 | `app/notes-page.js` | 227 | machine-clean |
 | `app/notes-window.js` | 137 | machine-clean |
@@ -241,7 +248,7 @@ Linux path starts shelling out for it.
 | `app/wake.js` | 77 | read in full |
 | `app/wave.js` | 93 | machine-clean |
 | `app/wayland.js` | 129 | machine-clean |
-| `app/web.js` | 196 | machine-clean |
+| `app/web.js` | 248 | read in full |
 | `app/whatsapp/index.js` | 25 | machine-clean |
 | `app/whatsapp/src/action.js` | 80 | machine-clean |
 | `app/whatsapp/src/browser.js` | 56 | machine-clean |
