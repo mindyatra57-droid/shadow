@@ -324,7 +324,7 @@ function start(adapter) {
     show: false,
     backgroundColor: "#090c16",
     autoHideMenuBar: true,
-    title: "Jiwa",
+    title: require("./brand-data").name,
     icon: path.join(__dirname, "../assets/jiwa.png"),
     webPreferences: {
       preload: path.join(__dirname, "jiwa-preload.js"),
@@ -523,7 +523,10 @@ function start(adapter) {
       if (prefix) {
         if (text?.trim()) await web(prefix + text.trim().slice(0, 300));
         else notify("error", "I missed the search. Say YouTube search again.");
+        // Only when listening was on: a YouTube search must not turn the wake
+        // word back on for someone who had switched it off.
         if (
+          wakeMode &&
           !w.isDestroyed() &&
           !listener &&
           !adapter.state().active &&

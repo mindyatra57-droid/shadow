@@ -33,7 +33,14 @@ AUDIT-JSON line. The release gate runs it too.
 7. The rollback installer name was a literal (`Shadow-Windows-Setup.exe`): a
    renamed build would 404, and on macOS it fetched a Windows installer. It is
    now built from the brand and the platform. (Found reading `app/rollback.js`.)
-8. Five test files asserted on upstream demo, design and docs assets this build
+8. The app still named old brands where the brand system could not reach: the
+   dashboard window title, the OpenRouter and Gemini request titles, and the
+   Codex client name all said Opensky or Jiwa. They now come from brand-data.
+   (Found reading `app/jiwa.js` and the provider clients.)
+9. A YouTube voice search turned the wake word back on for someone who had
+   switched it off, because the re-arm after dictation did not check that
+   listening was on. (Found reading `dictate()` in `app/jiwa.js`.)
+10. Five test files asserted on upstream demo, design and docs assets this build
    does not carry, so the suite was permanently red and real failures hid in the
    noise. They now skip with the reason named: 1217 tests, 0 failing, 13 skipped.
 
