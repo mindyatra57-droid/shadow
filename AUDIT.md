@@ -662,6 +662,37 @@ than the fade-out asks for an out-fade that starts at zero and runs past the end
 so a very short clip fades from its first frame. The in-fade is clamped to half
 the clip and the out-fade is not.
 
+`app/abilities.js`: read line by line, no bug found. The safety story holds: an
+ability is data only, every step it saves has been through the same validator the
+model's steps go through, a slot may only be filled with words and the filled
+steps are validated again at the moment they run, a slot used by a step but not
+declared in the phrase is refused at save time and named with its step number,
+nothing is ever dropped to make room, and a remove is one exact name. Noted, not
+fixed: the phrase is stored in lower case, so the list shows "open {app}" for
+what the person wrote as "Open {app}", and two abilities whose names differ only
+by case would be two abilities.
+
+`app/providers.js`: read line by line, no bug found. The rules hold: a key is
+refused for the wrong service by its own prefix, in both directions, so an
+OpenRouter key cannot be saved as OpenAI and a Vercel key cannot be saved as
+anything else; a saved key is only used from a key store that is not the plain
+text one, and the refusal says which environment variable would work instead; a
+custom key is bound to its own base address, so pointing the address elsewhere
+drops the key rather than sending it to a new host; and the approval level
+belongs to the person, so switching AI keeps it. Noted, not fixed: `saveConfig`
+reads `prefs.preferences` without a guard, so a caller that omits it would throw
+a type error instead of saving the rest.
+
+`app/native.js`: read line by line, no bug found. What holds: a chord longer than
+five keys or one that puts a non-modifier in the middle is refused before any
+key is pressed; a press releases every key it held even when it throws part way,
+and in reverse order; the extended-key flag is set for the keys Windows shares
+with the numeric keypad, so Num Lock cannot change what a Shift chord does; a
+drag always releases the button in a finally, and its dry run traces the path
+without pressing at all. The FFI bindings themselves, and the macOS key codes,
+are the part only the two real systems can confirm; that is recorded here rather
+than claimed as tested.
+
 ## Open, from the machine pass
 
 - `app/chat-stream.js`: 21 loose equality comparisons
@@ -674,7 +705,7 @@ the clip and the out-fade is not.
 
 | File | Lines | Status |
 | --- | ---: | --- |
-| `app/abilities.js` | 302 | machine-clean |
+| `app/abilities.js` | 302 | read in full, nothing to fix |
 | `app/ai.js` | 210 | machine-clean |
 | `app/analytics.js` | 221 | machine-clean |
 | `app/android.js` | 268 | machine-clean |
@@ -768,7 +799,7 @@ the clip and the out-fade is not.
 | `app/music-preload.js` | 8 | machine-clean |
 | `app/music-window.js` | 189 | machine-clean |
 | `app/music.js` | 470 | read in full: 1 bug fixed (28) |
-| `app/native.js` | 301 | machine-clean |
+| `app/native.js` | 301 | read in full, nothing to fix |
 | `app/network.js` | 80 | read in full, no bug found |
 | `app/notes-core.js` | 110 | read in full, no bug found |
 | `app/notes-page.js` | 227 | machine-clean |
@@ -793,7 +824,7 @@ the clip and the out-fade is not.
 | `app/pointing.js` | 262 | machine-clean |
 | `app/preload.js` | 44 | machine-clean |
 | `app/presence.js` | 256 | read in full, no bug found |
-| `app/providers.js` | 305 | machine-clean |
+| `app/providers.js` | 305 | read in full, nothing to fix |
 | `app/pulse-preload.js` | 8 | machine-clean |
 | `app/pulse.js` | 93 | machine-clean |
 | `app/queue.js` | 124 | machine-clean |
