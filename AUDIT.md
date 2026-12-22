@@ -162,6 +162,14 @@ AUDIT-JSON line. The release gate runs it too.
     in the same words the other reply in that file already used. (Found reading
     `app/local-vision.js`.)
 
+28. A song whose name held #, ?, or % would not play. The player built the file
+    address with `encodeURI`, which leaves those three characters alone, so
+    "Song #1.mp3" was opened as "Song%20" with the rest read as a fragment of
+    the address: the audio element asked for a file that does not exist and said
+    nothing useful. Every part of the path is encoded now, with the drive letter
+    kept as it is, and a test covers all three characters on both path shapes.
+    (Found reading `app/music.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -256,6 +264,15 @@ the two errors that name the old app are both replaced before display by the
 "sign in" page, and `close()` cannot throw on a failed spawn (Node still makes
 the stdio streams; measured, not assumed).
 
+`app/controls/windows.js`: the JavaScript around the helper read line by line,
+no bug found: the one-request-per-process shape, the 96 KB reply cap, the
+target check that must match before an Invoke is allowed, the abort path, and
+the environment kept to the Windows folder. The PowerShell and C# body inside
+the string is Windows UI Automation and cannot be run or tested on this machine;
+it is the one part of the audit that is read but not exercised. What guards it
+is the JavaScript side, which refuses any reply that does not name the same
+window, control and rectangle it asked about.
+
 ## Open, from the machine pass
 
 - `app/chat-stream.js`: 21 loose equality comparisons
@@ -305,7 +322,7 @@ the stdio streams; measured, not assumed).
 | `app/controls/review-preload.js` | 70 | machine-clean |
 | `app/controls/review.js` | 288 | machine-clean |
 | `app/controls/wave-view.js` | 7 | machine-clean |
-| `app/controls/windows.js` | 469 | machine-clean |
+| `app/controls/windows.js` | 469 | JavaScript read in full; the embedded PowerShell/C# cannot be run here |
 | `app/controls/worker.js` | 24 | machine-clean |
 | `app/conversation.js` | 45 | machine-clean |
 | `app/curriculum.js` | 183 | machine-clean |
@@ -361,7 +378,7 @@ the stdio streams; measured, not assumed).
 | `app/music-core.js` | 198 | machine-clean |
 | `app/music-preload.js` | 8 | machine-clean |
 | `app/music-window.js` | 189 | machine-clean |
-| `app/music.js` | 470 | machine-clean |
+| `app/music.js` | 470 | read in full: 1 bug fixed (28) |
 | `app/native.js` | 301 | machine-clean |
 | `app/network.js` | 80 | read in full, no bug found |
 | `app/notes-core.js` | 110 | read in full, no bug found |

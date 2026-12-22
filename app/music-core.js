@@ -178,7 +178,22 @@ if (typeof window !== "undefined") window.MusicCore = {
   order,
   step,
   formatTime,
+  fileUrl,
 };
+
+// A file path as the URL the audio element opens. Every part is encoded, so a
+// name holding #, ? or % still points at the file and not at a fragment of it.
+function fileUrl(file) {
+  const parts = String(file || "").replace(/\\/g, "/").split("/");
+  return (
+    "file://" +
+    parts
+      .map((part, index) =>
+        index === 0 && /^[A-Za-z]:$/.test(part) ? part : encodeURIComponent(part),
+      )
+      .join("/")
+  );
+}
 
 module.exports = {
   AUDIO,
@@ -194,4 +209,5 @@ module.exports = {
   order,
   step,
   formatTime,
+  fileUrl,
 };

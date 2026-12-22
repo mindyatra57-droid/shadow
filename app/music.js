@@ -125,7 +125,7 @@ function render() {
 
 function load(track) {
   if (!track) return;
-  audio.src = "file://" + encodeURI(track.file.replace(/\\/g, "/"));
+  audio.src = core.fileUrl(track.file);
   audio.volume = state.volume;
 }
 

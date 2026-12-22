@@ -94,3 +94,16 @@ test("an album plays in track order, not alphabetical order", () => {
   ]);
   assert.deepEqual(lib.map((t) => t.title), ["One", "Two", "Three"]);
 });
+
+test("a song whose name holds #, ? or % still points at the file", () => {
+  const { fileUrl } = require("../app/music-core");
+  // encodeURI left these alone, so the audio element looked for "Song%20"
+  // and treated the rest of the name as a fragment.
+  assert.equal(
+    fileUrl("C:\\Music\\Song #1.mp3"),
+    "file://C:/Music/Song%20%231.mp3",
+  );
+  assert.equal(fileUrl("/home/x/Why?.mp3"), "file:///home/x/Why%3F.mp3");
+  assert.equal(fileUrl("/home/x/100%.mp3"), "file:///home/x/100%25.mp3");
+  assert.equal(fileUrl("/home/x/plain.mp3"), "file:///home/x/plain.mp3");
+});
