@@ -1506,6 +1506,10 @@ function stop(message = "") {
   // is kept so it can be picked up where it stopped.
   keepPlan();
   taskPlan = null;
+  // A password prompt that was waiting is cancelled with everything else, so
+  // the next thing he says is a request again and not an answer to a question
+  // he has already left behind.
+  owner.answered();
   clearTimeout(idleTimer);
   clearTimeout(escapeTimer);
   cancel();
@@ -3774,7 +3778,7 @@ function connect(voiceSession = false) {
       if (Date.now() - directAt < 4000) return;
       if (owner.waiting()) {
         const said = String(text || "").trim();
-        if (said && said.length <= 40 && !intents.resolve(said)) {
+        if (ownerLooksLikePassword(said)) {
           directAt = Date.now();
           const answer = ownerTry(said);
           cancel();
@@ -4268,6 +4272,23 @@ function queuedEnded(task, ok, reason) {
   if (ok) hub?.acknowledge("neutral");
 }
 
+// Is this the answer to the password prompt, or is it a request? A password is
+// short and is not something the app knows how to do: a command that matches a
+// shortcut, an intent or a saved ability is a request, whatever was asked a
+// moment ago.
+function ownerLooksLikePassword(said) {
+  const words = String(said || "").trim();
+  if (!words || words.length > 40) return false;
+  if (intents.resolve(words)) return false;
+  try {
+    if (shortcuts.match(words, config.language)) return false;
+  } catch {}
+  try {
+    if (learned().match(words)) return false;
+  } catch {}
+  return true;
+}
+
 // Owner mode: he asks for it, Shadow asks for the password, and only a right
 // password switches the session. A wrong one leaves him a normal user with no
 // hint about what the password was. Every try is recorded for the panel.
@@ -4653,10 +4674,12 @@ async function run(input, attached = []) {
       return;
     }
   }
-  // Waiting for the owner password: the next short thing he says is the answer.
+  // Waiting for the owner password: the next short thing he says is the answer,
+  // unless it is a command he could give at any time. "open chrome" is not a
+  // password, and asking for one must never swallow a real request.
   if (owner.waiting()) {
     const said = String(input || "").trim();
-    if (said && said.length <= 40 && !intents.resolve(said)) {
+    if (ownerLooksLikePassword(said)) {
       end("done", ownerTry(said));
       return;
     }

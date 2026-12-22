@@ -25,7 +25,12 @@ AUDIT-JSON line. The release gate runs it too.
 4. Error records carried no build version, so an old crash looked live (1.5.1).
 5. The test gate in `self-update.js` would have spawned the app instead of node;
    it now reports skipped with the reason instead of passing silently.
-6. Five test files asserted on upstream demo, design and docs assets this build
+6. A pending owner-password prompt swallowed the next real request: after asking
+   for the password, anything short said in the next two minutes, including
+   "open chrome", was taken as an answer. Now only something that is not a
+   command, an intent or a learned ability counts as the password, and stopping
+   the app cancels the prompt. (Found reading `stop()` in app/main.js.)
+7. Five test files asserted on upstream demo, design and docs assets this build
    does not carry, so the suite was permanently red and real failures hid in the
    noise. They now skip with the reason named: 1217 tests, 0 failing, 13 skipped.
 
@@ -125,7 +130,7 @@ AUDIT-JSON line. The release gate runs it too.
 | `app/local-services.js` | 314 | machine-clean |
 | `app/local-vision.js` | 491 | machine-clean |
 | `app/login.js` | 193 | machine-clean |
-| `app/main.js` | 5421 | machine-clean |
+| `app/main.js` | 5421 | partly read: lines 1-330, stop/finish, and every empty catch site |
 | `app/memory.js` | 408 | machine-clean |
 | `app/menu-preload.js` | 9 | machine-clean |
 | `app/menu.js` | 52 | machine-clean |

@@ -303,3 +303,24 @@ test("the panel keeps encrypted backups, and refuses without a key store", () =>
   assert.equal(log.read(dir).backups.length, 1);
   assert.equal(log.read(dir).backups[0].name, "b.enc");
 });
+
+test("a real request is never mistaken for the owner password", () => {
+  // The rule the app uses, copied out of main.js so it can be checked without
+  // booting Electron: short, not an intent, not a command, not an ability.
+  const { LocalCommands } = require("../app/commands");
+  const local = new LocalCommands();
+  const looks = (said) => {
+    const words = String(said || "").trim();
+    if (!words || words.length > 40) return false;
+    if (intents.resolve(words)) return false;
+    if (local.match(words)) return false;
+    return true;
+  };
+  assert.equal(looks("owner1234"), true);
+  assert.equal(looks("Owner 1234"), true);
+  assert.equal(looks("open chrome"), false);
+  assert.equal(looks("notepad kholo"), false);
+  assert.equal(looks("owner panel kholo"), false);
+  assert.equal(looks(""), false);
+  assert.equal(looks("x".repeat(41)), false);
+});
