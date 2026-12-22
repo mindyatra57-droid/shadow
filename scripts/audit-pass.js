@@ -38,7 +38,8 @@ function evidence(run) {
   const parts = [];
   if (run.error) parts.push(run.error);
   parts.push(
-    "exit " +
+    (ranOutOfTime(run) ? "ran out of time, " : "") +
+      "exit " +
       (run.status === null || run.status === undefined ? "none" : run.status) +
       (run.signal ? " on " + run.signal : ""),
   );
@@ -58,10 +59,16 @@ function evidence(run) {
 // a couple of times, and every extra attempt is printed so a flaky window stays
 // visible instead of disappearing. A launch that printed a marked line is never
 // retried: a wrong answer must fail, not be re-rolled until it passes.
+// A launch that was killed for running too long did start; trying it twice more
+// would only make the pass nine minutes long instead of three. Only a launch
+// that came back by itself with nothing to say is tried again.
+const ranOutOfTime = (run) =>
+  run.signal === "SIGTERM" ||
+  Boolean(run.error && /ETIMEDOUT|timed? ?out/i.test(run.error));
 function electron(script, timeout = 120000) {
   let run = launch(script, timeout);
   let tries = 1;
-  while (!marked(run) && tries < 3) {
+  while (!marked(run) && tries < 3 && !ranOutOfTime(run)) {
     spawnSync(
       process.execPath,
       ["-e", "setTimeout(() => {}, 1500)"],
