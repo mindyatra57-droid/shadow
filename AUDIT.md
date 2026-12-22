@@ -61,6 +61,14 @@ AUDIT-JSON line. The release gate runs it too.
   OS-level security: anyone using an unlocked PC who knows the password can open
   it.
 
+## Read and cleared
+
+`app/speech.js`, `app/visibility.js`, `app/presence.js`: read line by line, no
+bug found. The one thing noted and left alone: `watchActiveWindow` asks for the
+active window five times a second while the bar is unfocused. On Windows that is
+a direct call into the OS and costs nothing; it is only worth revisiting if a
+Linux path starts shelling out for it.
+
 ## Open, from the machine pass
 
 - `app/chat-stream.js`: 21 loose equality comparisons
