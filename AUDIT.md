@@ -589,6 +589,41 @@ where the desktop tells us who owns it. Noted, not fixed: a shortcut capture tha
 fails before it starts (the record call itself failing) leaves the Change button
 looking like it did nothing, because the rejection is not caught.
 
+`app/video.js`: read line by line, no bug found. Every builder only builds an
+argument list, so what it would run is exactly what the tests check: a time is
+refused past an hour or below zero, a precise cut re-encodes while a fast one
+copies the stream, the join list escapes a quote the way the concat demuxer
+wants, captions are wrapped at word boundaries and their file path is escaped
+for the filter syntax including the drive colon on Windows, and a stop kills
+ffmpeg and removes the half-made file rather than leaving something that looks
+like a video. Noted, not fixed: the abort listener is added to the caller's
+signal on every run and never removed, which is harmless because it fires at
+most once, and a run whose output argument were ever a flag would try to delete
+that flag name as a file.
+
+`app/gnome.js`: read line by line, no bug found. The one-session rule holds: a
+stopped session cannot be restarted by a late reply or a pointer check, a stop
+before the helper has contacted GNOME just kills it, a stop after that asks it
+to close the session and kills it anyway if it will not, and every waiting
+request is rejected with the reason instead of hanging. The frame reader joins
+chunks once per complete frame, refuses a frame whose size does not match its
+own width, height and depth or is absurdly large, and refuses a response that is
+not an object. Noted, not fixed: a write to the helper's input that fails
+leaves its request waiting until the session ends, which then rejects it with
+the reason.
+
+`app/controls/mac.js`: read line by line, no bug found, and this is the one file
+in the batch that cannot be exercised on this machine at all. What holds by
+reading: every Core Foundation value it takes is released in one place at the
+end of the call, the retained window and controls are released before a new
+snapshot replaces them, a control is only pressed after the accessibility layer
+says it still supports the press action and still looks the same and is still
+under the same window, a press is marked used so it can never be replayed, and
+nothing but role, name and rectangle leaves the adapter. A failure to read
+returns null for a snapshot and false for a match or a press, so the caller
+fails closed. The FFI signatures and the CGPoint/CGSize unboxing are the part
+only a Mac can confirm; that is recorded here rather than claimed as tested.
+
 ## Open, from the machine pass
 
 - `app/chat-stream.js`: 21 loose equality comparisons
@@ -630,7 +665,7 @@ looking like it did nothing, because the rejection is not caught.
 | `app/controls/front.js` | 70 | machine-clean |
 | `app/controls/guard.js` | 591 | read in full, nothing to fix |
 | `app/controls/linux.js` | 289 | machine-clean |
-| `app/controls/mac.js` | 372 | machine-clean |
+| `app/controls/mac.js` | 372 | read in full, nothing to fix |
 | `app/controls/map.js` | 225 | read in full, nothing to fix |
 | `app/controls/numbers.js` | 162 | machine-clean |
 | `app/controls/platform.js` | 99 | machine-clean |
@@ -657,7 +692,7 @@ looking like it did nothing, because the rejection is not caught.
 | `app/gateway-url.js` | 65 | machine-clean |
 | `app/gemini-wire.js` | 213 | machine-clean |
 | `app/gemini.js` | 748 | read in full, no bug in this file |
-| `app/gnome.js` | 318 | machine-clean |
+| `app/gnome.js` | 318 | read in full, nothing to fix |
 | `app/headless/approve.js` | 92 | machine-clean |
 | `app/headless/capture.js` | 431 | read in full; not reachable in this build (see below) |
 | `app/headless/cli.js` | 483 | read in full; not reachable in this build (see below) |
@@ -756,7 +791,7 @@ looking like it did nothing, because the rejection is not caught.
 | `app/updates.js` | 455 | read in full twice; the name it looks for is now shared with the rollback (39) |
 | `app/vector.js` | 199 | machine-clean |
 | `app/vercel.js` | 62 | machine-clean |
-| `app/video.js` | 318 | machine-clean |
+| `app/video.js` | 318 | read in full, nothing to fix |
 | `app/visibility.js` | 57 | read in full, no bug found |
 | `app/wake.js` | 77 | read in full |
 | `app/wave.js` | 93 | machine-clean |
