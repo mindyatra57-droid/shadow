@@ -812,7 +812,10 @@ const screens = {
     }
     function problem(error) {
       const text = reason(error);
-      const silent = text === tr("No answer from this address.");
+      // Compared as the main process writes it. Comparing it with the
+      // translation would be false in every language but English, and the
+      // helpful paragraph below would never be shown.
+      const silent = text === "No answer from this address.";
       tag.replaceChildren(
         h("i.st.no"),
         tr(silent ? "No answer" : "Not connected"),

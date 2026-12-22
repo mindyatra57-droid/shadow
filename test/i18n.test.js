@@ -1,5 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { language, translate, translateDocument } = require("../app/i18n");
 
 test("Korean regional variants select Korean and unsupported UI locales fall back to English", () => {
@@ -184,4 +186,25 @@ test("data that is shown later is translated too", () => {
   for (const [locale, table] of Object.entries(tables))
     for (const text of shown)
       assert.ok(Object.hasOwn(table, text), locale + ": " + text);
+});
+
+test("a message is compared as it is written, never against a translation", () => {
+  // A raw message from the main process is English. Comparing it with tr(...)
+  // is true only in English, so the branch that helps the person disappears in
+  // every other language.
+  const app = path.join(__dirname, "../app");
+  const files = [
+    ...fs.readdirSync(app).filter((name) => name.endsWith(".js")),
+    ...fs
+      .readdirSync(path.join(app, "controls"))
+      .filter((name) => name.endsWith(".js"))
+      .map((name) => "controls/" + name),
+  ];
+  for (const name of files) {
+    const source = fs.readFileSync(path.join(app, name), "utf8");
+    assert.ok(
+      !/(?:===|!==)\s*tr\(/.test(source),
+      name + " compares a message with its translation",
+    );
+  }
 });

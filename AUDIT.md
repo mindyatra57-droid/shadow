@@ -129,6 +129,15 @@ AUDIT-JSON line. The release gate runs it too.
     invites the model to write was refused with "Expected 1-8 actions". It now
     validates with the ability limit. (Found reading `app/commands.js`.)
 
+24. On the "connect your own server" screen, the branch that shows the helpful
+    paragraph when nothing answers was decided by comparing the message from the
+    main process with its own translation. Those are equal only in English, so in
+    Korean or Chinese the paragraph never appeared and the person got the one
+    line "No answer from this address." instead of "Check that the server is on,
+    allows connections from other computers, and is on the same network." It is
+    compared as written now, and a test fails if any file compares a message with
+    a translation again. (Found reading `app/setup.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -188,6 +197,13 @@ normaliser and the per-action validators all hold. Noted, not fixed: `aliases`
 and the `op` enum each repeat a few keys with the same value (harmless, but the
 list is longer than it reads), and the approval dialog still writes two of its
 titles in English only ("Close the <app> window?", "Save a screenshot?").
+
+`app/setup.js`: read line by line, one bug fixed (24). The step rail, the
+back/retry rules, the cancelled-screen token, the download and connector
+progress hooks, the microphone watcher and the shortcut and practice screens all
+hold. Noted, not fixed: the welcome screen's demo loop and the microphone watcher
+keep running until the step changes, which is right while setup is open and
+harmless when it closes, since every callback checks the token first.
 
 ## Open, from the machine pass
 
@@ -334,7 +350,7 @@ titles in English only ("Close the <app> window?", "Save a screenshot?").
 | `app/settings.js` | 780 | read in full: 1 bug fixed (19) |
 | `app/setup-preload.js` | 41 | machine-clean |
 | `app/setup-window.js` | 350 | machine-clean |
-| `app/setup.js` | 1274 | machine-clean |
+| `app/setup.js` | 1274 | read in full: 1 bug fixed (24) |
 | `app/shortcuts.js` | 81 | machine-clean |
 | `app/sketch.js` | 277 | machine-clean |
 | `app/sky.js` | 190 | machine-clean |
