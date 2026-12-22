@@ -273,6 +273,25 @@ it is the one part of the audit that is read but not exercised. What guards it
 is the JavaScript side, which refuses any reply that does not name the same
 window, control and rectangle it asked about.
 
+`app/local-services.js`: read line by line, no bug found. The port-only
+endpoint rule, the loopback-only probes with no redirects, the cloud-model
+refusal, the packaged-whisper messages and the timeout that reports the same
+number it enforces all hold. Noted: the port overrides are still read from
+`OPENSKY_*_PORT`, an old name kept for anyone already using it; renaming it is a
+compatibility decision, not a fix.
+
+`app/realtime.js`: read line by line, no bug found. The generation counter that
+invalidates a turn on speech or stop, the queue that keeps microphone audio in
+order while the socket opens, the once-only start of a validated first call, the
+duplicate-call guard and the emotion read-without-consuming all hold.
+
+`app/reader.js`, `app/reader-window.js`: read line by line, no bug found. The
+page list, the search panel, the zoom bounds and the refusal notice for a
+scanned or damaged book all behave as their comments say. One scalability note,
+not a bug today: the page list draws a row for every page, up to 2,000, and it
+is rebuilt on every page turn, so a very large book will feel heavy in that
+window.
+
 ## Open, from the machine pass
 
 - `app/chat-stream.js`: 21 loose equality comparisons
@@ -409,9 +428,9 @@ window, control and rectangle it asked about.
 | `app/pulse.js` | 93 | machine-clean |
 | `app/queue.js` | 124 | machine-clean |
 | `app/reader-core.js` | 550 | read in full: 1 bug fixed (25) |
-| `app/reader-window.js` | 162 | machine-clean |
-| `app/reader.js` | 275 | machine-clean |
-| `app/realtime.js` | 444 | machine-clean |
+| `app/reader-window.js` | 162 | read in full, nothing to fix |
+| `app/reader.js` | 275 | read in full, nothing to fix |
+| `app/realtime.js` | 444 | read in full, nothing to fix |
 | `app/rollback.js` | 202 | machine-clean |
 | `app/self-update.js` | 262 | read in full |
 | `app/serve.js` | 452 | machine-clean |
