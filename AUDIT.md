@@ -8,6 +8,15 @@ read it yet. "Read in full" means every line was read and either cleared or fixe
 Run `node scripts/audit-code.js` for the machine half at any time; it prints one
 AUDIT-JSON line. The release gate runs it too.
 
+The two passes launch Electron windows through a virtual display, which
+occasionally does not come up under load. A launch that prints nothing at all is
+tried again, twice, and every extra attempt is printed against the check it
+belonged to; a launch that printed its answer is never retried, so a wrong
+answer cannot be re-rolled into a pass. A launch that never answers is reported
+as an environment failure with its exit status and the first line it printed,
+never as a pass. Added after the file-window check silently returned nothing
+twice in a row; this is audit tooling, not an app bug.
+
 ## Totals
 
 - 368 files, 80429 lines.

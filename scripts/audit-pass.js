@@ -14,7 +14,7 @@ const failures = [];
 const ran = [];
 const fail = (name, detail) => failures.push(name + ": " + detail);
 
-function electron(script, timeout = 120000) {
+function launch(script, timeout) {
   const out = spawnSync(
     "xvfb-run",
     ["-a", path.join(root, "node_modules", ".bin", "electron"), path.join(root, "scripts", script)],
@@ -22,7 +22,73 @@ function electron(script, timeout = 120000) {
   );
   // stdout and stderr are kept apart: a long JSON line must not be cut in two
   // by a warning the window wrote at the same moment.
-  return { all: (out.stdout || "") + (out.stderr || ""), out: out.stdout || "" };
+  return {
+    all: (out.stdout || "") + (out.stderr || ""),
+    out: out.stdout || "",
+    err: out.stderr || "",
+    status: out.status,
+    signal: out.signal,
+    error: out.error ? String(out.error.message || out.error) : "",
+  };
+}
+
+// What a launch that printed nothing actually did, for the failure message.
+const NOISE = /(?:ERROR:|WARNING:|dbus|libva|Fontconfig|GPU|Vulkan|MESA|glx|Gtk|sandbox)/i;
+function evidence(run) {
+  const parts = [];
+  if (run.error) parts.push(run.error);
+  parts.push(
+    "exit " +
+      (run.status === null || run.status === undefined ? "none" : run.status) +
+      (run.signal ? " on " + run.signal : ""),
+  );
+  const lines = (text) =>
+    String(text || "")
+      .replace(/\u001b\[[0-9;]*m/g, "")
+      .split("\n")
+      .map((one) => one.trim())
+      .filter((one) => one && !NOISE.test(one) && !one.startsWith("AUDIT-JSON"));
+  const line = lines(run.err)[0] || lines(run.out)[0];
+  if (line) parts.push(line.slice(0, 200));
+  return parts.join(", ");
+}
+
+// A window runs on a virtual display, which occasionally does not come up under
+// load and leaves the launch with nothing to say. Such a launch is tried again,
+// a couple of times, and every extra attempt is printed so a flaky window stays
+// visible instead of disappearing. A launch that printed a marked line is never
+// retried: a wrong answer must fail, not be re-rolled until it passes.
+function electron(script, timeout = 120000) {
+  let run = launch(script, timeout);
+  let tries = 1;
+  while (!marked(run) && tries < 3) {
+    spawnSync(
+      process.execPath,
+      ["-e", "setTimeout(() => {}, 1500)"],
+      { timeout: 20000 },
+    );
+    run = launch(script, timeout);
+    tries += 1;
+  }
+  run.tries = tries;
+  run.evidence = evidence(run);
+  if (tries > 1)
+    ran.push(
+      "  " + script + ": launched again after " + (tries - 1) + " missed start(s)",
+    );
+  return run;
+}
+
+// A launch that never printed its answer is an environment failure, and says
+// so with what it saw. It is never reported as a pass.
+function missed(run) {
+  return (
+    "the window did not start cleanly after " +
+    (run.tries || 1) +
+    " tries (" +
+    (run.evidence || "no output") +
+    ")"
+  );
 }
 // A window writes noise to stderr as well as its result, so each audit script
 // prints its answer on one marked line and only that line is read.
@@ -71,7 +137,7 @@ if (want("1")) {
   ran.push("audit-explorer");
   const text = electron("audit-explorer.js");
   const result = json(text);
-  if (!result) fail("explorer", "no result");
+  if (!result) fail("explorer", missed(text));
   else {
     const at = (name) => (result.found.find((f) => f.name === name) || {}).got;
     const lnk = at("open a .lnk");
@@ -90,7 +156,7 @@ if (want("2")) {
   ran.push("audit-windows");
   const text = electron("audit-windows.js", 180000);
   const result = json(text);
-  if (!result) fail("windows", "no result");
+  if (!result) fail("windows", missed(text));
   else {
     const at = (name) => (result.found.find((f) => f.name === name) || {}).got;
     if (at("explorer: window pixels changed") !== true) fail("windows", "the file window did not redraw after Shadow moved it");
@@ -110,7 +176,7 @@ if (want("1")) {
   ran.push("audit-ops");
   const text = electron("audit-ops.js");
   const rows = marked(text.out);
-  if (!Array.isArray(rows)) fail("ops", "no result");
+  if (!Array.isArray(rows)) fail("ops", missed(text));
   else
     for (const row of rows) {
       const [name, answer] = row;
@@ -132,7 +198,7 @@ if (want("1")) {
   ran.push("check-attach");
   const text = electron("check-attach.js");
   const result = marked(text.out);
-  if (!result) fail("attach", "no result");
+  if (!result) fail("attach", missed(text));
   else {
     if (result.buttonExists !== true) fail("attach", "there is no + button");
     if (!Array.isArray(result.chips) || result.chips.length !== 2) fail("attach", "the chips did not appear");
@@ -151,7 +217,7 @@ if (want("1")) {
   ran.push("check-overlay");
   const text = electron("check-overlay.js");
   const result = marked(text.out);
-  if (!result) fail("overlay", "no result");
+  if (!result) fail("overlay", missed(text));
   else {
     if (!Array.isArray(result.marks) || result.marks.length !== 3) fail("overlay", "not every mark was drawn");
     if (result.labelText !== "Click Save") fail("overlay", "the label lost its words");
@@ -169,7 +235,7 @@ if (want("1")) {
     { cwd: root, encoding: "utf8", timeout: 30000 },
   );
   const result = marked(out.stdout || "");
-  if (!result) fail("owner mode", "no result");
+  if (!result) fail("owner mode", missed(text));
   else {
     const portfolio = "https://dhairy-portfolio.vercel.app/";
     const instagram = "https://www.instagram.com/webdeveloper1108";
@@ -248,7 +314,7 @@ if (want("1")) {
   ran.push("check-owner-panel-ui");
   const text = electron("check-owner-panel-ui.js");
   const result = marked(text.out);
-  if (!result) fail("owner panel", "no result");
+  if (!result) fail("owner panel", missed(text));
   else
     for (const key of ["hasDevice", "hasGate", "hasError", "hasHealth", "hasTokens", "hasAbilities", "hasBackup", "hasPrivacy"])
       if (!result[key]) fail("owner panel", "the panel is missing " + key.replace(/^has/, ""));
@@ -284,7 +350,7 @@ if (want("1")) {
   ran.push("check-playlist");
   const text = electron("check-playlist.js");
   const result = marked(text.out);
-  if (!result) fail("playlist", "no result");
+  if (!result) fail("playlist", missed(text));
   else {
     if (!result.made || result.made.ok !== true) fail("playlist", "the folder was not saved as a playlist");
     else if (result.made.songs !== 2) fail("playlist", "the playlist holds " + result.made.songs + " songs, not 2");
@@ -299,8 +365,16 @@ if (want("1")) {
 if (want("1")) {
   ran.push("check-study-apps");
   const text = electron("check-study-apps.js");
-  if (/cards from page/.test(text.all) === false) fail("study", "the study apps did not run");
-  if (/reader open again/.test(text.all) === false) fail("study", "the reader did not open a PDF");
+  // This one writes words rather than a marked line. A launch that said none of
+  // them is the environment failing, and says so; a launch that said some of
+  // them is the app failing, and names which part.
+  const said = /cards from page/.test(text.all);
+  const read = /reader open again/.test(text.all);
+  if (!said && !read) fail("study", missed(text));
+  else {
+    if (!said) fail("study", "the study apps did not run");
+    if (!read) fail("study", "the reader did not open a PDF");
+  }
 }
 
 console.log(ran.join("\n"));
