@@ -237,7 +237,10 @@ async function notepadAction(step) {
       if (!wanted) throw Error("Which note should I change?");
       const found = notesCore.search(store.list("note", { limit: 500 }), wanted)[0];
       if (!found) return { result: "I could not find a note called \"" + wanted + "\"." };
-      const saved = await notes.save({ at: found.at, title: wanted, text });
+      // The note keeps its own title. The words are what changed, and the name
+      // he searched by is often only part of it: "change my shopping note" used
+      // to retitle "Shopping list" to "shopping".
+      const saved = await notes.save({ at: found.at, title: found.title, text });
       if (!saved.ok) throw Error(saved.reason);
       if (notes.ready()) {
         await notes.apply({ act: "load", notes: notes.list(), query: "" });

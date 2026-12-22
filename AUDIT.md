@@ -10,7 +10,7 @@ AUDIT-JSON line. The release gate runs it too.
 
 ## Totals
 
-- 367 files, 80340 lines.
+- 368 files, 80429 lines.
 - Syntax errors: 0.
 - Modules that do not resolve: 0 in the app; 5 in tests that read upstream demo assets this build does not carry (those tests now skip with the reason named).
 - Duplicate top-level bindings: 0.
@@ -225,6 +225,13 @@ AUDIT-JSON line. The release gate runs it too.
     in the same breath as the open waits for the page. (Found reading
     `app/studio.js`.)
 
+36. Changing a note renamed it. "Change my shopping note to add milk" looked
+    the note up by the words he said and then saved the new words under that
+    same fragment as the title, so "Shopping list" came back as "shopping" in
+    the list and could no longer be found by the name it had. The note now keeps
+    its own title when its words change, and a test drives the real notes code
+    through a stand-in window and proves it.
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -427,6 +434,40 @@ page cannot navigate anywhere and asks the app for nothing but a save; and a
 saved file is checked against the picture's own first bytes before it is
 written, so a wrong format is refused rather than saved under a false name.
 
+`app/study-apps.js`, `app/notes-window.js`, `app/notes-core.js`: read line by
+line, one bug fixed (36 above). What was checked and holds: every op either
+answers with a sentence or says plainly why it could not; a page of a PDF that
+is a picture is refused for cards with the reason, not an empty result; the
+cards screen and the notes screen are re-read from memory after every change, so
+what Shadow says and what the screen shows cannot drift; and a note is clipped
+and tidied the same way whether it came from the screen or from Shadow.
+
+One open finding, not fixed: making cards asks the model twice with the same
+words when the first answer produces nothing and the lines yield nothing either
+(`makeCards` calls its model path again after the line-by-line pass). The
+comment above that function describes a third step as "its own questions", which
+does not exist, so what looks like a fallback is a second identical request: it
+costs a second model call and only helps if the model answers differently the
+second time. Not changed because a retry may be what was intended; worth a
+decision.
+
+`app/jiwa-view.js`: read line by line, no bug found. Every element the page
+looks for exists in its html (checked by machine), every string it writes that
+carries the product name goes through the rename, the activity list is capped,
+the offline download poll stops when the download stops, and a failed action
+always says so instead of leaving the screen looking successful.
+
+`app/on-device.js`, `app/download.js`: read line by line, no bug found. The
+download resumes from the bytes on disk, refuses a file whose checksum does not
+match, gives up on a stalled line rather than on a slow one, and checks free
+space before it starts. One deliberate trade-off noted: a file already on disk
+with the right size is trusted without re-reading its checksum, which is what
+keeps a second start from hashing a 1.1 GB file.
+
+Rebrand note, not a bug to fix here: `app/on-device.js` says "this version of
+Opensky" in the sentence a person sees when the offline model is missing from
+the build. It joins the sweep already named above.
+
 ## Open, from the machine pass
 
 - `app/chat-stream.js`: 21 loose equality comparisons
@@ -481,7 +522,7 @@ written, so a wrong format is refused rather than saved under a false name.
 | `app/conversation.js` | 45 | machine-clean |
 | `app/curriculum.js` | 183 | machine-clean |
 | `app/deepseek.js` | 34 | machine-clean |
-| `app/download.js` | 85 | machine-clean |
+| `app/download.js` | 85 | read in full, nothing to fix |
 | `app/editor-core.js` | 428 | read in full, nothing to fix |
 | `app/editor-preload.js` | 8 | machine-clean |
 | `app/editor-window.js` | 274 | machine-clean |
@@ -510,7 +551,7 @@ written, so a wrong format is refused rather than saved under a false name.
 | `app/inspect.js` | 136 | machine-clean |
 | `app/jiwa-commands.js` | 103 | machine-clean |
 | `app/jiwa-preload.js` | 7 | machine-clean |
-| `app/jiwa-view.js` | 449 | machine-clean |
+| `app/jiwa-view.js` | 449 | read in full, nothing to fix |
 | `app/jiwa.js` | 856 | read in full: 1 bug fixed (29) |
 | `app/knowledge.js` | 521 | read in full, nothing to fix |
 | `app/label-worker.js` | 139 | machine-clean |
@@ -537,9 +578,9 @@ written, so a wrong format is refused rather than saved under a false name.
 | `app/network.js` | 80 | read in full, no bug found |
 | `app/notes-core.js` | 110 | read in full, no bug found |
 | `app/notes-page.js` | 227 | machine-clean |
-| `app/notes-window.js` | 137 | machine-clean |
+| `app/notes-window.js` | 137 | read in full, nothing to fix |
 | `app/notes.js` | 88 | machine-clean |
-| `app/on-device.js` | 182 | machine-clean |
+| `app/on-device.js` | 182 | read in full, nothing to fix |
 | `app/openai.js` | 113 | machine-clean |
 | `app/openrouter.js` | 47 | machine-clean |
 | `app/options.js` | 30 | machine-clean |
@@ -579,7 +620,7 @@ written, so a wrong format is refused rather than saved under a false name.
 | `app/speech.js` | 151 | read in full, no bug found |
 | `app/studio-preload.js` | 12 | read in full, nothing to fix |
 | `app/studio.js` | 174 | read in full, one bug fixed (35) |
-| `app/study-apps.js` | 406 | machine-clean |
+| `app/study-apps.js` | 406 | read in full, one bug fixed (36) |
 | `app/study-preload.js` | 19 | machine-clean |
 | `app/system.js` | 205 | machine-clean |
 | `app/task-files.js` | 205 | machine-clean |
