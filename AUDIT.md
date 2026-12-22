@@ -85,6 +85,11 @@ AUDIT-JSON line. The release gate runs it too.
 
 ## Read and cleared
 
+`app/memory.js`: read line by line, no bug found. The seal, the one-line-per-
+entry file, the amend-in-place rewrite and the newest-first read all hold. One
+weakness noted, not a bug: the stemmer turns "stories" into "stor", so a search
+for "story" does not find it.
+
 `app/cards-core.js`, `app/notes-core.js`: read line by line, no bug found. The
 card parser, the study order, the session and the note entry all behave as the
 comments say.
@@ -192,7 +197,7 @@ Linux path starts shelling out for it.
 | `app/local-vision.js` | 491 | machine-clean |
 | `app/login.js` | 193 | machine-clean |
 | `app/main.js` | 5421 | partly read: lines 1-330, stop/finish, and every empty catch site |
-| `app/memory.js` | 408 | machine-clean |
+| `app/memory.js` | 407 | read in full, no bug found |
 | `app/menu-preload.js` | 9 | machine-clean |
 | `app/menu.js` | 52 | machine-clean |
 | `app/minicpm.js` | 176 | machine-clean |
