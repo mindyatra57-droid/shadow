@@ -85,6 +85,10 @@ AUDIT-JSON line. The release gate runs it too.
 
 ## Read and cleared
 
+`app/cards-core.js`, `app/notes-core.js`: read line by line, no bug found. The
+card parser, the study order, the session and the note entry all behave as the
+comments say.
+
 `app/speech.js`, `app/visibility.js`, `app/presence.js`: read line by line, no
 bug found. The one thing noted and left alone: `watchActiveWindow` asks for the
 active window five times a second while the bar is unfocused. On Windows that is
@@ -117,7 +121,7 @@ Linux path starts shelling out for it.
 | `app/brand-data.js` | 32 | machine-clean |
 | `app/brand-dom.js` | 144 | machine-clean |
 | `app/canvas.js` | 108 | machine-clean |
-| `app/cards-core.js` | 223 | machine-clean |
+| `app/cards-core.js` | 222 | read in full, no bug found |
 | `app/cards-page.js` | 279 | machine-clean |
 | `app/cards-window.js` | 145 | machine-clean |
 | `app/chat-completions.js` | 290 | machine-clean |
@@ -199,7 +203,7 @@ Linux path starts shelling out for it.
 | `app/music.js` | 470 | machine-clean |
 | `app/native.js` | 301 | machine-clean |
 | `app/network.js` | 80 | read in full, no bug found |
-| `app/notes-core.js` | 111 | machine-clean |
+| `app/notes-core.js` | 110 | read in full, no bug found |
 | `app/notes-page.js` | 227 | machine-clean |
 | `app/notes-window.js` | 137 | machine-clean |
 | `app/notes.js` | 88 | machine-clean |
