@@ -492,6 +492,27 @@ Rebrand note, not a bug to fix here: `app/on-device.js` says "this version of
 Opensky" in the sentence a person sees when the offline model is missing from
 the build. It joins the sweep already named above.
 
+`app/setup-window.js`: read line by line, no bug found. The three windows it
+owns are each destroyed with the setup window, the setup channels answer only
+the windows it owns and never a frame inside them, a window that misses its
+first paint is shown a second later instead of waiting for an event that may
+never come, the permission watcher stops when the helper closes, and a grant
+that arrives ends the helper before the page is told. Noted, not fixed: the
+permission watcher has no timeout of its own, so a person who walks away leaves
+the small tile on screen until they answer or press later.
+
+`app/terminal-window.js`, `app/terminal.js`: read line by line, no bug found.
+The safety design holds end to end: a risky command is classified twice, by the
+panel's own rules and by the app's existing shell rules, and waits; the page's
+`apply` refuses "approve" in so many words, so Shadow's own path cannot press
+the person's Run button; a command runs in its own process group so stopping it
+stops what it started, with a second, harder signal if the first is ignored; a
+command that waits for input gets a closed pipe instead of hanging the window;
+and output is trimmed to a tail so a listing never ships a megabyte. Noted, not
+fixed: the two-minute timeout timer is armed after the child's close handler, so
+a command that finishes at once leaves one unref'd timer behind for two minutes
+that does nothing when it fires.
+
 ## Open, from the machine pass
 
 - `app/chat-stream.js`: 21 loose equality comparisons
@@ -636,7 +657,7 @@ the build. It joins the sweep already named above.
 | `app/serve.js` | 452 | read in full, three bugs fixed (30-32) |
 | `app/settings.js` | 780 | read in full: 1 bug fixed (19) |
 | `app/setup-preload.js` | 41 | machine-clean |
-| `app/setup-window.js` | 350 | machine-clean |
+| `app/setup-window.js` | 350 | read in full, nothing to fix |
 | `app/setup.js` | 1277 | read in full: 2 bugs fixed (24, 37) |
 | `app/shortcuts.js` | 81 | machine-clean |
 | `app/sketch.js` | 277 | machine-clean |
@@ -650,8 +671,8 @@ the build. It joins the sweep already named above.
 | `app/task-files.js` | 205 | machine-clean |
 | `app/terminal-core.js` | 153 | machine-clean |
 | `app/terminal-preload.js` | 20 | machine-clean |
-| `app/terminal-window.js` | 384 | machine-clean |
-| `app/terminal.js` | 187 | machine-clean |
+| `app/terminal-window.js` | 384 | read in full, nothing to fix |
+| `app/terminal.js` | 187 | read in full, nothing to fix |
 | `app/tokens.js` | 112 | machine-clean |
 | `app/trouble.js` | 173 | machine-clean |
 | `app/trustedrouter.js` | 35 | machine-clean |
