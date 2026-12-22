@@ -299,6 +299,15 @@ hold. Noted, not fixed: the welcome screen's demo loop and the microphone watche
 keep running until the step changes, which is right while setup is open and
 harmless when it closes, since every callback checks the token first.
 
+Read a second time on the way to the setup window, with two machine checks added
+that the first read did not have: every element the page looks for is either in
+`app/setup.html` or built by the page itself, and every string carrying the
+product name goes through the rename. No bug found either time. One wording
+note, not fixed: when there is not enough disk for the offline model, the
+storage row says "Free 0.4 GB, then check again", where the number is the
+shortfall rather than the free space. The number is right and the sentence is
+ambiguous; that is copy work, not a fix.
+
 `app/reader-core.js`: read line by line, one bug fixed (25). The object map,
 the page tree walk with its depth guard, the content-stream line reader, the
 column split, the CMYK-to-RGB conversion, the PNG writer and its CRC all hold.
@@ -612,7 +621,7 @@ the build. It joins the sweep already named above.
 | `app/settings.js` | 780 | read in full: 1 bug fixed (19) |
 | `app/setup-preload.js` | 41 | machine-clean |
 | `app/setup-window.js` | 350 | machine-clean |
-| `app/setup.js` | 1274 | read in full: 1 bug fixed (24) |
+| `app/setup.js` | 1277 | read in full: 1 bug fixed (24) |
 | `app/shortcuts.js` | 81 | machine-clean |
 | `app/sketch.js` | 277 | machine-clean |
 | `app/sky.js` | 190 | machine-clean |
