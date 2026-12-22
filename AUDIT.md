@@ -53,7 +53,16 @@ AUDIT-JSON line. The release gate runs it too.
     only blocked localhost, 127., 0.0.0.0 and [::1]. Private ranges, link-local,
     the cloud metadata address and IPv4-in-IPv6 spellings went straight through.
     It now refuses all of them. (Found reading `app/web.js`.)
-13. Five test files asserted on upstream demo, design and docs assets this build
+13. "What is in my Downloads" listed the newest files only by luck: the folder
+    listing cut the first N names the file system returned and sorted those by
+    time, so a full folder gave an arbitrary set. It now reads a bounded slice,
+    sorts, then cuts, and says when the folder held more. (Found reading
+    `app/files.js`.)
+14. A damaged ZIP could throw out of the attachment reader instead of being
+    reported as a file that cannot be read: an entry whose index points past the
+    end of the file was read without a bounds check. (Found reading
+    `app/attachments.js`.)
+15. Five test files asserted on upstream demo, design and docs assets this build
    does not carry, so the suite was permanently red and real failures hid in the
    noise. They now skip with the reason named: 1217 tests, 0 failing, 13 skipped.
 
@@ -95,7 +104,7 @@ Linux path starts shelling out for it.
 | `app/animate.js` | 309 | machine-clean |
 | `app/app-map.js` | 142 | machine-clean |
 | `app/apps.js` | 206 | machine-clean |
-| `app/attachments.js` | 287 | machine-clean |
+| `app/attachments.js` | 293 | read: zip reader and read(); no other bug |
 | `app/audio.js` | 20 | machine-clean |
 | `app/bar-bounds.js` | 55 | machine-clean |
 | `app/bar.js` | 749 | machine-clean |
@@ -140,7 +149,7 @@ Linux path starts shelling out for it.
 | `app/explorer-preload.js` | 10 | machine-clean |
 | `app/explorer-window.js` | 517 | machine-clean |
 | `app/explorer.js` | 437 | machine-clean |
-| `app/files.js` | 279 | machine-clean |
+| `app/files.js` | 288 | read in full |
 | `app/gateway-url.js` | 65 | machine-clean |
 | `app/gemini-wire.js` | 213 | machine-clean |
 | `app/gemini.js` | 748 | machine-clean |

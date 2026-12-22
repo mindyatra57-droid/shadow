@@ -82,7 +82,15 @@ async function list(target, { limit = 100 } = {}) {
   const dir = expand(target);
   const entries = await fs.readdir(dir, { withFileTypes: true });
   const rows = [];
-  for (const entry of entries.slice(0, Math.min(limit, MAX_LIST))) {
+  // Newest first means newest of the whole folder, not newest of whichever
+  // hundred the file system happened to list first. Read a bounded slice of
+  // names, sort by time, then cut to the limit asked for.
+  const wanted = Math.min(limit, MAX_LIST);
+  // Sorting by time needs the times, so a bounded slice of the folder is read:
+  // two thousand entries is every folder a person keeps, and the count says
+  // when there were more.
+  const examined = entries.slice(0, Math.max(wanted, 2000));
+  for (const entry of examined) {
     if (entry.name.startsWith(".") && entry.name !== ".env") continue;
     const full = path.join(dir, entry.name);
     let size = 0;
@@ -103,7 +111,14 @@ async function list(target, { limit = 100 } = {}) {
     });
   }
   rows.sort((a, b) => Number(b.folder) - Number(a.folder) || b.at - a.at);
-  return { dir, count: rows.length, entries: rows };
+  const kept = rows.slice(0, wanted);
+  return {
+    dir,
+    count: kept.length,
+    total: entries.length,
+    truncated: entries.length > examined.length,
+    entries: kept,
+  };
 }
 
 // A name, a part of one, or a type: "the pdf about the lease", "*.png".

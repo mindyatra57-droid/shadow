@@ -69,10 +69,15 @@ function zipEntries(bytes) {
 
 function zipRead(bytes, entry, cap = 200_000) {
   const at = entry.local;
+  // A damaged archive points its index at bytes that are not there. Reading
+  // past the end must be "cannot read this entry", not an exception that
+  // escapes the file reader.
+  if (!Number.isInteger(at) || at < 0 || at + 30 > bytes.length) return null;
   if (bytes.readUInt32LE(at) !== 0x04034b50) return null;
   const nameLength = bytes.readUInt16LE(at + 26);
   const extraLength = bytes.readUInt16LE(at + 28);
   const start = at + 30 + nameLength + extraLength;
+  if (start > bytes.length) return null;
   const body = bytes.subarray(start, start + entry.compressed);
   if (entry.method === 0) return body.subarray(0, cap);
   if (entry.method === 8) {

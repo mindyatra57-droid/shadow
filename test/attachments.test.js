@@ -117,3 +117,12 @@ test("everything attached becomes one block with the words he said", async () =>
   assert.equal(gathered.files.length, 2);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test("a damaged zip entry is refused, not thrown", () => {
+  const { zipRead } = require("../app/attachments");
+  const bytes = Buffer.alloc(80);
+  bytes.writeUInt32LE(0x04034b50, 0);
+  // The index points past the end of the file, and the name lengths run past it.
+  assert.equal(zipRead(bytes, { local: 200, compressed: 10, method: 0 }, 100), null);
+  assert.equal(zipRead(bytes, { local: 70, compressed: 10, method: 0 }, 100), null);
+});

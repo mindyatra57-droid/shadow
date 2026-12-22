@@ -127,3 +127,21 @@ test("sizes read as words a person uses", () => {
   assert.equal(files.human(1536), "1.5 KB");
   assert.equal(files.human(5 * 1024 * 1024), "5.0 MB");
 });
+
+test("a long folder lists the newest files, not the first ones it read", async () => {
+  const files = require("../app/files");
+  const fs = require("node:fs");
+  const os = require("node:os");
+  const path = require("node:path");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "shadow-list-"));
+  // Old files first in name order, one new file last: the new one must appear.
+  for (let i = 0; i < 30; i++)
+    fs.writeFileSync(path.join(dir, "a-" + String(i).padStart(2, "0") + ".txt"), "x");
+  const newest = path.join(dir, "zzz-newest.txt");
+  fs.writeFileSync(newest, "x");
+  const future = new Date(Date.now() + 60000);
+  fs.utimesSync(newest, future, future);
+  const answer = await files.list(dir, { limit: 5 });
+  assert.equal(answer.entries.length, 5);
+  assert.equal(answer.entries[0].name, "zzz-newest.txt");
+});
