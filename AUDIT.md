@@ -568,6 +568,27 @@ the password), its page is built in the main process and loaded as a data URL so
 nothing external can be reached from it, and the records it reads come from the
 app's own log through one door.
 
+`app/updates.js`: read in full, and read again on the way to the rollback fix
+(39 above). What holds: a release that is a draft, a prerelease, a downgrade or
+a differently named asset is never offered; the manifest is checked against the
+release before a byte is downloaded, so a manifest for another version or with a
+malformed hash stops it; the downloader is told not to allow downgrades or
+prereleases and not to install on quit; the version being restarted into is
+written before the restart so the next start can tell whether it landed; and an
+updater error that clears the download while a question is open is caught before
+the restart. The asset name it looks for is now the same one the rollback asks
+for, from one function each, so the two cannot drift apart again.
+
+`app/settings.js`: read a second time, no new bug found (19 was fixed here
+earlier). Every control that saves something does it through the one wrapper
+that puts a failure on the page instead of over it, so a refused change goes
+back and says why; a page redraw keeps the scroll position, the focused control
+and anything half typed; the three pages that hold typing are not redrawn at
+all; and a shortcut that another app already owns is refused with the app named
+where the desktop tells us who owns it. Noted, not fixed: a shortcut capture that
+fails before it starts (the record call itself failing) leaves the Change button
+looking like it did nothing, because the rejection is not caught.
+
 ## Open, from the machine pass
 
 - `app/chat-stream.js`: 21 loose equality comparisons
@@ -710,7 +731,7 @@ app's own log through one door.
 | `app/rollback.js` | 336 | read in full, one bug fixed (39) |
 | `app/self-update.js` | 262 | read in full twice: 1 bug fixed (38) |
 | `app/serve.js` | 452 | read in full, three bugs fixed (30-32) |
-| `app/settings.js` | 780 | read in full: 1 bug fixed (19) |
+| `app/settings.js` | 791 | read in full twice: 1 bug fixed (19) |
 | `app/setup-preload.js` | 41 | machine-clean |
 | `app/setup-window.js` | 350 | read in full, nothing to fix |
 | `app/setup.js` | 1277 | read in full: 2 bugs fixed (24, 37) |
@@ -732,7 +753,7 @@ app's own log through one door.
 | `app/trouble.js` | 173 | machine-clean |
 | `app/trustedrouter.js` | 35 | machine-clean |
 | `app/ui.js` | 182 | machine-clean |
-| `app/updates.js` | 455 | read in full |
+| `app/updates.js` | 455 | read in full twice; the name it looks for is now shared with the rollback (39) |
 | `app/vector.js` | 199 | machine-clean |
 | `app/vercel.js` | 62 | machine-clean |
 | `app/video.js` | 318 | machine-clean |
