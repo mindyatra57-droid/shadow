@@ -104,6 +104,14 @@ AUDIT-JSON line. The release gate runs it too.
     two answers after copying an error, and the "Remove <file>" tooltip on an
     attachment chip. (Found reading `app/bar.js`.)
 
+21. An attached picture never reached the model on the OpenRouter Live path.
+    `gemini-wire.js` builds the typed turn for the two Live protocols, and only
+    Google's copy carried the pictures: the router's took the text and threw the
+    rest away, so a chart or a screenshot he attached was silently not sent and
+    the answer was about something the model could not see. Both protocols now
+    send it, and a test asks the same question of each. (Found reading
+    `app/gemini.js` and `app/gemini-wire.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -142,6 +150,20 @@ bug found. The one thing noted and left alone: `watchActiveWindow` asks for the
 active window five times a second while the bar is unfocused. On Windows that is
 a direct call into the OS and costs nothing; it is only worth revisiting if a
 Linux path starts shelling out for it.
+
+`app/gemini.js`, `app/gemini-wire.js`: read line by line, one bug fixed (21,
+in the wire). The session lifecycle holds: one connect promise per socket, the
+handshake retry that replays nothing, the 15 s connect deadline and the 30 s
+turn deadline, the per-turn abort controller, the step limit, the duplicate-call
+guard and the repeated-action pause. Open finding, not fixed: around thirty
+Gemini Live messages reach the person in English only ("Gemini Live upload
+stalled. Check your connection.", "Paused a repeated action. Ask to continue.",
+"Stopped after many steps. Say continue to go on.", "Waiting for a screen
+image. Retry your request.", "Marked · <target>"). Most are replaced before they
+are shown by the generic "Can't reach {service}" page, so the language gap is
+smaller than the list looks, but the ones shown are shown as written. Fixing
+them means writing Korean and Chinese for each, which is a deliberate job, not a
+line edit.
 
 ## Open, from the machine pass
 
@@ -210,7 +232,7 @@ Linux path starts shelling out for it.
 | `app/files.js` | 288 | read in full |
 | `app/gateway-url.js` | 65 | machine-clean |
 | `app/gemini-wire.js` | 213 | machine-clean |
-| `app/gemini.js` | 748 | machine-clean |
+| `app/gemini.js` | 748 | read in full, no bug in this file |
 | `app/gnome.js` | 318 | machine-clean |
 | `app/headless/approve.js` | 92 | machine-clean |
 | `app/headless/capture.js` | 431 | machine-clean |

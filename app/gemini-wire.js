@@ -159,7 +159,17 @@ function router(key, model, preferences) {
         type: "input_image",
         image_url: "data:image/jpeg;base64," + data,
       }),
-    text: (text) => [message({ type: "input_text", text }), respond],
+    text: (text, _data, pictures = []) => [
+      // What he attached goes with his words. The router drops it otherwise,
+      // and an attachment the model never saw is a request it cannot answer.
+      ...(pictures || [])
+        .filter((picture) => picture && picture.dataUrl)
+        .map((picture) =>
+          message({ type: "input_image", image_url: picture.dataUrl }),
+        ),
+      message({ type: "input_text", text }),
+      respond,
+    ],
     results: (calls, _data, finished = false) => [
       ...calls.map((c) =>
         item({

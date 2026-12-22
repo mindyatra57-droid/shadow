@@ -310,6 +310,37 @@ test("Google setup blocks media until handshake and typed input starts no backgr
   });
   assert.deepEqual(answers, ["Blue."]);
 });
+test("an attached picture reaches the model on both Live providers", async (t) => {
+  const picture = {
+    name: "chart.png",
+    mime: "image/png",
+    dataUrl: "data:image/png;base64,QUJD",
+  };
+  for (const provider of ["gemini", "routerlive"]) {
+    const { bot } = setup(t, provider);
+    const ws = await start(bot);
+    await bot.ask("What does this chart say?", null, null, [picture]);
+    if (bot.direct) {
+      assert.deepEqual(ws.sent.at(-1).clientContent.turns[0].parts, [
+        { inlineData: { mimeType: "image/jpeg", data: "Ymx1ZQ==" } },
+        { inlineData: { mimeType: "image/png", data: "QUJD" } },
+        { text: "What does this chart say?" },
+      ]);
+    } else {
+      const sent = ws.sent.slice(-3);
+      assert.deepEqual(sent[0].item.content, [
+        {
+          type: "input_image",
+          image_url: "data:image/png;base64,QUJD",
+        },
+      ]);
+      assert.deepEqual(sent[1].item.content, [
+        { type: "input_text", text: "What does this chart say?" },
+      ]);
+      assert.deepEqual(sent[2], { type: "response.create" });
+    }
+  }
+});
 test("Gemini pairs controls with the typed turn and final tool image", async (t) => {
   const frames = [blue, red],
     observed = [];
