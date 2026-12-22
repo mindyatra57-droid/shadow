@@ -432,8 +432,15 @@ const pages = {
       test.textContent = tr("Testing…");
       try {
         prefs.permissions = await sky.invoke("testAccess");
-        note.textContent = tr("Tested just now. Everything works.");
-        note.className = "tip ok";
+        // The test can pass and still find something switched off: say what
+        // the rows above now show, not that all of it works.
+        const off = accessRows().some((r) => r.off);
+        note.textContent = tr(
+          off
+            ? "Tested just now. Something is still off."
+            : "Tested just now. Everything works.",
+        );
+        note.className = off ? "tip warn" : "tip ok";
       } catch (error) {
         note.textContent = tr(reason(error));
         note.className = "tip warn";
@@ -559,8 +566,12 @@ const pages = {
   },
   updates() {
     return [
-      row("Jiwa " + prefs.version, "Beta", ""),
-      tip("Updates are manual in this beta."),
+      row("Opensky " + prefs.version, "", ""),
+      tip(
+        tr(
+          "Opensky checks for updates by itself and offers one when it is ready.",
+        ),
+      ),
     ];
   },
 };

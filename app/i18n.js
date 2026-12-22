@@ -751,6 +751,10 @@ const korean = {
     "이제 Opensky가 Windows와 함께 시작됩니다. 설정에서 끌 수 있습니다.",
   "The update to {version} didn’t finish. Check your connection, then try again.":
     "{version} 업데이트를 끝내지 못했습니다. 연결을 확인한 뒤 다시 시도하세요.",
+  "Opensky checks for updates by itself and offers one when it is ready.":
+    "Opensky가 스스로 업데이트를 확인하고, 준비되면 알려 줍니다.",
+  "Tested just now. Something is still off.":
+    "방금 테스트했습니다. 아직 꺼져 있는 항목이 있습니다.",
 };
 
 const simplifiedChinese = {
@@ -1512,6 +1516,10 @@ const simplifiedChinese = {
     "Opensky 现在会随 Windows 启动，可以在设置中关闭。",
   "The update to {version} didn’t finish. Check your connection, then try again.":
     "更新到 {version} 没有完成。请检查网络连接后再试。",
+  "Opensky checks for updates by itself and offers one when it is ready.":
+    "Opensky 会自行检查更新，并在有可用更新时通知你。",
+  "Tested just now. Something is still off.":
+    "刚刚测试过。仍有项目处于关闭状态。",
 };
 
 const traditionalChinese = {
@@ -2274,6 +2282,10 @@ const traditionalChinese = {
     "Opensky 現在會隨 Windows 啟動，可以在設定中關閉。",
   "The update to {version} didn’t finish. Check your connection, then try again.":
     "更新到 {version} 沒有完成。請檢查網路連線後再試。",
+  "Opensky checks for updates by itself and offers one when it is ready.":
+    "Opensky 會自行檢查更新，並在有可用更新時通知你。",
+  "Tested just now. Something is still off.":
+    "剛剛測試過。仍有項目處於關閉狀態。",
 };
 
 const translations = {

@@ -85,6 +85,15 @@ AUDIT-JSON line. The release gate runs it too.
     messages, and a test fails if any message in any language names the current
     brand. (Found reading `app/i18n.js`.)
 
+19. Settings > Updates told the person the wrong thing and said it in English
+    only: "Jiwa <version> / Beta / Updates are manual in this beta." The app has
+    checked for updates by itself and offered them since 1.4.4, and that tip was
+    the one line on the page never passed through the translation layer. It now
+    reads the version under the app's own name and says what the app does, in
+    every language. On the same page, "Test everything" reported "Everything
+    works" even when the test came back with a permission still switched off; it
+    now reports what the rows above it show. (Found reading `app/settings.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -266,7 +275,7 @@ Linux path starts shelling out for it.
 | `app/rollback.js` | 202 | machine-clean |
 | `app/self-update.js` | 262 | read in full |
 | `app/serve.js` | 452 | machine-clean |
-| `app/settings.js` | 780 | machine-clean |
+| `app/settings.js` | 780 | read in full: 1 bug fixed (19) |
 | `app/setup-preload.js` | 41 | machine-clean |
 | `app/setup-window.js` | 350 | machine-clean |
 | `app/setup.js` | 1274 | machine-clean |
