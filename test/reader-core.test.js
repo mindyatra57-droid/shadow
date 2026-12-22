@@ -7,7 +7,7 @@ const reader = require("../app/reader-core");
 // A PDF is written here by hand, object by object, so the test knows exactly
 // what is on each page. No xref: the reader finds objects by their own header,
 // which is what a damaged file needs too.
-function build(pages, { title = "" } = {}) {
+function build(pages, { title = "", hexTitle = "" } = {}) {
   const objects = [];
   const add = (body) => {
     objects.push(body);
@@ -42,7 +42,9 @@ function build(pages, { title = "" } = {}) {
     "<< /Type /Pages /Kids [" + pageNumbers.map((n) => n + " 0 R").join(" ") + "] /Count " + pageNumbers.length + " >>";
   const info = title
     ? add("<< /Title (" + title + ") >>")
-    : null;
+    : hexTitle
+      ? add("<< /Title <" + hexTitle + "> >>")
+      : null;
   const head = "%PDF-1.4\n";
   let text = head;
   objects.forEach((body, index) => {
@@ -185,4 +187,30 @@ test("a PDF that ends in the middle says it is incomplete", () => {
   const half = reader.open(whole.subarray(0, Math.floor(whole.length / 2)));
   assert.equal(half.damaged, true);
   assert.match(half.reason, /not complete/);
+});
+
+test("a title written as hex is the words it carries, in either encoding", () => {
+  const page = { content: "BT /F1 12 Tf 40 700 Td (One page of words about magnets.) Tj ET" };
+  // Plain bytes: reading two at a time used to turn this into unrelated letters.
+  assert.equal(
+    reader.open(build([page], { hexTitle: Buffer.from("Physics notes", "latin1").toString("hex") })).title,
+    "Physics notes",
+  );
+  // UTF-16 with its byte-order mark, which is what most writers use.
+  assert.equal(
+    reader.open(build([page], { hexTitle: "feff0050006800790073" })).title,
+    "Phys",
+  );
+  // An odd nibble at the end is damage, not another character.
+  assert.equal(
+    reader.open(build([page], { hexTitle: "50687973696373f" })).title,
+    "Physics",
+  );
+});
+test("a damaged UTF-16 title does not fail the document", () => {
+  const page = { content: "BT /F1 12 Tf 40 700 Td (One page of words about magnets.) Tj ET" };
+  // A byte-order mark with an odd number of bytes behind it.
+  const book = reader.open(build([page], { title: "\xfe\xff\x00A\x00" }));
+  assert.equal(book.title, "A");
+  assert.equal(book.pageCount, 1);
 });

@@ -138,6 +138,15 @@ AUDIT-JSON line. The release gate runs it too.
     compared as written now, and a test fails if any file compares a message with
     a translation again. (Found reading `app/setup.js`.)
 
+25. A PDF whose title is written as hex came out as unrelated letters, and one
+    whose title is damaged could not be opened at all. The hex decoder read two
+    bytes at a time as if every title were UTF-16, so a plain title written as
+    hex ("Physics notes") was shown as "偨祳楣猠湯瑥"; and a UTF-16 title with an
+    odd number of bytes threw out of `swap16`, which took the whole document
+    down instead of just its title. Both paths now decode the bytes once, with
+    the byte-order mark deciding, and nothing in a title can throw. (Found
+    reading `app/reader-core.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -204,6 +213,17 @@ progress hooks, the microphone watcher and the shortcut and practice screens all
 hold. Noted, not fixed: the welcome screen's demo loop and the microphone watcher
 keep running until the step changes, which is right while setup is open and
 harmless when it closes, since every callback checks the token first.
+
+`app/reader-core.js`: read line by line, one bug fixed (25). The object map,
+the page tree walk with its depth guard, the content-stream line reader, the
+column split, the CMYK-to-RGB conversion, the PNG writer and its CRC all hold.
+Noted, not fixed: `pictureOf` keeps only the largest image on a page, which is
+the right call for a scan and wrong for a page of two half-page scans.
+
+`app/knowledge.js`: read line by line, no bug found. Every branch answers in one
+sentence and says plainly when it cannot. One tidy-up in the same pass: the
+research file was named with the word "shadow" written into the code; it now
+comes from the brand data, so a rename reaches it too.
 
 ## Open, from the machine pass
 
@@ -290,7 +310,7 @@ harmless when it closes, since every callback checks the token first.
 | `app/jiwa-preload.js` | 7 | machine-clean |
 | `app/jiwa-view.js` | 449 | machine-clean |
 | `app/jiwa.js` | 856 | machine-clean |
-| `app/knowledge.js` | 521 | machine-clean |
+| `app/knowledge.js` | 521 | read in full, nothing to fix |
 | `app/label-worker.js` | 139 | machine-clean |
 | `app/label.js` | 45 | machine-clean |
 | `app/languages.js` | 159 | machine-clean |
@@ -340,7 +360,7 @@ harmless when it closes, since every callback checks the token first.
 | `app/pulse-preload.js` | 8 | machine-clean |
 | `app/pulse.js` | 93 | machine-clean |
 | `app/queue.js` | 124 | machine-clean |
-| `app/reader-core.js` | 550 | machine-clean |
+| `app/reader-core.js` | 550 | read in full: 1 bug fixed (25) |
 | `app/reader-window.js` | 162 | machine-clean |
 | `app/reader.js` | 275 | machine-clean |
 | `app/realtime.js` | 444 | machine-clean |

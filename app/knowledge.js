@@ -10,6 +10,7 @@ const files = require("./files");
 const web = require("./web");
 const pdf = require("./pdf");
 const curriculum = require("./curriculum");
+const brand = require("./brand-data");
 
 const ACTIONS = new Set(["web", "file", "pdf", "note", "cards", "study", "token"]);
 
@@ -80,7 +81,7 @@ async function run(step, context = {}) {
       }
       const file = path.join(
         folder,
-        "shadow-research-" +
+        brand.slug + "-research-" +
           topic.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").slice(0, 40) +
           "-" +
           new Date().toISOString().slice(0, 10) +

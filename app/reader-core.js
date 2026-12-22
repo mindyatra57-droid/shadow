@@ -390,18 +390,31 @@ function titleOf(map, bytes) {
   const found = /\/Title\s*(?:\(([^)]*)\)|<([0-9A-Fa-f]+)>)/.exec(object.dict);
   if (!found) return "";
   if (found[2]) return tidy(decodeHex(found[2]));
-  const raw = unescapePdf(found[1]);
-  // A title written as bytes with a UTF-16 marker in front of them.
-  if (raw.charCodeAt(0) === 0xfe && raw.charCodeAt(1) === 0xff)
-    return tidy(Buffer.from(raw, "latin1").subarray(2).swap16().toString("utf16le"));
-  return tidy(raw);
+  return tidy(decodeText(Buffer.from(unescapePdf(found[1]), "latin1")));
 }
 
 function decodeHex(hex) {
-  let out = "";
-  for (let i = 0; i + 3 < hex.length + 1; i += 4)
-    out += String.fromCharCode(parseInt(hex.slice(i, i + 4).padEnd(4, "0"), 16));
-  return out;
+  // A hex string is bytes, not characters. An odd nibble at the end is damage,
+  // and decoding two bytes at a time read a plain title as unrelated letters.
+  const clean = String(hex || "").replace(/[^0-9A-Fa-f]/g, "");
+  return decodeText(
+    Buffer.from(clean.slice(0, clean.length - (clean.length % 2)), "hex"),
+  );
+}
+
+// A PDF text string is either UTF-16 with a byte-order mark in front of it, or
+// bytes in the file's own encoding. Nothing here may throw: a title is a title,
+// and a damaged one must not fail the whole document.
+function decodeText(bytes) {
+  const text = bytes || Buffer.alloc(0);
+  if (text.length >= 2 && text[0] === 0xfe && text[1] === 0xff) {
+    const body = text.subarray(2);
+    return body
+      .subarray(0, body.length - (body.length % 2))
+      .swap16()
+      .toString("utf16le");
+  }
+  return text.toString("latin1");
 }
 
 function unescapePdf(text) {
