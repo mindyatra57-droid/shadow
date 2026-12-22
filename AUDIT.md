@@ -10,7 +10,7 @@ AUDIT-JSON line. The release gate runs it too.
 
 ## Totals
 
-- 366 files, 80236 lines.
+- 367 files, 80340 lines.
 - Syntax errors: 0.
 - Modules that do not resolve: 0 in the app; 5 in tests that read upstream demo assets this build does not carry (those tests now skip with the reason named).
 - Duplicate top-level bindings: 0.
