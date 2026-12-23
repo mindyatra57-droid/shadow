@@ -317,6 +317,23 @@ are run one after the other with nothing else in flight.
     deck left it. The bar now sets `"0%"`, and says why in a comment. (Found
     reading `app/cards-page.js`.)
 
+44. Saving the editor brought a deleted file back without asking. The save
+    path compares the file on disk with what it saw when it opened, and a file
+    that is no longer there compared as "unchanged" because a missing stat was
+    treated as no evidence. So a file deleted outside the window was quietly
+    recreated with the editor's copy - the one change the person could not see
+    coming. A deleted file now asks the same question a changed one asks: save
+    it again, or leave it deleted. Proved by a test that opens a file, deletes
+    it, and fails if the save recreates it without the question. (Found reading
+    `app/editor-window.js`.)
+45. Opening the editor with no file named answered "that is a folder". The
+    guard for "Say which file to open" tested the resolved path, and resolving
+    an empty name gives the working folder, which is never empty - so the
+    guard could not fire and the person was told his own folder was the
+    problem. The answer is now decided on the name that was asked for, before
+    it is resolved. Proved by a test that opens with no path. (Found reading
+    `app/editor-window.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -776,7 +793,7 @@ cannot kill them again.
 | `app/abilities.js` | 302 | read in full, nothing to fix |
 | `app/ai.js` | 210 | machine-clean |
 | `app/analytics.js` | 221 | machine-clean |
-| `app/android.js` | 268 | machine-clean |
+| `app/android.js` | 268 | read in full, no bug found |
 | `app/animate.js` | 309 | read in full, one bug fixed (41) |
 | `app/app-map.js` | 142 | machine-clean |
 | `app/apps.js` | 206 | machine-clean |
@@ -818,7 +835,7 @@ cannot kill them again.
 | `app/download.js` | 85 | read in full, nothing to fix |
 | `app/editor-core.js` | 428 | read in full, nothing to fix |
 | `app/editor-preload.js` | 8 | machine-clean |
-| `app/editor-window.js` | 274 | machine-clean |
+| `app/editor-window.js` | 274 | read in full: 2 bugs fixed (44, 45) |
 | `app/editor.js` | 317 | read in full, one bug fixed (40) |
 | `app/examples.js` | 84 | machine-clean |
 | `app/explorer-core.js` | 294 | read in full, nothing to fix |
@@ -852,7 +869,7 @@ cannot kill them again.
 | `app/languages.js` | 159 | machine-clean |
 | `app/light.js` | 29 | machine-clean |
 | `app/links.js` | 267 | read in full |
-| `app/linux.js` | 270 | machine-clean |
+| `app/linux.js` | 270 | read in full, no bug found |
 | `app/local-intents.js` | 97 | read in full |
 | `app/local-services.js` | 313 | read: endpoint, get, model checks; no bug found |
 | `app/local-vision.js` | 500 | read in full: 2 bugs fixed (22, 27) |

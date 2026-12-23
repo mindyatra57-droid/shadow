@@ -46,8 +46,11 @@ async function statOf(file) {
 }
 
 async function openFile(target) {
-  const file = path.resolve(String(target || ""));
-  if (!file) return { ok: false, reason: "Say which file to open." };
+  // path.resolve("") is the working folder, so the "which file" answer has to
+  // be decided on what was asked, before it is resolved.
+  const asked = String(target ?? "").trim();
+  if (!asked) return { ok: false, reason: "Say which file to open." };
+  const file = path.resolve(asked);
   const stat = await fs.stat(file).catch(() => null);
   if (!stat) return { ok: false, reason: "There is no file at " + file + "." };
   if (stat.isDirectory())
@@ -101,6 +104,16 @@ async function saveText(text, { overwrite = false, from = null } = {}) {
   if (typeof text !== "string")
     return { ok: false, reason: "There is no text to save." };
   const now = await statOf(state.path);
+  // A file that is gone is the biggest change of all: saving used to bring it
+  // back without a word, because a missing file compared as "unchanged".
+  if (!now && state.opened && !overwrite)
+    return {
+      ok: false,
+      needsOverwrite: true,
+      reason:
+        core.nameOf(state.path) +
+        " was deleted since it was opened. Save it again, or leave it deleted?",
+    };
   if (now && core.changedSince(state.opened, now) && !overwrite)
     return {
       ok: false,

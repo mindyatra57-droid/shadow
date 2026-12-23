@@ -307,6 +307,29 @@ test("a file changed on disk is not overwritten without a yes", async () => {
   assert.equal(await fs.readFile(file, "utf8"), "mine");
 });
 
+test("a file deleted under the window is not silently written back", async () => {
+  editor.reset();
+  const dir = await workspace();
+  const file = await put(dir, "gone.txt", "one");
+  await editor.handle({ act: "open", path: file });
+  await fs.rm(file);
+  const refused = await editor.handle({ act: "save", text: "mine" });
+  assert.equal(refused.ok, false);
+  assert.equal(refused.needsOverwrite, true);
+  assert.match(refused.reason, /was deleted since it was opened/);
+  assert.equal(await fs.access(file).then(() => true, () => false), false);
+  const forced = await editor.handle({ act: "save", text: "mine", overwrite: true });
+  assert.equal(forced.ok, true);
+  assert.equal(await fs.readFile(file, "utf8"), "mine");
+});
+
+test("opening with no file named says which file to open", async () => {
+  editor.reset();
+  const answer = await editor.handle({ act: "open" });
+  assert.equal(answer.ok, false);
+  assert.match(answer.reason, /Say which file to open/);
+});
+
 test("a picture is refused with a sentence, and so is a file that is too big", async () => {
   editor.reset();
   const dir = await workspace();
