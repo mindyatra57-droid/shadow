@@ -499,6 +499,16 @@ are run one after the other with nothing else in flight.
     name. A test fails if a name is typed into that file again.
     (Found while fixing 60.)
 
+62. The audit pass itself would have called a broken suite green. Its test step
+    compared the suite's failures against a list of nine names it had decided to
+    tolerate, left from a time when those files failed on machines without the
+    demo fixtures. Those four files now run no tests at all, so the list matched
+    nothing and only stood between a real regression and the word PASS: if any of
+    those nine failed again, the pass would still have printed PASS. Every
+    failure fails the pass now, a missing summary fails it, and a test pins the
+    tolerance out of the file. Proved by running the pass: 1,245 tests, 0
+    failing, PASS. (Found reading `scripts/audit-pass.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -1175,7 +1185,7 @@ cannot kill them again.
 | `scripts/audit-editor-drift.js` | 32 | machine-clean |
 | `scripts/audit-explorer.js` | 91 | machine-clean |
 | `scripts/audit-ops.js` | 45 | machine-clean |
-| `scripts/audit-pass.js` | 295 | machine-clean |
+| `scripts/audit-pass.js` | 295 | read in full: 1 bug fixed (62) |
 | `scripts/audit-windows.js` | 89 | machine-clean |
 | `scripts/brand.js` | 188 | machine-clean |
 | `scripts/check-analytics.js` | 38 | machine-clean |

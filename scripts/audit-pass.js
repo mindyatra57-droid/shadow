@@ -128,26 +128,19 @@ function json(text) {
   return marked(text.out || text);
 }
 
-// 1. the test suite: the same nine known failures, no more
+// 1. the test suite: no failures at all
 if (want("1")) {
   ran.push("npm test");
   const out = spawnSync("npm", ["test"], { cwd: root, encoding: "utf8", timeout: 180000, maxBuffer: 60 * 1024 * 1024 });
   const text = (out.stdout || "") + (out.stderr || "");
-  const known = [
-    "published scroll timings",
-    "the checkbox is scored at the image coordinates",
-    "published pointing scores",
-    "timings use the two middle values",
-    "published spending examples",
-    "test/demo.test.js",
-    "test/design.test.js",
-    "test/desktop-demo.test.js",
-    "test/language-guides.test.js",
-  ];
   const failed = [...text.matchAll(/^not ok \d+ - (.+)$/gm)].map((m) => m[1].trim());
-  const extra = failed.filter((name) => !known.some((k) => name.includes(k)));
-  if (extra.length) fail("tests", extra.join(" | "));
+  // Every failure counts. This used to tolerate nine names that failed once on
+  // machines without the demo fixtures; those files now run no tests at all, so
+  // the list only stood between a real regression and the word PASS.
+  if (failed.length) fail("tests", failed.join(" | "));
   const summary = /# pass (\d+)[\s\S]*?# fail (\d+)/.exec(text);
+  if (!summary) fail("tests", "the suite printed no summary");
+  else if (Number(summary[2]) !== 0) fail("tests", summary[2] + " failing");
   ran.push("  " + (summary ? summary[0].replace(/\s+/g, " ") : "no summary"));
 }
 
