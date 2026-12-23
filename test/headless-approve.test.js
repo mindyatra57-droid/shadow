@@ -43,6 +43,11 @@ test("the terminal approves only with the code it just showed", async () => {
   assert.match(ok.shown.join(""), /double click at 50% across, 25% down/);
   assert.match(ok.shown.join(""), /type "hello"/);
   assert.match(ok.shown.join(""), /Type 4821 and press Enter/);
+  // The prompt that asks for a decision names the app as it is called now.
+  assert.match(
+    ok.shown.join(""),
+    new RegExp("\\n" + require("../app/brand-data").name + " wants to:\\n"),
+  );
   assert.equal(ok.input.destroyed, true);
 
   for (const answer of ["y\n", "yes\n", "", "1234\n"]) {

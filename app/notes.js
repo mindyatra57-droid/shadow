@@ -7,12 +7,23 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
+// A note is read by the person who was in the room, so its times are their
+// clock, not UTC: a class at 9 AM in Jaipur must not read 03:30. The file's
+// date is their date for the same reason - a late-evening class can already be
+// the next day in UTC.
 const stamp = (at) =>
   new Date(at).toLocaleTimeString("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
-    timeZone: "UTC",
   });
+const day = (at) => {
+  const date = new Date(at);
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+};
 
 class Notes {
   constructor({ folder, title, enabled = false, clock = Date.now }) {
@@ -33,7 +44,7 @@ class Notes {
     const at = this.clock();
     this.file = path.join(
       this.folder,
-      "class-notes-" + new Date(at).toISOString().slice(0, 10) + ".md",
+      "class-notes-" + day(at) + ".md",
     );
     this.lines = [
       "# " + this.title,
@@ -84,4 +95,4 @@ class Notes {
   }
 }
 
-module.exports = { Notes, stamp };
+module.exports = { Notes, stamp, day };

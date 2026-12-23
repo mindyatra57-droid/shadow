@@ -388,9 +388,6 @@ are run one after the other with nothing else in flight.
   Renaming it would make every existing entry foreign and leave it behind, so
   the sweep must leave it alone.
 - `app/ai.js`'s header comment still says "The services Opensky works with".
-- `app/headless/approve.js` prints "Opensky wants to:" in the terminal before a
-  guarded step. A terminal is outside the page rename, so this one shows the old
-  name as written.
 
 49. The terminal prompt shortened a folder that only shared the home folder's
     first letters. Any folder whose path started with the home path was shown
@@ -444,6 +441,24 @@ are run one after the other with nothing else in flight.
     asks again, and the second attempt pastes the same words twice. The message
     now says the paste went through and only the clipboard was left behind.
     Proved by a test on the message itself. (Found reading `app/paste.js`.)
+
+55. The prompt that asks for a decision named a product that does not exist.
+    Before a guarded step runs, the terminal says "Opensky wants to:" and lists
+    the clicks and typing it is about to do - the one moment a person has to
+    weigh what is about to happen. A terminal is outside the page rename, so the
+    old name was shown as written. The name now comes from the brand data, and
+    a test reads the prompt the approver actually prints. (Found reading
+    `app/headless/approve.js`.)
+56. A class note would have been stamped five and a half hours behind the
+    person's clock. The notes module wrote its times in UTC and dated its file
+    by the UTC day, so a class at 9 AM in Jaipur would read 03:30, and a class
+    that ran past midnight local time would be filed under the day before. It
+    writes nothing today - the module is off by design - but the wrong times
+    only show up after someone switches it on and starts trusting the page, so
+    it is fixed now: times and the file's date both come from the local clock.
+    Proved by a test that runs the module in a Jaipur time zone and checks a
+    known instant reads 10:00 and files under the local day. (Found reading
+    `app/notes.js`.)
 
 ## Known limitations of the packaged app (not bugs to fix)
 
@@ -975,7 +990,7 @@ cannot kill them again.
 | `app/gemini-wire.js` | 213 | read in full, no bug found |
 | `app/gemini.js` | 748 | read in full, no bug in this file |
 | `app/gnome.js` | 318 | read in full, nothing to fix |
-| `app/headless/approve.js` | 92 | read in full, no bug found (its terminal prompt still says the old product name: rebrand sweep) |
+| `app/headless/approve.js` | 92 | read in full: 1 bug fixed (55) |
 | `app/headless/capture.js` | 431 | read in full; not reachable in this build (see below) |
 | `app/headless/cli.js` | 483 | read in full; not reachable in this build (see below) |
 | `app/headless/open.js` | 69 | machine-clean |
@@ -1017,7 +1032,7 @@ cannot kill them again.
 | `app/notes-core.js` | 110 | read in full, no bug found |
 | `app/notes-page.js` | 227 | read in full: 1 bug fixed (46) |
 | `app/notes-window.js` | 137 | read in full, nothing to fix |
-| `app/notes.js` | 88 | read in full; inert by design; its stamps are UTC, so a wired-up class note would read 5.5 hours behind his clock - left as it is because the module writes nothing today |
+| `app/notes.js` | 88 | read in full: 1 bug fixed (56) |
 | `app/on-device.js` | 182 | read in full, nothing to fix |
 | `app/openai.js` | 113 | read in full, no bug found |
 | `app/openrouter.js` | 47 | machine-clean |

@@ -6,6 +6,7 @@ const fs = require("node:fs");
 const tty = require("node:tty");
 const { randomInt } = require("node:crypto");
 const { createInterface } = require("node:readline");
+const brand = require("../brand-data");
 
 function openTerminal(file = "/dev/tty") {
   let fd;
@@ -75,7 +76,9 @@ function terminalApprover({
     const lines = createInterface({ input: terminal.input, terminal: false });
     try {
       terminal.write(
-        "\nOpensky wants to:\n" +
+        "\n" +
+        brand.name +
+        " wants to:\n" +
           steps.map((s) => "  " + describe(s) + "\n").join("") +
           `Type ${expected} and press Enter to allow, anything else to refuse: `,
       );

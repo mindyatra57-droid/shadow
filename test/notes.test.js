@@ -1,5 +1,6 @@
 require("../app/i18n").setBrandName(null);
 const test = require("node:test");
+const { execFileSync } = require("node:child_process");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
@@ -50,4 +51,19 @@ test("the writer keeps nothing it was not handed", () => {
   assert.equal(notes.capture(null), null);
   assert.equal(notes.images, 0);
   assert.ok(!fs.existsSync(path.join(dir, "images")));
+});
+
+test("a class note is stamped on the clock of the person in the room", () => {
+  // 04:30 UTC is 10:00 in Jaipur. A note taken there must say 10:00, and a
+  // class that ends after midnight local time belongs to that local day.
+  const script =
+    "const {stamp,day}=require(" +
+    JSON.stringify(require.resolve("../app/notes")) +
+    ");" +
+    "console.log(stamp(Date.UTC(2026,11,19,4,30)), day(Date.UTC(2026,11,19,20,30)));";
+  const printed = execFileSync(process.execPath, ["-e", script], {
+    env: { ...process.env, TZ: "Asia/Kolkata" },
+    encoding: "utf8",
+  }).trim();
+  assert.equal(printed, "10:00 2026-12-20");
 });
