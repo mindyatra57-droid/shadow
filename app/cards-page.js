@@ -119,8 +119,12 @@ function render() {
     : { asked: 0, total: deckCards().length, at: 0 };
   $("count").textContent =
     progress.total + (progress.total === 1 ? " card" : " cards") + (state.session ? " · " + progress.asked + " asked" : "");
+  // A width needs a unit: "0" is not a width, so an empty deck used to leave
+  // the bar at whatever it showed for the deck before it.
   $("fill").style.width =
-    progress.total ? Math.round((Math.min(progress.at, progress.total) / progress.total) * 100) + "%" : "0";
+    progress.total
+      ? Math.round((Math.min(progress.at, progress.total) / progress.total) * 100) + "%"
+      : "0%";
   $("reveal").disabled = !state.session || !state.shown || state.session.revealed;
   $("again").disabled = !state.session || !state.shown || !state.session.revealed;
   $("got").disabled = !state.session || !state.shown || !state.session.revealed;

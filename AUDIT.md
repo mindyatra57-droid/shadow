@@ -311,6 +311,12 @@ are run one after the other with nothing else in flight.
     would run and fails against the old comparison. (Found reading
     `app/controls/linux.js`.)
 
+43. The cards page's progress bar kept the previous deck's width. The bar was
+    set to `"0"` when the deck had no cards, and `"0"` is not a CSS width, so
+    the browser threw the assignment away and the bar stayed where the last
+    deck left it. The bar now sets `"0%"`, and says why in a comment. (Found
+    reading `app/cards-page.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -782,7 +788,7 @@ cannot kill them again.
 | `app/brand-dom.js` | 144 | machine-clean |
 | `app/canvas.js` | 108 | machine-clean |
 | `app/cards-core.js` | 222 | read in full, no bug found |
-| `app/cards-page.js` | 279 | machine-clean |
+| `app/cards-page.js` | 279 | read in full: 1 bug fixed (43) |
 | `app/cards-window.js` | 145 | machine-clean |
 | `app/chat-completions.js` | 290 | read in full, nothing to fix |
 | `app/chat-stream.js` | 217 | machine-clean |
@@ -831,7 +837,7 @@ cannot kill them again.
 | `app/headless/runner.js` | 223 | machine-clean |
 | `app/headless/target.js` | 147 | machine-clean |
 | `app/helper.js` | 37 | machine-clean |
-| `app/hinglish.js` | 305 | machine-clean |
+| `app/hinglish.js` | 305 | read in full, no bug found |
 | `app/hotkey.js` | 146 | machine-clean |
 | `app/i18n.js` | 2382 | read in full: 2 bugs fixed (17, 18) |
 | `app/input-guard.js` | 160 | machine-clean |
@@ -902,7 +908,7 @@ cannot kill them again.
 | `app/setup-window.js` | 350 | read in full, nothing to fix |
 | `app/setup.js` | 1277 | read in full: 2 bugs fixed (24, 37) |
 | `app/shortcuts.js` | 81 | machine-clean |
-| `app/sketch.js` | 277 | machine-clean |
+| `app/sketch.js` | 277 | read in full, no bug found |
 | `app/sky.js` | 190 | machine-clean |
 | `app/speech.js` | 151 | read in full, no bug found |
 | `app/studio-preload.js` | 12 | read in full, nothing to fix |
