@@ -1293,7 +1293,7 @@ cannot kill them again.
 | `test/linux.test.js` | 134 | machine-clean |
 | `test/local-services.test.js` | 124 | machine-clean |
 | `test/local-vision.test.js` | 385 | read in full: no bugs |
-| `test/local.test.js` | 366 | machine-clean |
+| `test/local.test.js` | 366 | read in full: no bugs |
 | `test/lockfile.test.js` | 65 | machine-clean |
 | `test/login.test.js` | 409 | read in full: no bugs |
 | `test/mac-controls.test.js` | 274 | machine-clean |
@@ -1304,7 +1304,7 @@ cannot kill them again.
 | `test/network.test.js` | 62 | machine-clean |
 | `test/notes-core.test.js` | 48 | machine-clean |
 | `test/notes.test.js` | 54 | machine-clean |
-| `test/numbers.test.js` | 360 | machine-clean |
+| `test/numbers.test.js` | 360 | read in full: no bugs |
 | `test/ollama.test.js` | 215 | machine-clean |
 | `test/onboarding.test.js` | 379 | read in full: no bugs |
 | `test/openai.test.js` | 168 | machine-clean |
@@ -1315,7 +1315,7 @@ cannot kill them again.
 | `test/paste.test.js` | 238 | machine-clean |
 | `test/pdf.test.js` | 99 | machine-clean |
 | `test/plan.test.js` | 150 | machine-clean |
-| `test/pointing-pool.test.js` | 363 | machine-clean |
+| `test/pointing-pool.test.js` | 363 | read in full: no bugs |
 | `test/preload.test.js` | 146 | machine-clean |
 | `test/presence.test.js` | 78 | machine-clean |
 | `test/provider-environment.test.js` | 95 | machine-clean |
