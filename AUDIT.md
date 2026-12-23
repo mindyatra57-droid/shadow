@@ -603,6 +603,12 @@ pass that now refuses to lie about itself.
   build. `scripts/figures.js`, which it calls, draws "How Opensky handles a
   local command" and credits "MonstarX Studio" in the same figures.
 
+- The approval panel's IPC channels are named `opensky:review`, `opensky:painted`
+  and `opensky:read` in `app/controls/review.js` and `app/controls/review-preload.js`,
+  and `test/preload.test.js` asserts that prefix as the thing the bar cannot
+  impersonate. They are identifiers, not display strings, and both ends are in
+  this repository, so the sweep can rename them - it has to change all three
+  places at once or the panel stops answering.
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -1372,7 +1378,7 @@ cannot kill them again.
 | `test/desktop-demo.test.js` | 58 | machine-clean |
 | `test/desktop-tasks.test.js` | 234 | read in full: no bugs |
 | `test/early-transcription.test.js` | 267 | read in full: no bugs |
-| `test/editor-core.test.js` | 142 | machine-clean |
+| `test/editor-core.test.js` | 142 | read in full: no bugs |
 | `test/explorer-core.test.js` | 170 | read in full: no bugs |
 | `test/files.test.js` | 130 | machine-clean |
 | `test/fixtures/ui-strings.js` | 65 | machine-clean |
@@ -1420,7 +1426,7 @@ cannot kill them again.
 | `test/pdf.test.js` | 99 | machine-clean |
 | `test/plan.test.js` | 150 | read in full: no bugs |
 | `test/pointing-pool.test.js` | 363 | read in full: no bugs |
-| `test/preload.test.js` | 146 | machine-clean |
+| `test/preload.test.js` | 146 | read in full: no bugs |
 | `test/presence.test.js` | 78 | machine-clean |
 | `test/provider-environment.test.js` | 95 | machine-clean |
 | `test/pulse.test.js` | 114 | machine-clean |
@@ -1429,7 +1435,7 @@ cannot kill them again.
 | `test/realtime.test.js` | 344 | read in full: no bugs |
 | `test/recover.test.js` | 322 | read in full: no bugs |
 | `test/rollback.test.js` | 188 | read in full: no bugs |
-| `test/self-update.test.js` | 145 | machine-clean |
+| `test/self-update.test.js` | 145 | read in full: no bugs |
 | `test/serve.test.js` | 233 | read in full: no bugs |
 | `test/setup-window.test.js` | 48 | machine-clean |
 | `test/setup.test.js` | 280 | read in full: no bugs |
@@ -1439,11 +1445,11 @@ cannot kill them again.
 | `test/study-apps.test.js` | 68 | machine-clean |
 | `test/subscription.test.js` | 527 | read in full: no bugs |
 | `test/support/fixtures.js` | 18 | machine-clean |
-| `test/system.test.js` | 141 | machine-clean |
-| `test/terminal-core.test.js` | 146 | machine-clean |
+| `test/system.test.js` | 141 | read in full: no bugs |
+| `test/terminal-core.test.js` | 146 | read in full: no bugs |
 | `test/timer-scope.test.js` | 186 | read in full: no bugs |
 | `test/tokens.test.js` | 133 | machine-clean |
-| `test/trustedrouter.test.js` | 144 | machine-clean |
+| `test/trustedrouter.test.js` | 144 | read in full: no bugs |
 | `test/typed-command.test.js` | 184 | read in full: no bugs |
 | `test/updates.test.js` | 453 | read in full: no bugs |
 | `test/vector.test.js` | 91 | machine-clean |
