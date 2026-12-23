@@ -87,19 +87,27 @@ function normalize(text) {
 }
 // Never fuzzy-match a transcript or treat a fragment of a request as an action.
 // Keep the phrasebook limited to scroll and opening two known applications.
-const shortcuts = new Map();
-for (const [code, row] of Object.entries(phrases)) {
-  for (const command of ["up", "down", "calculator", "browser"]) {
-    for (const text of [row[command]].flat()) {
-      const key = normalize(text);
-      const prior = shortcuts.get(key);
-      if (prior && prior.command !== command)
-        throw Error("Conflicting shortcut: " + text);
-      if (!prior) shortcuts.set(key, { command, languages: new Set() });
-      shortcuts.get(key).languages.add(shortcutLanguage(code));
+function buildShortcuts(book) {
+  const map = new Map();
+  for (const [code, row] of Object.entries(book)) {
+    for (const command of ["up", "down", "calculator", "browser"]) {
+      for (const text of [row[command]].flat()) {
+        // A row that is missing a line skips that line. A hand edit to the
+        // phrasebook should cost one language one shortcut, not stop the app
+        // starting with a TypeError from a string method.
+        if (typeof text !== "string") continue;
+        const key = normalize(text);
+        const prior = map.get(key);
+        if (prior && prior.command !== command)
+          throw Error("Conflicting shortcut: " + text);
+        if (!prior) map.set(key, { command, languages: new Set() });
+        map.get(key).languages.add(shortcutLanguage(code));
+      }
     }
   }
+  return map;
 }
+const shortcuts = buildShortcuts(phrases);
 function quickCommand(text, language) {
   const hit = shortcuts.get(normalize(text));
   if (!hit) return;
@@ -150,6 +158,7 @@ function languageCatalog() {
   return catalog;
 }
 module.exports = {
+  buildShortcuts,
   languageCatalog,
   languageInstructions,
   languageCode,

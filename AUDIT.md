@@ -389,6 +389,25 @@ are run one after the other with nothing else in flight.
   the sweep must leave it alone.
 - `app/ai.js`'s header comment still says "The services Opensky works with".
 
+49. The terminal prompt shortened a folder that only shared the home folder's
+    first letters. Any folder whose path started with the home path was shown
+    as if it were inside it: with the home folder `C:\Users\Dan`, the folder
+    `C:\Users\Daniel\work` was drawn as `~/iel\work`, a folder that does not
+    exist. The home folder now has to be the whole first part of the path, so
+    the boundary after it must be a separator or the end. Proved by tests for
+    both a Windows and a Linux sibling folder. (Found reading
+    `app/terminal-core.js`.)
+50. A phrasebook row missing one of its lines would have stopped the app
+    starting. The shortcut table is built once at load from every row of the
+    phrasebook, and a row without a line reached a string method with
+    `undefined`, which throws a TypeError during startup instead of anything
+    that names the file. Every row has every line today, so this is a landmine
+    for the next translation edit rather than a bug someone could hit now: a
+    row that is missing a line now skips that line, and a real conflict between
+    two languages still throws. Proved by a test that builds a table from a row
+    with a missing line and from two languages that claim the same words.
+    (Found reading `app/languages.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -893,7 +912,7 @@ cannot kill them again.
 | `app/controls/linux.js` | 289 | read in full, nothing to fix |
 | `app/controls/mac.js` | 372 | read in full, nothing to fix |
 | `app/controls/map.js` | 225 | read in full, nothing to fix |
-| `app/controls/numbers.js` | 162 | machine-clean |
+| `app/controls/numbers.js` | 162 | read in full, no bug found |
 | `app/controls/platform.js` | 99 | machine-clean |
 | `app/controls/question.js` | 158 | read in full: 1 bug fixed (22) |
 | `app/controls/review-preload.js` | 70 | machine-clean |
@@ -924,12 +943,12 @@ cannot kill them again.
 | `app/headless/cli.js` | 483 | read in full; not reachable in this build (see below) |
 | `app/headless/open.js` | 69 | machine-clean |
 | `app/headless/runner.js` | 223 | read in full, no bug found |
-| `app/headless/target.js` | 147 | machine-clean |
+| `app/headless/target.js` | 147 | read in full, no bug found |
 | `app/helper.js` | 37 | machine-clean |
 | `app/hinglish.js` | 305 | read in full, no bug found |
-| `app/hotkey.js` | 146 | machine-clean |
+| `app/hotkey.js` | 146 | read in full, no bug found |
 | `app/i18n.js` | 2382 | read in full: 2 bugs fixed (17, 18) |
-| `app/input-guard.js` | 160 | machine-clean |
+| `app/input-guard.js` | 160 | read in full, no bug found |
 | `app/inspect.js` | 136 | machine-clean |
 | `app/jiwa-commands.js` | 103 | machine-clean |
 | `app/jiwa-preload.js` | 7 | machine-clean |
@@ -938,7 +957,7 @@ cannot kill them again.
 | `app/knowledge.js` | 521 | read in full, nothing to fix |
 | `app/label-worker.js` | 139 | machine-clean |
 | `app/label.js` | 45 | machine-clean |
-| `app/languages.js` | 159 | machine-clean |
+| `app/languages.js` | 159 | read in full: 1 landmine fixed (50) |
 | `app/light.js` | 29 | machine-clean |
 | `app/links.js` | 267 | read in full |
 | `app/linux.js` | 270 | read in full, no bug found |
@@ -951,7 +970,7 @@ cannot kill them again.
 | `app/menu-preload.js` | 9 | machine-clean |
 | `app/menu.js` | 52 | machine-clean |
 | `app/minicpm.js` | 176 | read in full, no bug found |
-| `app/motion.js` | 152 | machine-clean |
+| `app/motion.js` | 152 | read in full, no bug found |
 | `app/music-core.js` | 198 | read in full, no bug found |
 | `app/music-preload.js` | 8 | machine-clean |
 | `app/music-window.js` | 189 | read in full, no bug found |
@@ -1006,7 +1025,7 @@ cannot kill them again.
 | `app/study-preload.js` | 19 | machine-clean |
 | `app/system.js` | 205 | read in full: 1 bug fixed (48) |
 | `app/task-files.js` | 205 | read in full; the Windows file-picker path cannot be exercised here, nothing found |
-| `app/terminal-core.js` | 153 | machine-clean |
+| `app/terminal-core.js` | 153 | read in full: 1 bug fixed (49) |
 | `app/terminal-preload.js` | 20 | machine-clean |
 | `app/terminal-window.js` | 384 | read in full, nothing to fix |
 | `app/terminal.js` | 187 | read in full, nothing to fix |

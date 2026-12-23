@@ -2,6 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { local, validate } = require("../app/commands");
 const {
+  buildShortcuts,
   languageCatalog,
   languageInstructions,
   languageCode,
@@ -158,5 +159,19 @@ test("Whisper receives the correct token and keeps original scripts", async () =
   await assert.rejects(
     transcribe("", () => assert.fail("unexpected request"), signal, "ig"),
     /Whisper/,
+  );
+});
+
+test("a phrasebook row missing a line costs that line, not the app", () => {
+  const map = buildShortcuts({
+    en: { up: "scroll up", down: ["scroll down", "go down"], browser: "open the browser" },
+    de: { up: "scroll up", down: "neeche" },
+  });
+  assert.equal(map.get("scroll up").command, "up");
+  assert.equal(map.get("neeche").command, "down");
+  assert.deepEqual([...map.get("scroll up").languages], ["en", "de"]);
+  assert.throws(
+    () => buildShortcuts({ en: { up: "same words" }, de: { down: "same words" } }),
+    /Conflicting shortcut/,
   );
 });

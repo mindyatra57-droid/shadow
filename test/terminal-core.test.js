@@ -106,6 +106,15 @@ test("the prompt shows the folder, with ~ for home", () => {
     core.promptFor({ cwd: "C:\\Users\\Dhairy\\work", home: "C:\\Users\\Dhairy", platform: "win32" }),
     "~/work>",
   );
+  // A folder whose name starts with the home folder's name is not inside it.
+  assert.equal(
+    core.promptFor({ cwd: "C:\\Users\\Daniel\\work", home: "C:\\Users\\Dan", platform: "win32" }),
+    "C:\\Users\\Daniel\\work>",
+  );
+  assert.equal(
+    core.promptFor({ cwd: "/home/dhairy2/x", home: "/home/dhairy", platform: "linux" }),
+    "/home/dhairy2/x $",
+  );
 });
 
 test("the history keeps the last commands and skips a repeat", () => {

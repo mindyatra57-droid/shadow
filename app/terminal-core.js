@@ -99,8 +99,16 @@ function statusLine({ code = 0, ms = 0, timedOut = false, stopped = false } = {}
 // home folder, and a > on Windows or a $ everywhere else.
 function promptFor({ cwd = "", home = "", platform = "linux", shell = "" } = {}) {
   let where = String(cwd || "");
-  if (home && where.toLowerCase().startsWith(String(home).toLowerCase())) {
-    const rest = where.slice(String(home).length).replace(/^[\\/]+/, "");
+  // The home folder counts only as a whole folder. "C:\Users\Dan" is not the
+  // home of "C:\Users\Daniel", and shortening it there shows a folder that
+  // does not exist.
+  const base = String(home || "").toLowerCase();
+  const lower = where.toLowerCase();
+  if (
+    base &&
+    (lower === base || lower.startsWith(base + "/") || lower.startsWith(base + "\\"))
+  ) {
+    const rest = where.slice(base.length).replace(/^[\\/]+/, "");
     where = rest ? "~/" + rest : "~";
   }
   if (!where) return platform === "win32" ? ">" : "$";
