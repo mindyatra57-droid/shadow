@@ -1327,13 +1327,13 @@ cannot kill them again.
 | `test/chat-completions.test.js` | 338 | read in full: no bugs |
 | `test/chat-stream.test.js` | 320 | read in full: no bugs |
 | `test/codex-environment.test.js` | 53 | machine-clean |
-| `test/codex-protocol.test.js` | 228 | machine-clean |
+| `test/codex-protocol.test.js` | 228 | read in full: no bugs |
 | `test/connections.test.js` | 216 | machine-clean |
 | `test/control-guard.test.js` | 647 | read in full: no bugs |
 | `test/conversation.test.js` | 188 | machine-clean |
 | `test/core.test.js` | 304 | read in full: no bugs |
 | `test/costs.test.js` | 19 | machine-clean |
-| `test/custom-gateway.test.js` | 220 | machine-clean |
+| `test/custom-gateway.test.js` | 220 | read in full: no bugs |
 | `test/deepseek.test.js` | 220 | machine-clean |
 | `test/demo.test.js` | 61 | machine-clean |
 | `test/design.test.js` | 154 | machine-clean |
@@ -1356,7 +1356,7 @@ cannot kill them again.
 | `test/inspect.test.js` | 96 | machine-clean |
 | `test/jiwa.test.js` | 73 | machine-clean |
 | `test/keyboard-approval.test.js` | 211 | machine-clean |
-| `test/knowledge.test.js` | 225 | machine-clean |
+| `test/knowledge.test.js` | 225 | read in full: no bugs |
 | `test/language-guides.test.js` | 136 | machine-clean |
 | `test/languages.test.js` | 163 | machine-clean |
 | `test/light.test.js` | 28 | machine-clean |
