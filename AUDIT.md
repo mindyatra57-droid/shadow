@@ -1241,7 +1241,7 @@ cannot kill them again.
 | `test/android.test.js` | 108 | machine-clean |
 | `test/animate.test.js` | 149 | machine-clean |
 | `test/app-map.test.js` | 51 | machine-clean |
-| `test/approval.test.js` | 462 | machine-clean |
+| `test/approval.test.js` | 462 | read in full: no bugs |
 | `test/apps-command.test.js` | 247 | machine-clean |
 | `test/apps-windows.test.js` | 324 | machine-clean |
 | `test/attachments.test.js` | 120 | machine-clean |
@@ -1273,7 +1273,7 @@ cannot kill them again.
 | `test/files.test.js` | 130 | machine-clean |
 | `test/fixtures/ui-strings.js` | 65 | machine-clean |
 | `test/gemini.test.js` | 1266 | read in full: no bugs |
-| `test/gnome.test.js` | 461 | machine-clean |
+| `test/gnome.test.js` | 461 | read in full: no bugs |
 | `test/headless-approve.test.js` | 101 | machine-clean |
 | `test/headless-capture.test.js` | 315 | machine-clean |
 | `test/headless-cli.test.js` | 1718 | read in full: 2 bugs fixed (57, 58) |
@@ -1341,7 +1341,7 @@ cannot kill them again.
 | `test/tokens.test.js` | 133 | machine-clean |
 | `test/trustedrouter.test.js` | 144 | machine-clean |
 | `test/typed-command.test.js` | 184 | machine-clean |
-| `test/updates.test.js` | 453 | machine-clean |
+| `test/updates.test.js` | 453 | read in full: no bugs |
 | `test/vector.test.js` | 91 | machine-clean |
 | `test/vercel.test.js` | 294 | machine-clean |
 | `test/verify-programs.test.js` | 54 | machine-clean |
