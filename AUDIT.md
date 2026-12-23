@@ -1254,11 +1254,11 @@ cannot kill them again.
 | `scripts/check-apps.js` | 153 | read in full: no bugs |
 | `scripts/check-artifacts.js` | 185 | read in full: 1 bug fixed (67) |
 | `scripts/check-attach.js` | 63 | read in full: 1 bug fixed (68) |
-| `scripts/check-chatgpt-mic.js` | 93 | machine-clean |
+| `scripts/check-chatgpt-mic.js` | 93 | read in full: no bugs |
 | `scripts/check-chatgpt.js` | 75 | read in full: no bugs |
 | `scripts/check-dependencies.js` | 29 | read in full: no bugs |
 | `scripts/check-gemini-pause.js` | 183 | read in full: 1 bug fixed (66) |
-| `scripts/check-gemini.js` | 115 | machine-clean |
+| `scripts/check-gemini.js` | 115 | read in full: no bugs |
 | `scripts/check-gnome.js` | 128 | read in full: no bugs |
 | `scripts/check-languages.js` | 103 | read in full: no bugs |
 | `scripts/check-links.js` | 44 | read in full: no bugs |
