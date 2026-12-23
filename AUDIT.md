@@ -374,6 +374,19 @@ are run one after the other with nothing else in flight.
     second test covers an exact search that finds nothing. (Found reading
     `app/system.js`.)
 
+## Rebrand leftovers seen while reading (for the rebrand sweep, not audit fixes)
+
+- `app/login.js` writes the Linux autostart entry with `Name=Opensky`,
+  `Icon=opensky` and the file name `opensky.desktop`, and two error sentences
+  name the old product ("Opensky could not enable start at login."). The name
+  in the entry is what a desktop's startup list shows, so it should come from
+  the brand data like every other display string.
+- The same file's `X-Opensky-Managed=true` marker is a working identifier, not
+  a display string: it is how the app recognises an autostart entry as its own.
+  Renaming it would make every existing entry foreign and leave it behind, so
+  the sweep must leave it alone.
+- `app/ai.js`'s header comment still says "The services Opensky works with".
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -926,14 +939,14 @@ cannot kill them again.
 | `app/local-intents.js` | 97 | read in full |
 | `app/local-services.js` | 313 | read: endpoint, get, model checks; no bug found |
 | `app/local-vision.js` | 500 | read in full: 2 bugs fixed (22, 27) |
-| `app/login.js` | 193 | machine-clean |
+| `app/login.js` | 193 | read in full, no bug found |
 | `app/main.js` | 5421 | partly read: lines 1-330, stop/finish, and every empty catch site |
 | `app/memory.js` | 407 | read in full, no bug found |
 | `app/menu-preload.js` | 9 | machine-clean |
 | `app/menu.js` | 52 | machine-clean |
 | `app/minicpm.js` | 176 | machine-clean |
 | `app/motion.js` | 152 | machine-clean |
-| `app/music-core.js` | 198 | machine-clean |
+| `app/music-core.js` | 198 | read in full, no bug found |
 | `app/music-preload.js` | 8 | machine-clean |
 | `app/music-window.js` | 189 | machine-clean |
 | `app/music.js` | 470 | read in full: 1 bug fixed (28) |
@@ -979,7 +992,7 @@ cannot kill them again.
 | `app/setup.js` | 1277 | read in full: 2 bugs fixed (24, 37) |
 | `app/shortcuts.js` | 81 | machine-clean |
 | `app/sketch.js` | 277 | read in full, no bug found |
-| `app/sky.js` | 190 | machine-clean |
+| `app/sky.js` | 190 | read in full, no bug found |
 | `app/speech.js` | 151 | read in full, no bug found |
 | `app/studio-preload.js` | 12 | read in full, nothing to fix |
 | `app/studio.js` | 174 | read in full, one bug fixed (35) |
@@ -996,7 +1009,7 @@ cannot kill them again.
 | `app/trustedrouter.js` | 35 | machine-clean |
 | `app/ui.js` | 182 | machine-clean |
 | `app/updates.js` | 455 | read in full twice; the name it looks for is now shared with the rollback (39) |
-| `app/vector.js` | 199 | machine-clean |
+| `app/vector.js` | 199 | read in full, no bug found |
 | `app/vercel.js` | 62 | machine-clean |
 | `app/video.js` | 318 | read in full, nothing to fix |
 | `app/visibility.js` | 57 | read in full, no bug found |
@@ -1017,7 +1030,7 @@ cannot kill them again.
 | `app/whatsapp/test/helpers.js` | 68 | machine-clean |
 | `app/whatsapp/test/limiter.test.js` | 52 | machine-clean |
 | `app/whatsapp/test/service.test.js` | 363 | machine-clean |
-| `app/whisper.js` | 192 | machine-clean |
+| `app/whisper.js` | 192 | read in full, no bug found |
 | `app/window-control.js` | 228 | read in full; Windows and macOS only, cannot be exercised here, nothing found |
 | `app/windows-apps.js` | 141 | machine-clean |
 | `app/workflows.js` | 236 | read in full, no bug found |
