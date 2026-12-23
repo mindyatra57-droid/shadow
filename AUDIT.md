@@ -660,6 +660,16 @@ pass that now refuses to lie about itself.
   The sweep should accept `SHADOW_*` first and keep reading the old names as a
   fallback, then change the sentence in all three translation tables at once
   (`app/i18n.js`) and the delete list in `scripts/screenshots.js` with it.
+- `scripts/jiwa-native-check.js` is a Windows-only check that shows a temporary
+  window reading "Jiwa • Temporary input test", types "JIWA42" into it, and
+  names its throwaway profile `jiwa-native-`. All three are display or file
+  names the sweep should change; the check cannot be run here, so nothing was
+  proved about it either way.
+- The local server's health reply carries `opensky_local: true`, and
+  `app/local-services.js` reads that field to tell the bundled server from
+  another one on the port. It is a protocol field produced by the server, not a
+  display string: renaming it here alone would make every local voice start
+  fail, so the sweep must leave it alone.
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -1381,7 +1391,7 @@ cannot kill them again.
 | `scripts/design.js` | 137 | read in full: no bugs |
 | `scripts/figures.js` | 208 | read in full: no bugs |
 | `scripts/jiwa-check.js` | 199 | read in full: no bugs |
-| `scripts/jiwa-native-check.js` | 103 | machine-clean |
+| `scripts/jiwa-native-check.js` | 103 | read in full: no bugs |
 | `scripts/jiwa-review-smoke.js` | 43 | machine-clean |
 | `scripts/llama.js` | 43 | machine-clean |
 | `scripts/native-build.js` | 124 | read in full: no bugs |
@@ -1419,7 +1429,7 @@ cannot kill them again.
 | `test/brand.test.js` | 194 | read in full: no bugs |
 | `test/canvas.test.js` | 109 | read in full: no bugs |
 | `test/capabilities.test.js` | 51 | machine-clean |
-| `test/cards-core.test.js` | 94 | machine-clean |
+| `test/cards-core.test.js` | 94 | read in full: no bugs |
 | `test/chat-completions.test.js` | 338 | read in full: no bugs |
 | `test/chat-stream.test.js` | 320 | read in full: no bugs |
 | `test/codex-environment.test.js` | 53 | machine-clean |
@@ -1442,14 +1452,14 @@ cannot kill them again.
 | `test/fixtures/ui-strings.js` | 65 | machine-clean |
 | `test/gemini.test.js` | 1266 | read in full: no bugs |
 | `test/gnome.test.js` | 461 | read in full: no bugs |
-| `test/headless-approve.test.js` | 101 | machine-clean |
+| `test/headless-approve.test.js` | 101 | read in full: no bugs |
 | `test/headless-capture.test.js` | 315 | read in full: no bugs |
 | `test/headless-cli.test.js` | 1718 | read in full: 2 bugs fixed (57, 58) |
 | `test/headless-runner.test.js` | 463 | read in full: no bugs |
 | `test/hinglish.test.js` | 68 | machine-clean |
 | `test/i18n.test.js` | 158 | read in full: no bugs |
 | `test/input-guard.test.js` | 336 | read in full: no bugs |
-| `test/inspect.test.js` | 96 | machine-clean |
+| `test/inspect.test.js` | 96 | read in full: no bugs |
 | `test/jiwa.test.js` | 73 | machine-clean |
 | `test/keyboard-approval.test.js` | 211 | read in full: no bugs |
 | `test/knowledge.test.js` | 225 | read in full: no bugs |
@@ -1467,9 +1477,9 @@ cannot kill them again.
 | `test/login.test.js` | 409 | read in full: no bugs |
 | `test/mac-controls.test.js` | 274 | read in full: no bugs |
 | `test/memory.test.js` | 253 | read in full: no bugs |
-| `test/minicpm.test.js` | 103 | machine-clean |
+| `test/minicpm.test.js` | 103 | read in full: no bugs |
 | `test/motion.test.js` | 126 | read in full: no bugs |
-| `test/music-core.test.js` | 97 | machine-clean |
+| `test/music-core.test.js` | 97 | read in full: no bugs |
 | `test/network.test.js` | 62 | machine-clean |
 | `test/notes-core.test.js` | 48 | machine-clean |
 | `test/notes.test.js` | 54 | machine-clean |
@@ -1482,12 +1492,12 @@ cannot kill them again.
 | `test/paint-command.test.js` | 82 | machine-clean |
 | `test/paint-core.test.js` | 129 | read in full: no bugs |
 | `test/paste.test.js` | 238 | read in full: no bugs |
-| `test/pdf.test.js` | 99 | machine-clean |
+| `test/pdf.test.js` | 99 | read in full: no bugs |
 | `test/plan.test.js` | 150 | read in full: no bugs |
 | `test/pointing-pool.test.js` | 363 | read in full: no bugs |
 | `test/preload.test.js` | 146 | read in full: no bugs |
 | `test/presence.test.js` | 78 | machine-clean |
-| `test/provider-environment.test.js` | 95 | machine-clean |
+| `test/provider-environment.test.js` | 95 | read in full: no bugs |
 | `test/pulse.test.js` | 114 | read in full: no bugs |
 | `test/queue.test.js` | 69 | machine-clean |
 | `test/reader-core.test.js` | 189 | read in full: no bugs |
@@ -1511,7 +1521,7 @@ cannot kill them again.
 | `test/trustedrouter.test.js` | 144 | read in full: no bugs |
 | `test/typed-command.test.js` | 184 | read in full: no bugs |
 | `test/updates.test.js` | 453 | read in full: no bugs |
-| `test/vector.test.js` | 91 | machine-clean |
+| `test/vector.test.js` | 91 | read in full: no bugs |
 | `test/vercel.test.js` | 294 | read in full: no bugs |
 | `test/verify-programs.test.js` | 54 | machine-clean |
 | `test/verify-sources.test.js` | 68 | machine-clean |
