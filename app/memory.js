@@ -11,6 +11,7 @@
 // never thrown away to get encryption.
 const fs = require("node:fs");
 const path = require("node:path");
+const localtime = require("./localtime");
 
 // note, card, source and topic are what he writes down and what Shadow reads:
 // they are kept with the same seal, in the same folder, and export with the rest.
@@ -18,10 +19,10 @@ const KINDS = ["task", "chat", "drawing", "site", "video", "note", "card", "sour
 const MAX_TEXT = 400;
 
 function stamp(ms) {
-  return new Date(ms).toISOString().slice(0, 7); // 2026-12
+  return localtime.monthOf(ms); // 2026-12
 }
 function day(ms) {
-  return new Date(ms).toISOString().slice(0, 10);
+  return localtime.dayOf(ms);
 }
 function clip(value) {
   return String(value == null ? "" : value)

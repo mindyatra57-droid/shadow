@@ -31,7 +31,7 @@ pass that now refuses to lie about itself.
 
 ## Totals
 
-- 366 files, 80456 lines.
+- 371 files, 81111 lines.
 - Syntax errors: 0.
 - Modules that do not resolve: 0 in the app; 5 in tests that read upstream demo assets this build does not carry (those tests now skip with the reason named).
 - Duplicate top-level bindings: 0.
@@ -580,6 +580,33 @@ pass that now refuses to lie about itself.
     rising shape exactly now: centred across the frame, starting below it and
     moving up, with no sideways x. The real filter passes the stricter check, so
     no app code changed. (Found reading `test/animate.test.js`.)
+
+73. Every file the app names for him was stamped on UTC's clock, not his.
+    In Jaipur, 02:00 local is still the evening before in UTC, so a drawing made
+    then was named yesterday, a screenshot taken then carried yesterday's date,
+    a note written then was filed under the day before, and a saved research
+    file said "Collected" on the wrong day. Memory's month and day buckets had
+    the same fault, so a memory written just after midnight on the 1st went into
+    the previous month's file. All of it reads the clock on his own PC now,
+    through one helper, `app/localtime.js`. Proved by a test that fails on any
+    machine whose clock is not UTC, by the drawing and save-format checks in a
+    real window, and by the full pass (PASS, 1,267 tests). (Found reading
+    `test/paint-core.test.js`, whose expectation had been pinned to UTC's text.)
+
+74. The drawing window threw every time it opened. `app/paint-core.js` ends with
+    an unguarded `module.exports = {...}`, and the page that loads it has no
+    `module`, so the script threw a ReferenceError right after setting the page's
+    own object - the same shape the five other page cores guard against, and the
+    reason the console of that window was never clean. It is guarded now, the way
+    its siblings are, and the window pass proves the page still loads. (Found in
+    the same file.)
+
+75. The drawing's file name spelled the app's name instead of reading it.
+    "Shadow-drawing-…" was typed into `app/paint-core.js`, so a rebrand would
+    have left every saved drawing named with the old name while the rest of the
+    app changed - the same second-copy fault as the name typed into `i18n.js`.
+    The name comes from brand.json now, and the test reads it from brand.json
+    too, so a rebrand cannot split them. (Found in the same file.)
 
 ## Rebrand leftovers seen while reading (for the rebrand sweep, not audit fixes)
 
@@ -1175,7 +1202,7 @@ cannot kill them again.
 | `app/jiwa-preload.js` | 7 | machine-clean |
 | `app/jiwa-view.js` | 449 | read in full, nothing to fix |
 | `app/jiwa.js` | 856 | read in full: 1 bug fixed (29) |
-| `app/knowledge.js` | 521 | read in full, nothing to fix |
+| `app/knowledge.js` | 523 | read in full: 1 bug fixed (73) |
 | `app/label-worker.js` | 139 | read in full, no bug found |
 | `app/label.js` | 45 | read in full, no bug found |
 | `app/languages.js` | 159 | read in full: 1 landmine fixed (50) |
@@ -1187,7 +1214,8 @@ cannot kill them again.
 | `app/local-vision.js` | 500 | read in full: 2 bugs fixed (22, 27) |
 | `app/login.js` | 193 | read in full, no bug found |
 | `app/main.js` | 5421 | partly read: lines 1-330, stop/finish, and every empty catch site |
-| `app/memory.js` | 407 | read in full, no bug found |
+| `app/memory.js` | 409 | read in full: 1 bug fixed (73) |
+| `app/localtime.js` | 55 | written by this audit, read in full: the one clock a person reads (73) |
 | `app/menu-preload.js` | 9 | machine-clean |
 | `app/menu.js` | 52 | read in full, no bug found |
 | `app/minicpm.js` | 176 | read in full, no bug found |
@@ -1198,7 +1226,7 @@ cannot kill them again.
 | `app/music.js` | 470 | read in full: 1 bug fixed (28) |
 | `app/native.js` | 301 | read in full, nothing to fix |
 | `app/network.js` | 80 | read in full, no bug found |
-| `app/notes-core.js` | 110 | read in full, no bug found |
+| `app/notes-core.js` | 112 | read in full: 1 bug fixed (73) |
 | `app/notes-page.js` | 227 | read in full: 1 bug fixed (46) |
 | `app/notes-window.js` | 137 | read in full, nothing to fix |
 | `app/notes.js` | 88 | read in full: 1 bug fixed (56) |
@@ -1212,7 +1240,7 @@ cannot kill them again.
 | `app/owner-panel.js` | 180 | read in full, nothing to fix |
 | `app/owner-tools.js` | 147 | read in full |
 | `app/owner.js` | 84 | read in full |
-| `app/paint-core.js` | 256 | read in full, nothing to fix |
+| `app/paint-core.js` | 264 | read in full: 3 bugs fixed (73, 74, 75) |
 | `app/paint.js` | 449 | read in full, one bug fixed (34) |
 | `app/paste.js` | 123 | read in full: 1 bug fixed (54) |
 | `app/pdf.js` | 217 | read in full |
@@ -1245,7 +1273,7 @@ cannot kill them again.
 | `app/study-apps.js` | 406 | read in full, one bug fixed (36) |
 | `app/study-preload.js` | 19 | machine-clean |
 | `app/system.js` | 205 | read in full: 1 bug fixed (48) |
-| `app/task-files.js` | 205 | read in full; the Windows file-picker path cannot be exercised here, nothing found |
+| `app/task-files.js` | 206 | read in full: 1 bug fixed (73); the Windows file-picker path cannot be exercised here |
 | `app/terminal-core.js` | 153 | read in full: 1 bug fixed (49) |
 | `app/terminal-preload.js` | 20 | machine-clean |
 | `app/terminal-window.js` | 384 | read in full, nothing to fix |
@@ -1320,7 +1348,7 @@ cannot kill them again.
 | `scripts/costs.js` | 146 | read in full: no bugs |
 | `scripts/demo-previews.js` | 35 | machine-clean |
 | `scripts/design-screens.js` | 123 | machine-clean |
-| `scripts/design.js` | 137 | machine-clean |
+| `scripts/design.js` | 137 | read in full: no bugs |
 | `scripts/figures.js` | 208 | read in full: no bugs |
 | `scripts/jiwa-check.js` | 199 | read in full: no bugs |
 | `scripts/jiwa-native-check.js` | 103 | machine-clean |
@@ -1329,7 +1357,7 @@ cannot kill them again.
 | `scripts/native-build.js` | 124 | read in full: no bugs |
 | `scripts/pointing.js` | 28 | read in full: no bugs |
 | `scripts/post.js` | 147 | read in full: no bugs |
-| `scripts/results.js` | 128 | machine-clean |
+| `scripts/results.js` | 128 | read in full: no bugs |
 | `scripts/screenshots.js` | 116 | machine-clean |
 | `scripts/sequence.js` | 79 | machine-clean |
 | `scripts/shopping-gif.js` | 67 | machine-clean |
@@ -1380,7 +1408,7 @@ cannot kill them again.
 | `test/early-transcription.test.js` | 267 | read in full: no bugs |
 | `test/editor-core.test.js` | 142 | read in full: no bugs |
 | `test/explorer-core.test.js` | 170 | read in full: no bugs |
-| `test/files.test.js` | 130 | machine-clean |
+| `test/files.test.js` | 130 | read in full: no bugs |
 | `test/fixtures/ui-strings.js` | 65 | machine-clean |
 | `test/gemini.test.js` | 1266 | read in full: no bugs |
 | `test/gnome.test.js` | 461 | read in full: no bugs |
@@ -1395,16 +1423,17 @@ cannot kill them again.
 | `test/jiwa.test.js` | 73 | machine-clean |
 | `test/keyboard-approval.test.js` | 211 | read in full: no bugs |
 | `test/knowledge.test.js` | 225 | read in full: no bugs |
-| `test/language-guides.test.js` | 136 | machine-clean |
+| `test/language-guides.test.js` | 136 | read in full: no bugs |
 | `test/languages.test.js` | 163 | read in full: no bugs |
 | `test/light.test.js` | 28 | machine-clean |
 | `test/links.test.js` | 126 | machine-clean |
 | `test/linux-controls.test.js` | 249 | read in full: no bugs |
-| `test/linux.test.js` | 134 | machine-clean |
+| `test/linux.test.js` | 134 | read in full: no bugs |
 | `test/local-services.test.js` | 124 | machine-clean |
 | `test/local-vision.test.js` | 385 | read in full: no bugs |
 | `test/local.test.js` | 366 | read in full: no bugs |
 | `test/lockfile.test.js` | 65 | machine-clean |
+| `test/localtime.test.js` | 41 | written by this audit: proves the clock is the person's own (73) |
 | `test/login.test.js` | 409 | read in full: no bugs |
 | `test/mac-controls.test.js` | 274 | read in full: no bugs |
 | `test/memory.test.js` | 253 | read in full: no bugs |
@@ -1421,7 +1450,7 @@ cannot kill them again.
 | `test/owner-mode.test.js` | 306 | read in full: no bugs |
 | `test/owner.test.js` | 33 | machine-clean |
 | `test/paint-command.test.js` | 82 | machine-clean |
-| `test/paint-core.test.js` | 129 | machine-clean |
+| `test/paint-core.test.js` | 129 | read in full: no bugs |
 | `test/paste.test.js` | 238 | read in full: no bugs |
 | `test/pdf.test.js` | 99 | machine-clean |
 | `test/plan.test.js` | 150 | read in full: no bugs |
@@ -1448,7 +1477,7 @@ cannot kill them again.
 | `test/system.test.js` | 141 | read in full: no bugs |
 | `test/terminal-core.test.js` | 146 | read in full: no bugs |
 | `test/timer-scope.test.js` | 186 | read in full: no bugs |
-| `test/tokens.test.js` | 133 | machine-clean |
+| `test/tokens.test.js` | 133 | read in full: no bugs |
 | `test/trustedrouter.test.js` | 144 | read in full: no bugs |
 | `test/typed-command.test.js` | 184 | read in full: no bugs |
 | `test/updates.test.js` | 453 | read in full: no bugs |
@@ -1456,7 +1485,7 @@ cannot kill them again.
 | `test/vercel.test.js` | 294 | read in full: no bugs |
 | `test/verify-programs.test.js` | 54 | machine-clean |
 | `test/verify-sources.test.js` | 68 | machine-clean |
-| `test/video.test.js` | 137 | machine-clean |
+| `test/video.test.js` | 137 | read in full: no bugs |
 | `test/wake.test.js` | 116 | machine-clean |
 | `test/wayland.test.js` | 205 | read in full: no bugs |
 | `test/web.test.js` | 126 | machine-clean |

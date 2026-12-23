@@ -3,6 +3,7 @@
 // A note is his own words: a title, the words themselves, the day it was
 // written. Nothing here decides what a note is worth; it sorts, it searches,
 // and it turns a saved entry into the row the screen shows.
+const localtime = require("./localtime");
 const MAX_TITLE = 120;
 const MAX_BODY = 40_000;
 
@@ -51,7 +52,7 @@ function entry(record = {}) {
     source: clip(record.source, 200),
     words: wordCount(text),
     preview: preview(text),
-    day: record.at ? new Date(record.at).toISOString().slice(0, 10) : "",
+    day: record.at ? localtime.dayOf(record.at) : "",
   };
 }
 

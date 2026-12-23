@@ -105,8 +105,11 @@ test("a fill on nothing, or outside the canvas, does nothing", () => {
 });
 
 test("a saved drawing is named with the app's name and the moment", () => {
-  const name = paint.fileName(new Date("2026-12-20T10:00:00Z"));
-  assert.match(name, /^Shadow-drawing-2026-12-20T10-00-00\.png$/);
+  // Built from local parts, so the name has to read the person's own clock. The
+  // old test used a UTC instant and passed only because it pinned UTC's text.
+  const brand = require("../app/brand-data");
+  const name = paint.fileName(new Date(2026, 11, 20, 10, 0, 0));
+  assert.equal(name, brand.name + "-drawing-2026-12-20T10-00-00.png");
 });
 
 test("a stroke from outside is read as points, or refused", () => {
@@ -120,9 +123,10 @@ test("a stroke from outside is read as points, or refused", () => {
 });
 
 test("a drawing saves as PNG by default and as a JPEG when asked", () => {
-  const moment = new Date("2026-12-20T10:00:00Z");
-  assert.equal(paint.fileName(moment, "png"), "Shadow-drawing-2026-12-20T10-00-00.png");
-  assert.equal(paint.fileName(moment, "jpeg"), "Shadow-drawing-2026-12-20T10-00-00.jpeg");
-  assert.equal(paint.fileName(moment, "JPG"), "Shadow-drawing-2026-12-20T10-00-00.jpeg");
+  const moment = new Date(2026, 11, 20, 10, 0, 0);
+  const stem = require("../app/brand-data").name + "-drawing-2026-12-20T10-00-00";
+  assert.equal(paint.fileName(moment, "png"), stem + ".png");
+  assert.equal(paint.fileName(moment, "jpeg"), stem + ".jpeg");
+  assert.equal(paint.fileName(moment, "JPG"), stem + ".jpeg");
   assert.throws(() => paint.extensionFor("gif"), /PNG or JPEG/);
 });

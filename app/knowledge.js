@@ -6,6 +6,7 @@
 // answer. Nothing here talks to the network on its own: web and page reading go
 // through ./web, which owns the request.
 const path = require("node:path");
+const localtime = require("./localtime");
 const files = require("./files");
 const web = require("./web");
 const pdf = require("./pdf");
@@ -84,13 +85,13 @@ async function run(step, context = {}) {
         brand.slug + "-research-" +
           topic.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").slice(0, 40) +
           "-" +
-          new Date().toISOString().slice(0, 10) +
+          localtime.dayOf() +
           ".md",
       );
       const body = [
         "# " + topic,
         "",
-        "Collected " + new Date().toISOString().slice(0, 10) + " from " + pages.length + " pages.",
+        "Collected " + localtime.dayOf() + " from " + pages.length + " pages.",
         "",
         ...pages.flatMap((page, index) => [
           "## " + (index + 1) + ". " + page.title,

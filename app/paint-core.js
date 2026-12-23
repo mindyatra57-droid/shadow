@@ -5,6 +5,12 @@
 
 const MODES = ["sketch", "paint", "watercolour"];
 
+// The page and a test both get these: the drawing's name carries the person's
+// own clock and the app's name as brand.json spells it, not a copy typed here.
+const localtime =
+  typeof require === "function" ? require("./localtime") : window.LocalTime;
+const brand = typeof require === "function" ? require("./brand-data") : window.BRAND;
+
 function clamp(value, low, high) {
   return value < low ? low : value > high ? high : value;
 }
@@ -200,8 +206,9 @@ function extensionFor(format) {
 }
 
 function fileName(stamp = new Date(), format = "png") {
-  const iso = new Date(stamp).toISOString().replace(/[:.]/g, "-").slice(0, 19);
-  return "Shadow-drawing-" + iso + "." + extensionFor(format);
+  return (
+    brand.name + "-drawing-" + localtime.stampText(stamp) + "." + extensionFor(format)
+  );
 }
 
 // A stroke is a list of points; this is the shape the app sends and the shape
@@ -239,17 +246,18 @@ if (typeof window !== "undefined") window.PaintCore = {
   clamp,
 };
 
-module.exports = {
-  MODES,
-  dabs,
-  smooth,
-  length,
-  hexToRgb,
-  mix,
-  floodFill,
-  fileName,
-  extensionFor,
-  FORMATS,
-  readStroke,
-  clamp,
-};
+if (typeof module !== "undefined" && module.exports)
+  module.exports = {
+    MODES,
+    dabs,
+    smooth,
+    length,
+    hexToRgb,
+    mix,
+    floodFill,
+    fileName,
+    extensionFor,
+    FORMATS,
+    readStroke,
+    clamp,
+  };

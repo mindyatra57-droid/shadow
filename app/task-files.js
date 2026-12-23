@@ -2,6 +2,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
 const brand = require("./brand-data");
+const localtime = require("./localtime");
 const { setTimeout: wait } = require("node:timers/promises");
 const folders = ["pictures", "desktop", "downloads", "documents"];
 const fileActions = [
@@ -77,7 +78,7 @@ class TaskFiles {
     const name =
       brand.name +
       "-" +
-      new Date().toISOString().replace(/[:.]/g, "-") +
+      localtime.stampText() +
       "-" +
       randomUUID().slice(0, 6) +
       ".png";
