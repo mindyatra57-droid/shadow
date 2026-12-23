@@ -1328,7 +1328,7 @@ cannot kill them again.
 | `test/chat-stream.test.js` | 320 | read in full: no bugs |
 | `test/codex-environment.test.js` | 53 | machine-clean |
 | `test/codex-protocol.test.js` | 228 | read in full: no bugs |
-| `test/connections.test.js` | 216 | machine-clean |
+| `test/connections.test.js` | 216 | read in full: no bugs |
 | `test/control-guard.test.js` | 647 | read in full: no bugs |
 | `test/conversation.test.js` | 188 | machine-clean |
 | `test/core.test.js` | 304 | read in full: no bugs |
@@ -1377,7 +1377,7 @@ cannot kill them again.
 | `test/notes-core.test.js` | 48 | machine-clean |
 | `test/notes.test.js` | 54 | machine-clean |
 | `test/numbers.test.js` | 360 | read in full: no bugs |
-| `test/ollama.test.js` | 215 | machine-clean |
+| `test/ollama.test.js` | 215 | read in full: no bugs |
 | `test/onboarding.test.js` | 379 | read in full: no bugs |
 | `test/openai.test.js` | 168 | machine-clean |
 | `test/owner-mode.test.js` | 306 | read in full: no bugs |
