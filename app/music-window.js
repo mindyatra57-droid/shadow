@@ -40,11 +40,24 @@ async function writeStore(data) {
 
 // Every audio file under a folder, deepest included, without following links
 // out of it and without walking the same folder twice.
+// The page is still loading for a moment after the window is created, so the
+// first call waits for it, the way the notes, cards and reader windows do.
+async function loaded() {
+  for (let i = 0; i < 40; i++) {
+    try {
+      if (await call("typeof window.MUSIC === \"object\"")) return true;
+    } catch {}
+    await new Promise((done) => setTimeout(done, 100));
+  }
+  throw Error("The music player did not come up.");
+}
+
 // A folder he handed over, saved as a playlist by name.
 async function setPlaylist(name, folder) {
   open();
   const files = await scan(folder);
   if (!files.length) return { ok: false, reason: "I found no songs in " + folder + "." };
+  await loaded();
   return apply({ act: "setPlaylist", name, files });
 }
 
@@ -185,4 +198,4 @@ function close() {
   windowRef = null;
 }
 
-module.exports = { open, close, apply, controls, state, capture, scan, setPlaylist, readStore, writeStore, ready };
+module.exports = { open, close, apply, controls, state, capture, scan, setPlaylist, readStore, writeStore, ready, loaded };

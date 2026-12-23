@@ -408,6 +408,32 @@ are run one after the other with nothing else in flight.
     with a missing line and from two languages that claim the same words.
     (Found reading `app/languages.js`.)
 
+51. The About dialog credited the wrong work. It shows "Based on Jiwa, MIT
+    licensed", and the rename that runs over every page rewrites the old name
+    wherever it finds it, including that line, so the dialog a person opens to
+    read the credit said "Based on Shadow, MIT licensed" - a statement that is
+    not true, in the one place the licence requires the original to be named.
+    The line is now marked as text the rename must leave alone, and a test
+    loads the page's rename script with a small page, fires the observer the way
+    a real page does, and fails if the credit comes back changed. (Found
+    reading `app/brand-dom.js`.)
+52. Making a playlist could fail on a music window that had only just opened.
+    The page's own script is not there yet for a moment after the window is
+    created, and this was the one window that sent its first command without
+    waiting for it, so "save this folder as a playlist" on a cold player could
+    come back as a failure instead of a playlist. It now waits for the page the
+    way the notes, cards and reader windows already do. Proved by a test that
+    opens the window with a page that misses its first few scripts, as a real
+    one does, and fails against the old code. (Found reading
+    `app/music-window.js`.)
+53. "Obsidian" was answered as OBS. An app name was matched by looking for any
+    of its aliases anywhere inside the name, so the alias "OBS" matched inside
+    "obsidian", and asking what Shadow can do with Obsidian answered "that is
+    record the screen and edit video, and I drive OBS Studio for it". An alias
+    now has to be a whole word, so Obsidian gets the honest "I do not have an
+    app for that", while Notepad++ and MS Paint still land on notes and
+    drawing. Proved by a test for all three. (Found reading `app/app-map.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -886,25 +912,25 @@ cannot kill them again.
 | `app/ai.js` | 210 | read in full, no bug found |
 | `app/android.js` | 268 | read in full, no bug found |
 | `app/animate.js` | 309 | read in full, one bug fixed (41) |
-| `app/app-map.js` | 142 | machine-clean |
+| `app/app-map.js` | 142 | read in full: 1 bug fixed (53) |
 | `app/apps.js` | 206 | read in full, no bug found |
 | `app/attachments.js` | 293 | read: zip reader and read(); no other bug |
 | `app/audio.js` | 20 | machine-clean |
 | `app/bar-bounds.js` | 55 | machine-clean |
 | `app/bar.js` | 749 | read in full: 1 bug fixed (20) |
 | `app/brand-data.js` | 32 | machine-clean |
-| `app/brand-dom.js` | 144 | machine-clean |
+| `app/brand-dom.js` | 144 | read in full: 1 bug fixed (51) |
 | `app/canvas.js` | 108 | machine-clean |
 | `app/cards-core.js` | 222 | read in full, no bug found |
 | `app/cards-page.js` | 279 | read in full: 1 bug fixed (43) |
-| `app/cards-window.js` | 145 | machine-clean |
+| `app/cards-window.js` | 145 | read in full, no bug found |
 | `app/chat-completions.js` | 290 | read in full, nothing to fix |
 | `app/chat-stream.js` | 217 | read in full, no bug found |
 | `app/coach.js` | 32 | machine-clean |
 | `app/codex.js` | 498 | read in full, nothing to fix |
 | `app/commands.js` | 1742 | read in full: 2 bugs fixed (22, 23) |
 | `app/connections.js` | 179 | read in full, no bug found |
-| `app/connector.js` | 139 | machine-clean |
+| `app/connector.js` | 139 | read in full, no bug found |
 | `app/controls/answer.js` | 59 | machine-clean |
 | `app/controls/cost.js` | 213 | read in full, nothing to fix |
 | `app/controls/front.js` | 70 | machine-clean |
@@ -949,13 +975,13 @@ cannot kill them again.
 | `app/hotkey.js` | 146 | read in full, no bug found |
 | `app/i18n.js` | 2382 | read in full: 2 bugs fixed (17, 18) |
 | `app/input-guard.js` | 160 | read in full, no bug found |
-| `app/inspect.js` | 136 | machine-clean |
+| `app/inspect.js` | 136 | read in full, no bug found |
 | `app/jiwa-commands.js` | 103 | machine-clean |
 | `app/jiwa-preload.js` | 7 | machine-clean |
 | `app/jiwa-view.js` | 449 | read in full, nothing to fix |
 | `app/jiwa.js` | 856 | read in full: 1 bug fixed (29) |
 | `app/knowledge.js` | 521 | read in full, nothing to fix |
-| `app/label-worker.js` | 139 | machine-clean |
+| `app/label-worker.js` | 139 | read in full, no bug found |
 | `app/label.js` | 45 | machine-clean |
 | `app/languages.js` | 159 | read in full: 1 landmine fixed (50) |
 | `app/light.js` | 29 | machine-clean |
@@ -1057,7 +1083,7 @@ cannot kill them again.
 | `app/whatsapp/test/service.test.js` | 363 | machine-clean |
 | `app/whisper.js` | 192 | read in full, no bug found |
 | `app/window-control.js` | 228 | read in full; Windows and macOS only, cannot be exercised here, nothing found |
-| `app/windows-apps.js` | 141 | machine-clean |
+| `app/windows-apps.js` | 141 | read in full; Windows only, cannot be exercised here, nothing found |
 | `app/workflows.js` | 236 | read in full, no bug found |
 | `scripts/assets.js` | 15 | machine-clean |
 | `scripts/audit-code.js` | 117 | read in full |

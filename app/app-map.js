@@ -74,6 +74,13 @@ function tidy(text) {
   return String(text || "").trim().toLowerCase();
 }
 
+// An alias counts as a whole word, not as any run of letters inside a longer
+// name: "obsidian" is not OBS, and "notepad++" is still Notepad.
+function names(text, alias) {
+  const word = tidy(alias).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp("(?:^|[^a-z0-9])" + word + "(?:$|[^a-z0-9])").test(text);
+}
+
 // "OBS", "obs studio", "paint", "vs code", "python", "git" all land somewhere.
 function forName(name) {
   const asked = tidy(name);
@@ -82,7 +89,7 @@ function forName(name) {
     if (entry.role === asked) return entry;
     if (entry.inside && tidy(entry.inside.app) === asked) return entry;
     for (const alias of entry.outside)
-      if (tidy(alias) === asked || asked.includes(tidy(alias))) return entry;
+      if (tidy(alias) === asked || names(asked, alias)) return entry;
   }
   // Python and Git are jobs the terminal does, not apps of their own.
   if (/\b(python|pip|git|node|npm|powershell)\b/.test(asked))

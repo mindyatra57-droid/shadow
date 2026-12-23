@@ -39,6 +39,10 @@
     version.textContent = brand.description;
     const licenceTitle = document.createElement("h3");
     licenceTitle.style.cssText = "margin:18px 0 6px;font-size:13px";
+    // The credit names the work this app was built from. It is the one place
+    // the old name must stay, so the rename below is told to leave it alone;
+    // without that the dialog reads "Based on Shadow", which is not true.
+    licenceTitle.dataset.brandKeep = "";
     licenceTitle.textContent = brand.about.basedOn;
     const licence = document.createElement("pre");
     licence.style.cssText =

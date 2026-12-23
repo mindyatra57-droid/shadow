@@ -48,3 +48,12 @@ test("every role is described once, for the model", () => {
   for (const entry of apps.list()) assert.ok(line.includes(entry.role), entry.role);
   assert.match(line, /draw .*: my own studio app/);
 });
+
+test("an alias is a whole word, not letters inside a longer name", () => {
+  // Obsidian is not OBS, and asking about it must not claim Shadow records
+  // the screen. Notepad++ is still Notepad.
+  assert.equal(apps.forName("obsidian"), null);
+  assert.equal(apps.answer("obsidian").known, false);
+  assert.equal(apps.forName("Notepad++")?.role, "notes");
+  assert.equal(apps.forName("MS Paint")?.role, "draw");
+});
