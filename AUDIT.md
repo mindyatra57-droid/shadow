@@ -434,6 +434,14 @@ are run one after the other with nothing else in flight.
     app for that", while Notepad++ and MS Paint still land on notes and
     drawing. Proved by a test for all three. (Found reading `app/app-map.js`.)
 
+54. A paste that worked said only that it had failed. When the words had
+    already been typed into the app and the clipboard could not be put back
+    afterwards, the whole step reported "Couldn’t put your clipboard back" and
+    nothing else - which reads as "nothing happened". A person who reads that
+    asks again, and the second attempt pastes the same words twice. The message
+    now says the paste went through and only the clipboard was left behind.
+    Proved by a test on the message itself. (Found reading `app/paste.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -920,7 +928,7 @@ cannot kill them again.
 | `app/bar.js` | 749 | read in full: 1 bug fixed (20) |
 | `app/brand-data.js` | 32 | machine-clean |
 | `app/brand-dom.js` | 144 | read in full: 1 bug fixed (51) |
-| `app/canvas.js` | 108 | machine-clean |
+| `app/canvas.js` | 108 | read in full, no bug found |
 | `app/cards-core.js` | 222 | read in full, no bug found |
 | `app/cards-page.js` | 279 | read in full: 1 bug fixed (43) |
 | `app/cards-window.js` | 145 | read in full, no bug found |
@@ -976,7 +984,7 @@ cannot kill them again.
 | `app/i18n.js` | 2382 | read in full: 2 bugs fixed (17, 18) |
 | `app/input-guard.js` | 160 | read in full, no bug found |
 | `app/inspect.js` | 136 | read in full, no bug found |
-| `app/jiwa-commands.js` | 103 | machine-clean |
+| `app/jiwa-commands.js` | 103 | read in full, no bug found |
 | `app/jiwa-preload.js` | 7 | machine-clean |
 | `app/jiwa-view.js` | 449 | read in full, nothing to fix |
 | `app/jiwa.js` | 856 | read in full: 1 bug fixed (29) |
@@ -1008,7 +1016,7 @@ cannot kill them again.
 | `app/notes-window.js` | 137 | read in full, nothing to fix |
 | `app/notes.js` | 88 | machine-clean |
 | `app/on-device.js` | 182 | read in full, nothing to fix |
-| `app/openai.js` | 113 | machine-clean |
+| `app/openai.js` | 113 | read in full, no bug found |
 | `app/openrouter.js` | 47 | machine-clean |
 | `app/options.js` | 30 | machine-clean |
 | `app/overlay.js` | 68 | machine-clean |
@@ -1019,9 +1027,9 @@ cannot kill them again.
 | `app/owner.js` | 84 | read in full |
 | `app/paint-core.js` | 256 | read in full, nothing to fix |
 | `app/paint.js` | 449 | read in full, one bug fixed (34) |
-| `app/paste.js` | 123 | machine-clean |
+| `app/paste.js` | 123 | read in full: 1 bug fixed (54) |
 | `app/pdf.js` | 217 | read in full |
-| `app/permissions.js` | 130 | machine-clean |
+| `app/permissions.js` | 130 | read in full, no bug found |
 | `app/plan.js` | 221 | read in full, no bug found |
 | `app/pointing.js` | 262 | read in full, no bug found |
 | `app/preload.js` | 44 | machine-clean |
@@ -1029,7 +1037,7 @@ cannot kill them again.
 | `app/providers.js` | 305 | read in full, nothing to fix |
 | `app/pulse-preload.js` | 8 | machine-clean |
 | `app/pulse.js` | 93 | machine-clean |
-| `app/queue.js` | 124 | machine-clean |
+| `app/queue.js` | 124 | read in full, no bug found |
 | `app/reader-core.js` | 550 | read in full: 1 bug fixed (25) |
 | `app/reader-window.js` | 162 | read in full, nothing to fix |
 | `app/reader.js` | 275 | read in full, nothing to fix |
@@ -1055,7 +1063,7 @@ cannot kill them again.
 | `app/terminal-preload.js` | 20 | machine-clean |
 | `app/terminal-window.js` | 384 | read in full, nothing to fix |
 | `app/terminal.js` | 187 | read in full, nothing to fix |
-| `app/tokens.js` | 112 | machine-clean |
+| `app/tokens.js` | 112 | read in full, no bug found |
 | `app/trouble.js` | 173 | read in full, no bug found |
 | `app/trustedrouter.js` | 35 | machine-clean |
 | `app/ui.js` | 182 | read in full, no bug found |
@@ -1066,7 +1074,7 @@ cannot kill them again.
 | `app/visibility.js` | 57 | read in full, no bug found |
 | `app/wake.js` | 77 | read in full |
 | `app/wave.js` | 93 | machine-clean |
-| `app/wayland.js` | 129 | machine-clean |
+| `app/wayland.js` | 129 | read in full; niri and Sway only, cannot be exercised here, nothing found |
 | `app/web.js` | 248 | read in full |
 | `app/whatsapp/index.js` | 25 | machine-clean |
 | `app/whatsapp/src/action.js` | 80 | machine-clean |

@@ -233,5 +233,12 @@ test("say so if the clipboard can't be put back", async () => {
     if (clipboard.log.length) throw Error("refused");
     return write(items);
   };
-  await assert.rejects(run([clipboard]), /put your clipboard back/);
+  // The words are already in the app, so the message has to say so; a person
+  // who reads "could not put your clipboard back" alone asks again and pastes
+  // the same words twice.
+  await assert.rejects(run([clipboard]), (error) => {
+    assert.match(error.message, /^Pasted,/);
+    assert.match(error.message, /put your clipboard back/);
+    return true;
+  });
 });

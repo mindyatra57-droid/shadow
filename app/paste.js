@@ -117,6 +117,10 @@ async function paste(
         restored = false;
       }
   }
-  if (!restored) throw Error("Couldn’t put your clipboard back.");
+  // The text is already in the app by now. Saying only that the clipboard
+  // could not be put back reads as "nothing happened", and a person who reads
+  // that asks again, which pastes the same words twice.
+  if (!restored)
+    throw Error("Pasted, but couldn’t put your clipboard back.");
 }
 module.exports = { paste, MARK };
