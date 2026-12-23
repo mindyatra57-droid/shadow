@@ -410,7 +410,11 @@ are run one after the other with nothing else in flight.
   pass now waits 8 seconds before its first launch, so the first pass has fully
   released; a single run of both (`all`) waits the same at the join. That
   settle is the standard path, and a stall is not something to clear by running
-  it again.
+  it again. A machine that has just restarted is a separate matter: with the
+  load average near 2 on one core, the window pass took longer than the two
+  minute command window and was cut off twice, then passed in about 100
+  seconds once the machine settled. Nothing in the app was involved either
+  time.
 
 ## Read and cleared
 
