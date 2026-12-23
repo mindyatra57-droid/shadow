@@ -488,6 +488,13 @@ are run one after the other with nothing else in flight.
   minute command window and was cut off twice, then passed in about 100
   seconds once the machine settled. Nothing in the app was involved either
   time.
+- Two rules keep that from costing audit time. A commit that changes no code -
+  a ledger or documentation edit only - is proven by the window pass on the
+  commit before it, whose code is identical; the ledger says "window pass
+  proven on identical code, diff is documentation only" and the pass is not
+  run again. And the window pass runs first in a batch, straight after a
+  restart while the machine is quiet, never queued behind the reading and
+  fixing and then retried.
 
 ## Read and cleared
 
