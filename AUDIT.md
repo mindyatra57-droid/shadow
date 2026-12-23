@@ -706,6 +706,37 @@ not re-send it. Noted, not fixed: `fail()` closes the session for every error it
 is given, including a paused one, which is the intended stop but also means a
 model's unreadable tool call ends the voice session rather than asking again.
 
+`app/controls/review.js`: read line by line, no bug found. The approval story
+holds: only one question can be open at a time and a second one is refused
+rather than queued; a click, a key and a spoken "allow" all count only after the
+question has been on screen for a moment and the page has said it was read; a
+panel that never painted cannot allow anything, because the answer is checked
+against that too; a spoken allow needs the words to be allowed for that kind of
+action in the first place; every way the panel can die - a closed window, a
+crashed renderer, a failed preload, an aborted command, a timeout - ends in "no"
+and unregisters the shortcut it took; and the preview itself is protected from
+being captured. The patch comparison that catches a moved target compares only
+the patch around the click, tolerates a fraction of a percent of difference, and
+ignores the pointer's own area.
+
+`app/explorer-core.js`: read line by line, no bug found. What holds: a name is
+checked for the characters Windows forbids, a trailing dot or space, the device
+names, and the two folder names; a taken name becomes "report (2).txt" and never
+an overwrite; the folder above a path is right at a drive root and at a
+filesystem root; the breadcrumb rebuilds the path it came from; folders sort
+first under every sort; and the words for a delete say plainly when it cannot be
+undone.
+
+`app/controls/linux.js`: read line by line, no bug found. The helper is given
+nothing but the display, and it resolves a control again itself rather than
+trusting a caller's object path, refuses a coordinate click as a fallback,
+never asks for a window title, a field value or any text, and refuses a control
+that something else is stacked over. Noted, not fixed, and it is rebrand work:
+two places in the helper recognise this app's own windows by the old name
+(`'opensky' in ...` on the window class and on the accessibility name). Those
+comparisons no longer match anything, so the app's own window is excluded only
+by the process id check above them, which does still hold.
+
 ## Open, from the machine pass
 
 - `app/chat-stream.js`: 21 loose equality comparisons
@@ -746,14 +777,14 @@ model's unreadable tool call ends the voice session rather than asking again.
 | `app/controls/cost.js` | 213 | read in full, nothing to fix |
 | `app/controls/front.js` | 70 | machine-clean |
 | `app/controls/guard.js` | 591 | read in full, nothing to fix |
-| `app/controls/linux.js` | 289 | machine-clean |
+| `app/controls/linux.js` | 289 | read in full, nothing to fix |
 | `app/controls/mac.js` | 372 | read in full, nothing to fix |
 | `app/controls/map.js` | 225 | read in full, nothing to fix |
 | `app/controls/numbers.js` | 162 | machine-clean |
 | `app/controls/platform.js` | 99 | machine-clean |
 | `app/controls/question.js` | 158 | read in full: 1 bug fixed (22) |
 | `app/controls/review-preload.js` | 70 | machine-clean |
-| `app/controls/review.js` | 288 | machine-clean |
+| `app/controls/review.js` | 288 | read in full, nothing to fix |
 | `app/controls/wave-view.js` | 7 | machine-clean |
 | `app/controls/windows.js` | 469 | JavaScript read in full; the embedded PowerShell/C# cannot be run here |
 | `app/controls/worker.js` | 24 | machine-clean |
@@ -766,7 +797,7 @@ model's unreadable tool call ends the voice session rather than asking again.
 | `app/editor-window.js` | 274 | machine-clean |
 | `app/editor.js` | 317 | read in full, one bug fixed (40) |
 | `app/examples.js` | 84 | machine-clean |
-| `app/explorer-core.js` | 294 | machine-clean |
+| `app/explorer-core.js` | 294 | read in full, nothing to fix |
 | `app/explorer-preload.js` | 10 | machine-clean |
 | `app/explorer-window.js` | 517 | read in full: 1 bug fixed (26) |
 | `app/explorer.js` | 437 | read in full, nothing to fix |
