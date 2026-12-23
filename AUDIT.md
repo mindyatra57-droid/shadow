@@ -1339,7 +1339,7 @@ cannot kill them again.
 | `test/design.test.js` | 154 | machine-clean |
 | `test/desktop-demo.test.js` | 58 | machine-clean |
 | `test/desktop-tasks.test.js` | 234 | machine-clean |
-| `test/early-transcription.test.js` | 267 | machine-clean |
+| `test/early-transcription.test.js` | 267 | read in full: no bugs |
 | `test/editor-core.test.js` | 142 | machine-clean |
 | `test/explorer-core.test.js` | 170 | machine-clean |
 | `test/files.test.js` | 130 | machine-clean |
@@ -1368,8 +1368,8 @@ cannot kill them again.
 | `test/local.test.js` | 366 | read in full: no bugs |
 | `test/lockfile.test.js` | 65 | machine-clean |
 | `test/login.test.js` | 409 | read in full: no bugs |
-| `test/mac-controls.test.js` | 274 | machine-clean |
-| `test/memory.test.js` | 253 | machine-clean |
+| `test/mac-controls.test.js` | 274 | read in full: no bugs |
+| `test/memory.test.js` | 253 | read in full: no bugs |
 | `test/minicpm.test.js` | 103 | machine-clean |
 | `test/motion.test.js` | 126 | machine-clean |
 | `test/music-core.test.js` | 97 | machine-clean |
