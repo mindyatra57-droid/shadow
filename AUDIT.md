@@ -361,6 +361,19 @@ are run one after the other with nothing else in flight.
     still in the page, and by the app's own test suite with the analytics tests
     gone.
 
+48. Installing an app by its exact name never installed it. The step after an
+    exact `winget search --exact --id` decides whether the package was found by
+    looking for the word "Installer" in the output, and winget's search output
+    never contains that word - it is a name, id, version and source. So every
+    correct id fell through to the broad search, the app answered "I found
+    these, which one?" with a list, and nothing was installed however exact the
+    request was. The check now looks for the row that carries the id, which is
+    what a match actually looks like. The test that covered this pinned a fake
+    search output containing "Installer", a line winget does not print, so it
+    passed while the feature could not work; the fake is now real output, and a
+    second test covers an exact search that finds nothing. (Found reading
+    `app/system.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -832,11 +845,11 @@ cannot kill them again.
 | File | Lines | Status |
 | --- | ---: | --- |
 | `app/abilities.js` | 302 | read in full, nothing to fix |
-| `app/ai.js` | 210 | machine-clean |
+| `app/ai.js` | 210 | read in full, no bug found |
 | `app/android.js` | 268 | read in full, no bug found |
 | `app/animate.js` | 309 | read in full, one bug fixed (41) |
 | `app/app-map.js` | 142 | machine-clean |
-| `app/apps.js` | 206 | machine-clean |
+| `app/apps.js` | 206 | read in full, no bug found |
 | `app/attachments.js` | 293 | read: zip reader and read(); no other bug |
 | `app/audio.js` | 20 | machine-clean |
 | `app/bar-bounds.js` | 55 | machine-clean |
@@ -884,7 +897,7 @@ cannot kill them again.
 | `app/explorer.js` | 437 | read in full, nothing to fix |
 | `app/files.js` | 288 | read in full |
 | `app/gateway-url.js` | 65 | machine-clean |
-| `app/gemini-wire.js` | 213 | machine-clean |
+| `app/gemini-wire.js` | 213 | read in full, no bug found |
 | `app/gemini.js` | 748 | read in full, no bug in this file |
 | `app/gnome.js` | 318 | read in full, nothing to fix |
 | `app/headless/approve.js` | 92 | machine-clean |
@@ -972,8 +985,8 @@ cannot kill them again.
 | `app/studio.js` | 174 | read in full, one bug fixed (35) |
 | `app/study-apps.js` | 406 | read in full, one bug fixed (36) |
 | `app/study-preload.js` | 19 | machine-clean |
-| `app/system.js` | 205 | machine-clean |
-| `app/task-files.js` | 205 | machine-clean |
+| `app/system.js` | 205 | read in full: 1 bug fixed (48) |
+| `app/task-files.js` | 205 | read in full; the Windows file-picker path cannot be exercised here, nothing found |
 | `app/terminal-core.js` | 153 | machine-clean |
 | `app/terminal-preload.js` | 20 | machine-clean |
 | `app/terminal-window.js` | 384 | read in full, nothing to fix |

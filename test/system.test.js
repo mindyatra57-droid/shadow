@@ -54,17 +54,40 @@ test("a failure is reported, not thrown", async () => {
   assert.equal(text, "Could not read the drives.");
 });
 
-test("an exact winget id installs, silence installs nothing", async () => {
+test("an exact winget id installs", async () => {
   const calls = [];
   const exec = async (cmd, args) => {
     calls.push(args.join(" "));
-    if (args[0] === "search") return { stdout: "Name Id Version\nFoo Foo.Bar 1.2\nInstaller" };
+    // What winget search really prints: a header, a rule, then the row. The
+    // old fake carried the word "Installer", which real output never has, and
+    // so it hid a check that could not recognise its own match.
+    if (args[0] === "search")
+      return {
+        stdout:
+          "Name      Id       Version\n" +
+          "--------------------------------\n" +
+          "Foo       Foo.Bar  1.2.0\n",
+      };
     return { stdout: "Successfully installed" };
   };
   const result = await installApp("Foo.Bar", { platform: "win32", exec });
   assert.equal(result.ok, true);
   assert.match(result.text, /is installed/);
   assert.match(calls[1], /^install --id Foo\.Bar --exact/);
+});
+
+test("an exact search that finds nothing installs nothing", async () => {
+  const calls = [];
+  const exec = async (cmd, args) => {
+    calls.push(args.join(" "));
+    if (args[0] === "search")
+      return { stdout: "Name Id Version\n----------------\n" };
+    return { stdout: "Successfully installed" };
+  };
+  const result = await installApp("Foo.Bar", { platform: "win32", exec });
+  assert.equal(result.ok, false);
+  assert.match(result.text, /No package found/);
+  assert.ok(!calls.some((call) => call.startsWith("install")));
 });
 
 test("an ambiguous name returns choices and installs nothing", async () => {

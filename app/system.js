@@ -99,7 +99,21 @@ async function installApp(name, { platform = process.platform, exec = run } = {}
       exec,
       60000,
     );
-    if (!/\bInstaller\b|No package found/i.test(stdout) || /No package found/i.test(stdout)) {
+    // winget search prints a header, a rule, then one row per package, and the
+    // package is there when a row carries its id. The check here used to look
+    // for the word "Installer", which this output never contains, so an exact
+    // match always fell through to the "which one?" list and nothing was ever
+    // installed from a correct id.
+    const rows = String(stdout || "")
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line && !/^-+$/.test(line));
+    const exact = rows.some((line) =>
+      line
+        .split(/\s+/)
+        .some((cell) => cell.toLowerCase() === wanted.toLowerCase()),
+    );
+    if (!exact || /No package found/i.test(stdout)) {
       const broad = await winget(
         ["search", wanted, "--accept-source-agreements", "--disable-interactivity"],
         exec,
