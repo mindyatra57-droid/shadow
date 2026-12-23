@@ -1275,7 +1275,7 @@ cannot kill them again.
 | `test/gemini.test.js` | 1266 | read in full: no bugs |
 | `test/gnome.test.js` | 461 | read in full: no bugs |
 | `test/headless-approve.test.js` | 101 | machine-clean |
-| `test/headless-capture.test.js` | 315 | machine-clean |
+| `test/headless-capture.test.js` | 315 | read in full: no bugs |
 | `test/headless-cli.test.js` | 1718 | read in full: 2 bugs fixed (57, 58) |
 | `test/headless-runner.test.js` | 463 | read in full: no bugs |
 | `test/hinglish.test.js` | 68 | machine-clean |
