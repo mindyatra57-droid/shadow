@@ -1307,7 +1307,7 @@ cannot kill them again.
 | `scripts/verify-sources.js` | 57 | read in full: no bugs |
 | `scripts/verify-update.js` | 30 | read in full: no bugs |
 | `scripts/whisper.js` | 68 | read in full: no bugs |
-| `test/abilities.test.js` | 239 | machine-clean |
+| `test/abilities.test.js` | 239 | read in full: no bugs |
 | `test/aim.test.js` | 224 | machine-clean |
 | `test/analytics.test.js` | 76 | machine-clean |
 | `test/android.test.js` | 108 | machine-clean |
@@ -1355,7 +1355,7 @@ cannot kill them again.
 | `test/input-guard.test.js` | 336 | read in full: no bugs |
 | `test/inspect.test.js` | 96 | machine-clean |
 | `test/jiwa.test.js` | 73 | machine-clean |
-| `test/keyboard-approval.test.js` | 211 | machine-clean |
+| `test/keyboard-approval.test.js` | 211 | read in full: no bugs |
 | `test/knowledge.test.js` | 225 | read in full: no bugs |
 | `test/language-guides.test.js` | 136 | machine-clean |
 | `test/languages.test.js` | 163 | machine-clean |
