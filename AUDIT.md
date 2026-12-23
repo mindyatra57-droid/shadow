@@ -1253,7 +1253,7 @@ cannot kill them again.
 | `scripts/check-gemini-pause.js` | 183 | read in full: 1 bug fixed (66) |
 | `scripts/check-gemini.js` | 115 | machine-clean |
 | `scripts/check-gnome.js` | 128 | read in full: no bugs |
-| `scripts/check-languages.js` | 103 | machine-clean |
+| `scripts/check-languages.js` | 103 | read in full: no bugs |
 | `scripts/check-links.js` | 44 | machine-clean |
 | `scripts/check-live-voice.js` | 193 | read in full: no bugs |
 | `scripts/check-llama.js` | 56 | machine-clean |
@@ -1271,7 +1271,7 @@ cannot kill them again.
 | `scripts/check-study-apps.js` | 214 | read in full: 1 bug fixed (65) |
 | `scripts/check-update-ui.js` | 120 | machine-clean |
 | `scripts/check-whisper.js` | 97 | machine-clean |
-| `scripts/check-window-tasks.js` | 108 | machine-clean |
+| `scripts/check-window-tasks.js` | 108 | read in full: no bugs |
 | `scripts/costs.js` | 146 | machine-clean |
 | `scripts/demo-previews.js` | 35 | machine-clean |
 | `scripts/design-screens.js` | 123 | machine-clean |
