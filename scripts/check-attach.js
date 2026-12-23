@@ -7,7 +7,38 @@ const path = require("node:path");
 
 app.commandLine.appendSwitch("no-sandbox");
 app.disableHardwareAcceleration();
-app.setPath("userData", fs.mkdtempSync(path.join(os.tmpdir(), "shadow-attach-")));
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), "shadow-attach-"));
+app.setPath("userData", profile);
+// The bar talks to this stub instead of the real app. It is written here rather
+// than left in /tmp: a check that only runs where somebody once left a file is
+// not a check, and the audit pass trusts this one's answer.
+const preload = path.join(profile, "bar-preload.js");
+fs.writeFileSync(
+  preload,
+  `const { contextBridge, ipcRenderer } = require("electron");
+const handlers = {};
+contextBridge.exposeInMainWorld("sky", {
+  on: (name, fn) => {
+    handlers[name] = fn;
+  },
+  fire: (name, ...args) => handlers[name] && handlers[name](...args),
+  send: (name, ...args) => ipcRenderer.send("audit:call", name, args),
+  invoke: async (name) => {
+    if (name === "copyError") return { ok: true, chars: 120 };
+    if (name === "settings")
+      return { platform: "win32", provider: "gemini", language: "auto", voice: true };
+    if (name === "pickFiles")
+      return [
+        { path: "/tmp/att/bundle.zip", name: "bundle.zip", size: 376, kind: "zip" },
+        { path: "/tmp/att/photo.png", name: "photo.png", size: 70, kind: "png" },
+      ];
+    return null;
+  },
+});
+`,
+);
+const shots = "/tmp/audit";
+fs.mkdirSync(shots, { recursive: true });
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const sent = [];
@@ -19,7 +50,7 @@ app.whenReady().then(async () => {
     show: true,
     backgroundColor: "#111318",
     webPreferences: {
-      preload: "/tmp/audit/bar-preload.js",
+      preload,
       sandbox: false,
       contextIsolation: true,
       nodeIntegration: false,
@@ -38,7 +69,7 @@ app.whenReady().then(async () => {
   await wait(500);
   out.chips = await run("[...document.querySelectorAll('#chips .chip span')].map(n=>n.textContent)");
   out.chipsHidden = await run("document.getElementById('chips').hidden");
-  fs.writeFileSync("/tmp/audit/attach-chips.png", (await win.webContents.capturePage()).toPNG());
+  fs.writeFileSync(path.join(shots, "attach-chips.png"), (await win.webContents.capturePage()).toPNG());
   await run("document.querySelector('#chips .chip').click()");
   await wait(300);
   out.afterRemove = await run("[...document.querySelectorAll('#chips .chip span')].map(n=>n.textContent)");
@@ -48,7 +79,7 @@ app.whenReady().then(async () => {
   out.sent = sent.filter((call) => call[0] === "command");
   out.promptAfter = await run("document.getElementById('prompt').value");
   // The copy-error action the bar offers when something fails.
-  await run("window.sky.fire('ui', 'copyError', { path: '/tmp/audit/last-error.txt' })");
+  await run("window.sky.fire('ui', 'copyError', { path: '" + shots + "/last-error.txt' })");
   await wait(400);
   await run("window.sky.fire('ui', 'secret', { mode: 'set' })");
   await wait(300);

@@ -3,6 +3,9 @@ const { app, BrowserWindow } = require("electron");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+// Screenshots land here; the folder is made rather than assumed, so the
+// check runs on a machine that has never run it before.
+fs.mkdirSync("/tmp/audit", { recursive: true });
 
 app.commandLine.appendSwitch("no-sandbox");
 app.disableHardwareAcceleration();

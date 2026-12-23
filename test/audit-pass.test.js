@@ -50,3 +50,21 @@ test("the study check needs its run to finish cleanly, not just its label", () =
   assert.match(source, /if \(text\.status !== 0\)/);
   assert.match(source, /fail\("study", "the check ended with "/);
 });
+
+test("a check brings what it needs instead of finding it in /tmp", () => {
+  const dir = path.join(__dirname, "..", "scripts");
+  const attach = fs.readFileSync(path.join(dir, "check-attach.js"), "utf8");
+  // This one used a preload that existed only on the machine where it was first
+  // run, so anywhere else it tested nothing and reported a failed launch.
+  assert.doesNotMatch(attach, /\/tmp\/audit\/bar-preload\.js/);
+  assert.match(attach, /const preload = path\.join\(profile, "bar-preload\.js"\)/);
+  assert.match(attach, /fs\.mkdirSync\(shots, \{ recursive: true \}\)/);
+  for (const name of ["check-overlay.js", "audit-explorer.js", "audit-windows.js"]) {
+    const source = fs.readFileSync(path.join(dir, name), "utf8");
+    assert.match(
+      source,
+      /fs\.mkdirSync\("\/tmp\/audit", \{ recursive: true \}\)/,
+      name + " writes screenshots into a folder it never makes",
+    );
+  }
+});

@@ -554,6 +554,16 @@ pass that now refuses to lie about itself.
     The empty one is gone, with a line saying where the real proof lives.
     (Found reading it against how the pass reads it.)
 
+68. Two checks only worked on the machine where someone had once left a file in
+    `/tmp`. `check-attach.js` loaded its stand-in preload from `/tmp/audit`, which
+    is in no repository, so anywhere else the bar had no bridge, the check threw,
+    and the pass would have reported a failed launch - or, if the throw had been
+    swallowed, an empty answer read as a pass. It writes its own preload now.
+    The four scripts that save screenshots into `/tmp/audit` also make that
+    folder instead of assuming it. Proved by moving `/tmp/audit` away and running
+    the pass: PASS, 1,248 tests, 0 failing, with the attach and overlay checks
+    both running. (Found reading `scripts/check-attach.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -1236,13 +1246,13 @@ cannot kill them again.
 | `scripts/check-analytics.js` | 38 | machine-clean |
 | `scripts/check-apps.js` | 153 | read in full: no bugs |
 | `scripts/check-artifacts.js` | 185 | read in full: 1 bug fixed (67) |
-| `scripts/check-attach.js` | 63 | machine-clean |
+| `scripts/check-attach.js` | 63 | read in full: 1 bug fixed (68) |
 | `scripts/check-chatgpt-mic.js` | 93 | machine-clean |
 | `scripts/check-chatgpt.js` | 75 | machine-clean |
 | `scripts/check-dependencies.js` | 29 | machine-clean |
 | `scripts/check-gemini-pause.js` | 183 | read in full: 1 bug fixed (66) |
 | `scripts/check-gemini.js` | 115 | machine-clean |
-| `scripts/check-gnome.js` | 128 | machine-clean |
+| `scripts/check-gnome.js` | 128 | read in full: no bugs |
 | `scripts/check-languages.js` | 103 | machine-clean |
 | `scripts/check-links.js` | 44 | machine-clean |
 | `scripts/check-live-voice.js` | 193 | read in full: no bugs |
@@ -1251,8 +1261,8 @@ cannot kill them again.
 | `scripts/check-lockfile.js` | 83 | machine-clean |
 | `scripts/check-music.js` | 97 | machine-clean |
 | `scripts/check-offline-ui.js` | 68 | machine-clean |
-| `scripts/check-overlay.js` | 53 | machine-clean |
-| `scripts/check-owner-mode.js` | 124 | machine-clean |
+| `scripts/check-overlay.js` | 53 | read in full: 1 bug fixed (68) |
+| `scripts/check-owner-mode.js` | 124 | read in full: no bugs |
 | `scripts/check-owner-panel-ui.js` | 46 | machine-clean |
 | `scripts/check-playlist.js` | 65 | machine-clean |
 | `scripts/check-save-formats.js` | 64 | machine-clean |
