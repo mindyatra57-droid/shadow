@@ -167,3 +167,75 @@ test("every way of writing this computer's own address is refused", () => {
   for (const host of ["example.com", "8.8.8.8", "172.32.0.1", "172.15.0.1"])
     assert.equal(web.isOwnAddress(host), false, host);
 });
+
+test("every spelling of a local address is refused, not just the dotted one", () => {
+  // The resolver reads all of these as this computer; the old guard read only
+  // the four-part dotted form, so the rest walked past it.
+  for (const host of [
+    "2130706433",
+    "0x7f000001",
+    "0177.0.0.1",
+    "127.1",
+    "127.0.1",
+    "3232235777",
+    "[::ffff:7f00:1]",
+    "0:0:0:0:0:0:0:1",
+  ])
+    assert.equal(web.isOwnAddress(host), true, host);
+  for (const host of ["[::ffff:8.8.8.8]", "[2606:4700::1111]", "example.com", "8.8.8.8"])
+    assert.equal(web.isOwnAddress(host), false, host);
+});
+
+test("a page that redirects onto this computer is stopped at the hop", async () => {
+  const hops = [];
+  const fetchImpl = async (url) => {
+    hops.push(String(url));
+    return {
+      ok: false,
+      status: 302,
+      headers: {
+        get: (name) => (name === "location" ? "http://2130706433/admin" : null),
+      },
+      text: async () => "",
+    };
+  };
+  await assert.rejects(
+    () => web.page("https://example.com/", { fetchImpl }),
+    /own addresses/,
+  );
+  assert.equal(hops.length, 1, "nothing past the refusal is fetched");
+});
+
+test("a redirect to a public page is followed, and a loop is refused", async () => {
+  const hops = [];
+  const fetchImpl = async (url) => {
+    hops.push(String(url));
+    if (hops.length === 1)
+      return {
+        ok: false,
+        status: 301,
+        headers: { get: () => "/moved" },
+        text: async () => "",
+      };
+    return {
+      ok: true,
+      status: 200,
+      headers: { get: () => null },
+      text: async () => "<title>Moved</title><p>here</p>",
+    };
+  };
+  const out = await web.page("https://example.com/start", { fetchImpl });
+  assert.equal(out.title, "Moved");
+  assert.deepEqual(hops, ["https://example.com/start", "https://example.com/moved"]);
+
+  const round = async (url) => ({
+    ok: false,
+    status: 302,
+    headers: { get: () => String(url).endsWith("/a") ? "/b" : "/a" },
+    text: async () => "",
+  });
+  await assert.rejects(
+    () => web.page("https://example.com/a", { fetchImpl: round }),
+    /kept sending me/,
+  );
+});

@@ -112,6 +112,72 @@ function titleOf(html) {
   return match ? decode(match[1]) : "";
 }
 
+// An IPv4 address in any spelling a resolver accepts: 127.0.0.1, 127.1,
+// 2130706433, 0x7f000001, 0177.0.0.1. The old check read only the four-part
+// dotted form, so every other spelling walked past it: "http://2130706433/" is
+// this computer to the resolver and was a public name to the guard.
+function ipv4Of(text) {
+  const parts = String(text || "").split(".");
+  if (parts.length < 1 || parts.length > 4) return null;
+  const values = [];
+  for (const part of parts) {
+    if (/^0x[0-9a-f]+$/i.test(part)) values.push(parseInt(part.slice(2), 16));
+    else if (/^0[0-7]+$/.test(part)) values.push(parseInt(part, 8));
+    else if (/^\d+$/.test(part)) values.push(Number(part));
+    else return null;
+  }
+  const last = values.pop();
+  if (values.some((value) => value > 255)) return null;
+  if (!Number.isFinite(last) || last >= 256 ** (4 - values.length)) return null;
+  let number = last;
+  values.forEach((value, index) => (number += value * 256 ** (3 - index)));
+  if (!Number.isFinite(number)) return null;
+  return [
+    Math.floor(number / 16777216) % 256,
+    Math.floor(number / 65536) % 256,
+    Math.floor(number / 256) % 256,
+    number % 256,
+  ];
+}
+
+// The eight groups of an IPv6 address, however it was written: a trailing
+// dotted IPv4 becomes two groups, and "::" is filled with zeros.
+function ipv6Groups(text) {
+  let host = String(text || "").split("%")[0];
+  const dotted = /^(.*:)(\d+\.\d+\.\d+\.\d+)$/.exec(host);
+  if (dotted) {
+    const v4 = ipv4Of(dotted[2]);
+    if (!v4) return null;
+    host =
+      dotted[1] +
+      ((v4[0] << 8) | v4[1]).toString(16) +
+      ":" +
+      ((v4[2] << 8) | v4[3]).toString(16);
+  }
+  const halves = host.split("::");
+  if (halves.length > 2) return null;
+  const head = halves[0] ? halves[0].split(":") : [];
+  const tail = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  const fill = 8 - head.length - tail.length;
+  if (halves.length === 1 ? head.length !== 8 : fill < 0) return null;
+  const groups = [...head, ...Array(Math.max(fill, 0)).fill("0"), ...tail];
+  const values = [];
+  for (const group of groups) {
+    if (!/^[0-9a-f]{1,4}$/i.test(group)) return null;
+    values.push(parseInt(group, 16));
+  }
+  return values.length === 8 ? values : null;
+}
+
+function ownIPv4([a, b]) {
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  return false;
+}
+
 // This computer, and the network around it: loopback, private ranges, the
 // link-local metadata address and IPv6 in its several spellings. A page reader
 // that says it will not read the machine's own addresses has to mean it.
@@ -122,38 +188,67 @@ function isOwnAddress(hostname) {
     .replace(/^\[|\]$/g, "");
   if (!host) return false;
   if (host === "localhost" || host.endsWith(".localhost")) return true;
-  // An IPv4 address written the way IPv6 carries it.
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(host);
-  const address = mapped ? mapped[1] : host;
-  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(address);
-  if (v4) {
-    const [a, b] = [Number(v4[1]), Number(v4[2])];
-    if (a === 0 || a === 10 || a === 127) return true;
-    if (a === 169 && b === 254) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 192 && b === 168) return true;
-    if (a === 100 && b >= 64 && b <= 127) return true;
-    return false;
+  if (!host.includes(":")) {
+    const v4 = ipv4Of(host);
+    return v4 ? ownIPv4(v4) : false;
   }
-  if (host === "::1" || host === "::") return true;
-  if (/^f[cd][0-9a-f]{2}:/.test(host)) return true;
-  if (/^fe[89ab][0-9a-f]:/.test(host)) return true;
+  const groups = ipv6Groups(host);
+  if (!groups) return false;
+  // An IPv4 address carried inside IPv6, in either notation.
+  if (groups.slice(0, 5).every((group) => group === 0) && groups[5] === 0xffff)
+    return ownIPv4([
+      groups[6] >> 8,
+      groups[6] & 255,
+      groups[7] >> 8,
+      groups[7] & 255,
+    ]);
+  if (groups.slice(0, 7).every((group) => group === 0) && groups[7] <= 1)
+    return true; // :: and ::1
+  if ((groups[0] & 0xfe00) === 0xfc00) return true; // fc00::/7
+  if ((groups[0] & 0xffc0) === 0xfe80) return true; // fe80::/10
   return false;
 }
 
+// A page that sends the reader somewhere else is followed by hand, one hop at
+// a time, because the check above only ever saw the address it was given: a
+// public page that answered "302 Location: http://127.0.0.1/admin" was followed
+// straight onto this computer. Each hop is now checked the same way the first
+// address was.
+const MAX_HOPS = 5;
+
 async function request(url, { fetchImpl = fetch, signal } = {}) {
   const stop = signal || AbortSignal.timeout(TIMEOUT);
-  const response = await fetchImpl(url, {
-    redirect: "follow",
-    signal: stop,
-    headers: {
-      "User-Agent": AGENT,
-      Accept: "text/html,application/xhtml+xml",
-      "Accept-Language": "en-IN,en;q=0.9,hi;q=0.8",
-    },
-  });
-  if (!response.ok) throw Error("That page answered " + response.status + ".");
-  return await response.text();
+  let target = url;
+  for (let hop = 0; hop <= MAX_HOPS; hop++) {
+    const response = await fetchImpl(target, {
+      redirect: "manual",
+      signal: stop,
+      headers: {
+        "User-Agent": AGENT,
+        Accept: "text/html,application/xhtml+xml",
+        "Accept-Language": "en-IN,en;q=0.9,hi;q=0.8",
+      },
+    });
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers?.get?.("location");
+      if (!location) throw Error("That page answered " + response.status + ".");
+      let next;
+      try {
+        next = new URL(location, target);
+      } catch {
+        throw Error("That page sent me to an address I cannot read.");
+      }
+      if (!/^https?:$/.test(next.protocol))
+        throw Error("I only read http and https addresses.");
+      if (isOwnAddress(next.hostname))
+        throw Error("I do not read this computer's own addresses.");
+      target = next.href;
+      continue;
+    }
+    if (!response.ok) throw Error("That page answered " + response.status + ".");
+    return await response.text();
+  }
+  throw Error("That page kept sending me somewhere else.");
 }
 
 // A query, as pages he can ask about next.

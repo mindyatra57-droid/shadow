@@ -31,7 +31,7 @@ pass that now refuses to lie about itself.
 
 ## Totals
 
-- 371 files, 81111 lines.
+- 371 files, 81278 lines.
 - Syntax errors: 0.
 - Modules that do not resolve: 0 in the app; 5 in tests that read upstream demo assets this build does not carry (those tests now skip with the reason named).
 - Duplicate top-level bindings: 0.
@@ -608,6 +608,21 @@ pass that now refuses to lie about itself.
     The name comes from brand.json now, and the test reads it from brand.json
     too, so a rebrand cannot split them. (Found in the same file.)
 
+76. The page reader's guard against this computer's own addresses could be
+    walked past three ways, in a file that says the guard "has to mean it". It
+    read only the four-part dotted form, so `http://2130706433/`,
+    `http://0x7f000001/`, `http://0177.0.0.1/`, `http://127.1/` and
+    `http://[::ffff:7f00:1]/` all reached loopback while the guard called them
+    public names. It also ran only on the address it was handed, so a public
+    page answering `302 Location: http://127.0.0.1/admin` was followed straight
+    onto the PC. And a full-length spelling of `::1` was not recognised at all.
+    Every spelling a resolver accepts is now read as the number it is, IPv6 is
+    parsed into its eight groups, and redirects are followed one hop at a time
+    with the same check on each, five hops at most. Proved by tests for each
+    spelling, for a redirect onto loopback (nothing past it is fetched), for a
+    redirect to a public page that must still be followed, and for a loop.
+    (Found reading `test/web.test.js`.)
+
 ## Rebrand leftovers seen while reading (for the rebrand sweep, not audit fixes)
 
 - `app/login.js` writes the Linux autostart entry with `Name=Opensky`,
@@ -646,6 +661,12 @@ pass that now refuses to lie about itself.
 - Owner mode is an app-level role with a password in the build. It is not
   OS-level security: anyone using an unlocked PC who knows the password can open
   it.
+
+- The page reader refuses this computer's own addresses in every spelling of
+  them, and on every redirect hop. It does not resolve a public-looking name
+  first, so a host whose DNS answer is a private address (a rebinding service)
+  is not refused before the request. Resolving every name would put a lookup in
+  front of each page and would have to be stubbed to keep the suite offline.
 
 ## Tooling notes
 
@@ -1290,7 +1311,7 @@ cannot kill them again.
 | `app/wake.js` | 77 | read in full |
 | `app/wave.js` | 93 | read in full, no bug found |
 | `app/wayland.js` | 129 | read in full; niri and Sway only, cannot be exercised here, nothing found |
-| `app/web.js` | 248 | read in full |
+| `app/web.js` | 248 | read in full: 1 bug fixed (76) |
 | `app/whatsapp/index.js` | 25 | read in full, no bug found |
 | `app/whatsapp/src/action.js` | 80 | read in full, no bug found |
 | `app/whatsapp/src/browser.js` | 56 | read in full, no bug found |
@@ -1347,7 +1368,7 @@ cannot kill them again.
 | `scripts/check-window-tasks.js` | 108 | read in full: no bugs |
 | `scripts/costs.js` | 146 | read in full: no bugs |
 | `scripts/demo-previews.js` | 35 | machine-clean |
-| `scripts/design-screens.js` | 123 | machine-clean |
+| `scripts/design-screens.js` | 123 | read in full: no bugs |
 | `scripts/design.js` | 137 | read in full: no bugs |
 | `scripts/figures.js` | 208 | read in full: no bugs |
 | `scripts/jiwa-check.js` | 199 | read in full: no bugs |
@@ -1382,7 +1403,7 @@ cannot kill them again.
 | `test/approval.test.js` | 462 | read in full: no bugs |
 | `test/apps-command.test.js` | 247 | read in full: no bugs |
 | `test/apps-windows.test.js` | 324 | read in full: no bugs |
-| `test/attachments.test.js` | 120 | machine-clean |
+| `test/attachments.test.js` | 120 | read in full: no bugs |
 | `test/bar-bounds.test.js` | 114 | machine-clean |
 | `test/bar-preview.test.js` | 466 | read in full: no bugs |
 | `test/benchmarks.test.js` | 76 | machine-clean |
@@ -1426,10 +1447,10 @@ cannot kill them again.
 | `test/language-guides.test.js` | 136 | read in full: no bugs |
 | `test/languages.test.js` | 163 | read in full: no bugs |
 | `test/light.test.js` | 28 | machine-clean |
-| `test/links.test.js` | 126 | machine-clean |
+| `test/links.test.js` | 126 | read in full: no bugs |
 | `test/linux-controls.test.js` | 249 | read in full: no bugs |
 | `test/linux.test.js` | 134 | read in full: no bugs |
-| `test/local-services.test.js` | 124 | machine-clean |
+| `test/local-services.test.js` | 124 | read in full: no bugs |
 | `test/local-vision.test.js` | 385 | read in full: no bugs |
 | `test/local.test.js` | 366 | read in full: no bugs |
 | `test/lockfile.test.js` | 65 | machine-clean |
@@ -1438,7 +1459,7 @@ cannot kill them again.
 | `test/mac-controls.test.js` | 274 | read in full: no bugs |
 | `test/memory.test.js` | 253 | read in full: no bugs |
 | `test/minicpm.test.js` | 103 | machine-clean |
-| `test/motion.test.js` | 126 | machine-clean |
+| `test/motion.test.js` | 126 | read in full: no bugs |
 | `test/music-core.test.js` | 97 | machine-clean |
 | `test/network.test.js` | 62 | machine-clean |
 | `test/notes-core.test.js` | 48 | machine-clean |
@@ -1488,7 +1509,7 @@ cannot kill them again.
 | `test/video.test.js` | 137 | read in full: no bugs |
 | `test/wake.test.js` | 116 | machine-clean |
 | `test/wayland.test.js` | 205 | read in full: no bugs |
-| `test/web.test.js` | 126 | machine-clean |
+| `test/web.test.js` | 126 | read in full: no bugs |
 | `test/whisper.test.js` | 241 | read in full: no bugs |
 | `test/window-lifecycle.test.js` | 153 | read in full: no bugs |
 | `test/windows-apps.test.js` | 192 | read in full: no bugs |
