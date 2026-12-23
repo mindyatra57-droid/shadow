@@ -23,6 +23,12 @@ also needs the machine to itself: on a single-core machine it can take twice as
 long when it starts straight after the test suite, which is why the two passes
 are run one after the other with nothing else in flight.
 
+## What this audit can and cannot claim
+
+Zero bugs is the goal I am working to, not a state anyone can certify for
+80,000 lines; what I can show is every file read, every fix named, and a
+pass that now refuses to lie about itself.
+
 ## Totals
 
 - 366 files, 80456 lines.
@@ -508,6 +514,21 @@ are run one after the other with nothing else in flight.
     failure fails the pass now, a missing summary fails it, and a test pins the
     tolerance out of the file. Proved by running the pass: 1,245 tests, 0
     failing, PASS. (Found reading `scripts/audit-pass.js`.)
+
+63. The owner-mode check had a path that had never run. If that check printed no
+    result, the pass reported the failure through a name that does not exist in
+    that block, so instead of "the window did not start" it would have thrown a
+    ReferenceError. It cannot print PASS - a crash exits non-zero - but the
+    reason is lost, and the one place that decides green carried a line nobody
+    had ever executed. It names the check and the launch's own error now.
+    (Found re-reading `scripts/audit-pass.js` as audited code.)
+64. Two checks were being run three times on every healthy pass and reported as
+    failures to start. The pass judged a window launch by whether it printed a
+    marked result line, but the save-format and study checks answer in prose, so
+    their successful launches looked like missed starts: three launches each,
+    and a warning line identical to a real one. Each script now says for itself
+    whether it answered. The next pass relaunched only the explorer, which
+    genuinely missed its start. (Found the same way.)
 
 ## Known limitations of the packaged app (not bugs to fix)
 
@@ -1185,7 +1206,7 @@ cannot kill them again.
 | `scripts/audit-editor-drift.js` | 32 | machine-clean |
 | `scripts/audit-explorer.js` | 91 | machine-clean |
 | `scripts/audit-ops.js` | 45 | machine-clean |
-| `scripts/audit-pass.js` | 295 | read in full: 1 bug fixed (62) |
+| `scripts/audit-pass.js` | 400 | read in full: 3 bugs fixed (62, 63, 64) |
 | `scripts/audit-windows.js` | 89 | machine-clean |
 | `scripts/brand.js` | 188 | machine-clean |
 | `scripts/check-analytics.js` | 38 | machine-clean |

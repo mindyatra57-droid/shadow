@@ -77,10 +77,14 @@ function evidence(run) {
 const ranOutOfTime = (run) =>
   run.signal === "SIGTERM" ||
   Boolean(run.error && /ETIMEDOUT|timed? ?out/i.test(run.error));
-function electron(script, timeout = 120000) {
+// A script that reports in prose rather than a marked line says for itself
+// whether the launch produced its answer. Judging those two by marked() alone
+// launched them three times on every healthy pass and printed a warning that
+// read exactly like a real missed start.
+function electron(script, timeout = 120000, answered = marked) {
   let run = launch(script, timeout);
   let tries = 1;
-  while (!marked(run) && tries < 3 && !ranOutOfTime(run)) {
+  while (!answered(run) && tries < 3 && !ranOutOfTime(run)) {
     spawnSync(
       process.execPath,
       ["-e", "setTimeout(() => {}, 1500)"],
@@ -202,7 +206,11 @@ if (want("1")) {
 // 5. saving a drawing as PNG and as JPEG
 if (want("1")) {
   ran.push("check-save-formats");
-  const text = electron("check-save-formats.js");
+  const text = electron(
+    "check-save-formats.js",
+    120000,
+    (run) => /"format": "png"/.test(run.all) && /"format": "jpeg"/.test(run.all),
+  );
   if (!/"format": "png"[\s\S]*?"exists": true/.test(text.all)) fail("save", "no PNG on disk");
   if (!/"format": "jpeg"[\s\S]*?"exists": true/.test(text.all)) fail("save", "no JPEG on disk");
 }
@@ -249,7 +257,7 @@ if (want("1")) {
     { cwd: root, encoding: "utf8", timeout: 30000 },
   );
   const result = marked(out.stdout || "");
-  if (!result) fail("owner mode", missed(text));
+  if (!result) fail("owner mode", "the check printed no result: " + (out.stderr || "").trim().slice(0, 200));
   else {
     const portfolio = "https://dhairy-portfolio.vercel.app/";
     const instagram = "https://www.instagram.com/webdeveloper1108";
@@ -378,7 +386,11 @@ if (want("1")) {
 // 7. reading, notes and cards in their windows
 if (want("1")) {
   ran.push("check-study-apps");
-  const text = electron("check-study-apps.js");
+  const text = electron(
+    "check-study-apps.js",
+    120000,
+    (run) => /cards from page/.test(run.all) && /reader open again/.test(run.all),
+  );
   // This one writes words rather than a marked line. A launch that said none of
   // them is the environment failing, and says so; a launch that said some of
   // them is the app failing, and names which part.
