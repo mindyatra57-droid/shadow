@@ -5,6 +5,7 @@ const { createServer } = require("node:net");
 const { join } = require("node:path");
 const { setTimeout: delay } = require("node:timers/promises");
 const { wave } = require("./speech");
+const brand = require("./brand-data");
 
 // scripts/whisper.js builds these files for the installer.
 const model = "ggml-base-q5_1.bin";
@@ -51,7 +52,7 @@ class PackagedServer {
   }
   // Resolves to the address of a server that has already proved it works.
   start() {
-    if (this.closed) return Promise.reject(Error("Opensky is closing."));
+    if (this.closed) return Promise.reject(Error(brand.name + " is closing."));
     if (this.url) return Promise.resolve(this.url);
     this.starting ??= this.launch().finally(() => (this.starting = null));
     return this.starting;
@@ -70,11 +71,11 @@ class PackagedServer {
           this.programs = this.programs.slice(1);
       }
     }
-    throw failure ?? Error("Opensky is closing.");
+    throw failure ?? Error(brand.name + " is closing.");
   }
   async open(program) {
     const port = await freePort();
-    if (this.closed) throw Error("Opensky is closing.");
+    if (this.closed) throw Error(brand.name + " is closing.");
     // Web pages can send requests to a local port, so the path is a secret.
     const path = "/" + randomBytes(16).toString("hex");
     const url = "http://127.0.0.1:" + port + path;

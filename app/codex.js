@@ -10,6 +10,7 @@ const { instructions, withOwner } = require("./realtime");
 const { Speech, noTranscript } = require("./speech");
 const { takeProviderEnvironment } = require("./providers");
 const { connectorPath } = require("./connector");
+const brand = require("./brand-data");
 
 function command() {
   const own = connectorPath();
@@ -40,7 +41,9 @@ function command() {
     if (win && existsSync(js)) return ["node.exe", [js]];
   }
   throw Error(
-    "Sign in with ChatGPT in Settings first. Opensky adds the Codex CLI for you.",
+    "Sign in with ChatGPT in Settings first. " +
+      brand.name +
+      " adds the Codex CLI for you.",
   );
 }
 
@@ -219,7 +222,7 @@ class Subscription {
   }
   async start() {
     if (!(await this.server.account()))
-      throw Error("Sign in with ChatGPT in Jiwa Settings.");
+      throw Error("Sign in with ChatGPT in " + brand.name + " Settings.");
     const { data } = await this.server.request("model/list");
     const models = require("./providers").codexModels(data);
     if (this.closed) return;

@@ -460,6 +460,19 @@ are run one after the other with nothing else in flight.
     known instant reads 10:00 and files under the local day. (Found reading
     `app/notes.js`.)
 
+57. The command line's safety message named a product that does not exist. When
+    a batch would have typed into the terminal that is running this app, the
+    refusal read "This would type into the terminal running Opensky. Nothing
+    was sent." - printed straight to stderr by a program that never goes
+    through the page rename. It now takes the name from the brand data, the
+    same as the approval prompt. Proved by the test that reads the real message
+    from a run. (Found reading `test/headless-cli.test.js`, which pinned the old
+    wording.)
+58. The same leak in the speech server: "Opensky is closing." was thrown when a
+    request arrived while the app was shutting down, and a thrown message is
+    shown as written. It takes the name from the brand data now. (Found while
+    fixing 57.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -1229,7 +1242,7 @@ cannot kill them again.
 | `test/gnome.test.js` | 461 | machine-clean |
 | `test/headless-approve.test.js` | 101 | machine-clean |
 | `test/headless-capture.test.js` | 315 | machine-clean |
-| `test/headless-cli.test.js` | 1718 | machine-clean |
+| `test/headless-cli.test.js` | 1718 | read in full: 2 bugs fixed (57, 58) |
 | `test/headless-runner.test.js` | 463 | machine-clean |
 | `test/hinglish.test.js` | 68 | machine-clean |
 | `test/i18n.test.js` | 158 | machine-clean |

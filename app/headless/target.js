@@ -2,6 +2,7 @@
 // move the pointer while answering. So a guarded batch is bound to what was on
 // screen when the prompt appeared, and only runs once that is back.
 const { setTimeout: sleep } = require("node:timers/promises");
+const brand = require("../brand-data");
 
 const pointer = (a) => a.includes("click") || a === "scroll";
 const keyboard = (a) => a === "type" || a === "press";
@@ -128,7 +129,9 @@ async function bindTarget(steps, screen, { signal, review = true } = {}) {
           );
         if (answered === window)
           throw Error(
-            "Paused · This would type into the terminal running Opensky. Nothing was sent.",
+            "Paused · This would type into the terminal running " +
+              brand.name +
+              ". Nothing was sent.",
           );
       }
       for (let waited = false; ; waited = true) {
