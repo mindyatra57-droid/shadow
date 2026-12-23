@@ -651,6 +651,15 @@ pass that now refuses to lie about itself.
   impersonate. They are identifiers, not display strings, and both ends are in
   this repository, so the sweep can rename them - it has to change all three
   places at once or the panel stops answering.
+- The environment variables the app reads still carry the old name:
+  `OPENSKY_CUSTOM_API_KEY`, `OPENSKY_CUSTOM_BASE_URL` and `OPENSKY_MODEL`
+  (`app/providers.js`, `app/realtime.js`), and one translated error sentence
+  names two of them to the person: "Unlock the system key store or set both
+  OPENSKY_CUSTOM_BASE_URL and OPENSKY_CUSTOM_API_KEY." That sentence is read on
+  screen, so it is the most visible leftover after the login autostart entry.
+  The sweep should accept `SHADOW_*` first and keep reading the old names as a
+  fallback, then change the sentence in all three translation tables at once
+  (`app/i18n.js`) and the delete list in `scripts/screenshots.js` with it.
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -1379,7 +1388,7 @@ cannot kill them again.
 | `scripts/pointing.js` | 28 | read in full: no bugs |
 | `scripts/post.js` | 147 | read in full: no bugs |
 | `scripts/results.js` | 128 | read in full: no bugs |
-| `scripts/screenshots.js` | 116 | machine-clean |
+| `scripts/screenshots.js` | 116 | read in full: no bugs |
 | `scripts/sequence.js` | 79 | machine-clean |
 | `scripts/shopping-gif.js` | 67 | machine-clean |
 | `scripts/smoke-controls.js` | 153 | read in full: no bugs |
@@ -1397,18 +1406,18 @@ cannot kill them again.
 | `test/abilities.test.js` | 239 | read in full: no bugs |
 | `test/aim.test.js` | 224 | read in full: no bugs |
 | `test/analytics.test.js` | 76 | machine-clean |
-| `test/android.test.js` | 108 | machine-clean |
+| `test/android.test.js` | 108 | read in full: no bugs |
 | `test/animate.test.js` | 149 | read in full: no bugs |
 | `test/app-map.test.js` | 51 | machine-clean |
 | `test/approval.test.js` | 462 | read in full: no bugs |
 | `test/apps-command.test.js` | 247 | read in full: no bugs |
 | `test/apps-windows.test.js` | 324 | read in full: no bugs |
 | `test/attachments.test.js` | 120 | read in full: no bugs |
-| `test/bar-bounds.test.js` | 114 | machine-clean |
+| `test/bar-bounds.test.js` | 114 | read in full: no bugs |
 | `test/bar-preview.test.js` | 466 | read in full: no bugs |
 | `test/benchmarks.test.js` | 76 | machine-clean |
 | `test/brand.test.js` | 194 | read in full: no bugs |
-| `test/canvas.test.js` | 109 | machine-clean |
+| `test/canvas.test.js` | 109 | read in full: no bugs |
 | `test/capabilities.test.js` | 51 | machine-clean |
 | `test/cards-core.test.js` | 94 | machine-clean |
 | `test/chat-completions.test.js` | 338 | read in full: no bugs |
@@ -1479,7 +1488,7 @@ cannot kill them again.
 | `test/preload.test.js` | 146 | read in full: no bugs |
 | `test/presence.test.js` | 78 | machine-clean |
 | `test/provider-environment.test.js` | 95 | machine-clean |
-| `test/pulse.test.js` | 114 | machine-clean |
+| `test/pulse.test.js` | 114 | read in full: no bugs |
 | `test/queue.test.js` | 69 | machine-clean |
 | `test/reader-core.test.js` | 189 | read in full: no bugs |
 | `test/realtime.test.js` | 344 | read in full: no bugs |
@@ -1490,7 +1499,7 @@ cannot kill them again.
 | `test/setup-window.test.js` | 48 | machine-clean |
 | `test/setup.test.js` | 280 | read in full: no bugs |
 | `test/shortcuts.test.js` | 503 | read in full: no bugs |
-| `test/sketch.test.js` | 108 | machine-clean |
+| `test/sketch.test.js` | 108 | read in full: no bugs |
 | `test/studio-save.test.js` | 42 | machine-clean |
 | `test/study-apps.test.js` | 68 | machine-clean |
 | `test/subscription.test.js` | 527 | read in full: no bugs |
@@ -1507,7 +1516,7 @@ cannot kill them again.
 | `test/verify-programs.test.js` | 54 | machine-clean |
 | `test/verify-sources.test.js` | 68 | machine-clean |
 | `test/video.test.js` | 137 | read in full: no bugs |
-| `test/wake.test.js` | 116 | machine-clean |
+| `test/wake.test.js` | 116 | read in full: no bugs |
 | `test/wayland.test.js` | 205 | read in full: no bugs |
 | `test/web.test.js` | 126 | read in full: no bugs |
 | `test/whisper.test.js` | 241 | read in full: no bugs |
