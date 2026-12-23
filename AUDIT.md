@@ -1243,7 +1243,7 @@ cannot kill them again.
 | `test/app-map.test.js` | 51 | machine-clean |
 | `test/approval.test.js` | 462 | read in full: no bugs |
 | `test/apps-command.test.js` | 247 | machine-clean |
-| `test/apps-windows.test.js` | 324 | machine-clean |
+| `test/apps-windows.test.js` | 324 | read in full: no bugs |
 | `test/attachments.test.js` | 120 | machine-clean |
 | `test/bar-bounds.test.js` | 114 | machine-clean |
 | `test/bar-preview.test.js` | 466 | read in full: no bugs |
@@ -1253,7 +1253,7 @@ cannot kill them again.
 | `test/capabilities.test.js` | 51 | machine-clean |
 | `test/cards-core.test.js` | 94 | machine-clean |
 | `test/chat-completions.test.js` | 338 | read in full: no bugs |
-| `test/chat-stream.test.js` | 320 | machine-clean |
+| `test/chat-stream.test.js` | 320 | read in full: no bugs |
 | `test/codex-environment.test.js` | 53 | machine-clean |
 | `test/codex-protocol.test.js` | 228 | machine-clean |
 | `test/connections.test.js` | 216 | machine-clean |
@@ -1323,7 +1323,7 @@ cannot kill them again.
 | `test/queue.test.js` | 69 | machine-clean |
 | `test/reader-core.test.js` | 189 | machine-clean |
 | `test/realtime.test.js` | 344 | read in full: no bugs |
-| `test/recover.test.js` | 322 | machine-clean |
+| `test/recover.test.js` | 322 | read in full: no bugs |
 | `test/rollback.test.js` | 188 | machine-clean |
 | `test/self-update.test.js` | 145 | machine-clean |
 | `test/serve.test.js` | 233 | machine-clean |
