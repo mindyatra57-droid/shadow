@@ -334,6 +334,17 @@ are run one after the other with nothing else in flight.
     it is resolved. Proved by a test that opens with no path. (Found reading
     `app/editor-window.js`.)
 
+46. Searching the notes page could replace the list with an older search's
+    answer, and clear the note open in the editor on the way through. Every
+    keystroke in the search box starts a search and the answer comes back
+    later, so two searches can land out of order; the slower, older answer was
+    written over the list the person was now looking at, and because the open
+    note was not in that older answer, the editor's title and text were wiped
+    with it. Only the answer to the latest search is allowed to change
+    anything now. Proved by a test that runs two searches, answers the newer
+    one first, then the older one, and fails if the older answer is applied.
+    (Found reading `app/notes-page.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -887,7 +898,7 @@ cannot kill them again.
 | `app/native.js` | 301 | read in full, nothing to fix |
 | `app/network.js` | 80 | read in full, no bug found |
 | `app/notes-core.js` | 110 | read in full, no bug found |
-| `app/notes-page.js` | 227 | machine-clean |
+| `app/notes-page.js` | 227 | read in full: 1 bug fixed (46) |
 | `app/notes-window.js` | 137 | read in full, nothing to fix |
 | `app/notes.js` | 88 | machine-clean |
 | `app/on-device.js` | 182 | read in full, nothing to fix |
@@ -906,7 +917,7 @@ cannot kill them again.
 | `app/pdf.js` | 217 | read in full |
 | `app/permissions.js` | 130 | machine-clean |
 | `app/plan.js` | 221 | machine-clean |
-| `app/pointing.js` | 262 | machine-clean |
+| `app/pointing.js` | 262 | read in full, no bug found |
 | `app/preload.js` | 44 | machine-clean |
 | `app/presence.js` | 256 | read in full, no bug found |
 | `app/providers.js` | 305 | read in full, nothing to fix |
@@ -965,9 +976,9 @@ cannot kill them again.
 | `app/whatsapp/test/limiter.test.js` | 52 | machine-clean |
 | `app/whatsapp/test/service.test.js` | 363 | machine-clean |
 | `app/whisper.js` | 192 | machine-clean |
-| `app/window-control.js` | 228 | machine-clean |
+| `app/window-control.js` | 228 | read in full; Windows and macOS only, cannot be exercised here, nothing found |
 | `app/windows-apps.js` | 141 | machine-clean |
-| `app/workflows.js` | 236 | machine-clean |
+| `app/workflows.js` | 236 | read in full, no bug found |
 | `scripts/assets.js` | 15 | machine-clean |
 | `scripts/audit-code.js` | 117 | read in full |
 | `scripts/audit-editor-drift.js` | 32 | machine-clean |

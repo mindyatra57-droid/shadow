@@ -11,6 +11,7 @@ const state = {
   title: "",
   text: "",
   dirty: false,
+  search: 0,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -180,7 +181,15 @@ window.NOTES = {
       if (act === "find") {
         state.query = String(command.text || "");
         if (!window.studyBridge) return { ok: false, reason: "Searching needs the app window." };
+        // A search runs on every keystroke and its answer comes back later, so
+        // two searches can land out of order: the slower, older answer would
+        // replace the list the person is now looking at, and could clear the
+        // note open in the editor on its way through. Only the answer to the
+        // latest search is allowed to do anything.
+        const seq = ++state.search;
         const found = await window.studyBridge.notesLoad(state.query);
+        if (seq !== state.search)
+          return { ok: true, stale: true, notes: state.notes.length };
         state.notes = found || [];
         if (!selected()) {
           state.selected = 0;
