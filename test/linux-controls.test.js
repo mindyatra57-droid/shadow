@@ -10,6 +10,22 @@ const env = {
 };
 const platform = "linux";
 
+// The helper script the adapter would run, captured instead of run.
+function helperScript() {
+  let script = "";
+  const exec = (command, args, options, done) => {
+    script = args[args.indexOf("-c") + 1];
+    done(null, "null");
+    return { stdin: { on() {}, end() {} } };
+  };
+  const adapter = createAdapter({
+    platform,
+    env: { ...env, HOME: "/tmp" },
+    exec,
+  });
+  return adapter.snapshot().then(() => script);
+}
+
 test("Linux requires X11, a session bus and an uncancelled request", async () => {
   let started = 0;
   const exec = () => {
@@ -246,3 +262,21 @@ test(
     assert.deepEqual(errors, []);
   },
 );
+
+test("the helper knows this app's own window under every name it has had", async () => {
+  const script = await helperScript();
+  const brand = require("../app/brand-data");
+  const list = JSON.parse(/^OWN = (\[.*\])$/m.exec(script)[1]);
+  const wanted = [brand.name, ...(brand.legacyNames || [])].map((name) =>
+    name.toLowerCase(),
+  );
+  assert.deepEqual(list, wanted, "the names come from the brand, not a literal");
+  assert.equal(list.includes("shadow"), true);
+  assert.equal(list.includes("opensky"), true);
+  // The comparison that the rename made dead is gone, and the process check
+  // that used to be the only one left is untouched.
+  assert.equal(/'opensky' in/.test(script), false);
+  assert.match(script, /pid == os\.getppid\(\)/);
+  assert.match(script, /ours\(\*list\(win\.get_wm_class\(\) or \(\)\)\)/);
+  assert.match(script, /ours\(prop\(app, 'Name'\)\)/);
+});

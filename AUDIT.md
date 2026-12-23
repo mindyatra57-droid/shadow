@@ -296,6 +296,21 @@ are run one after the other with nothing else in flight.
     older test that pinned the broken expression was loosened to what it was
     really checking. (Found reading `app/animate.js`.)
 
+42. The Linux helper no longer recognised this app's own window. Two of its
+    three guards against reading the app's own window back to it looked for the
+    old name: the window class and the accessibility name were compared against
+    "opensky", which nothing carries any more, so those two guards had been
+    dead since the rename and the app's own window was kept out only by the
+    process-id check above them. One guard doing the work of three, and the two
+    dead ones would have stayed dead through any later rename. The names now
+    come from the brand itself, so the check covers the name the build has now
+    and every name it has had, and a future rename keeps it alive. The
+    process-id check is untouched. Both names are matched rather than the old
+    one replaced, because a copy can still be running under either name and the
+    guard must hold for both. Proved by a test that reads the helper the adapter
+    would run and fails against the old comparison. (Found reading
+    `app/controls/linux.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -735,11 +750,10 @@ undone.
 nothing but the display, and it resolves a control again itself rather than
 trusting a caller's object path, refuses a coordinate click as a fallback,
 never asks for a window title, a field value or any text, and refuses a control
-that something else is stacked over. Noted, not fixed, and it is rebrand work:
-two places in the helper recognise this app's own windows by the old name
-(`'opensky' in ...` on the window class and on the accessibility name). Those
-comparisons no longer match anything, so the app's own window is excluded only
-by the process id check above them, which does still hold.
+that something else is stacked over. The two guards in the helper that
+recognise this app's own window by name were dead after the rename; that is
+fixed as 42 above, and the names now come from the brand so a later rename
+cannot kill them again.
 
 ## Open, from the machine pass
 

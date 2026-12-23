@@ -1,4 +1,13 @@
 const { execFile } = require("node:child_process");
+const brand = require("../brand-data");
+
+// This app's own windows, under every name the build has had: a copy can be
+// running under the name it has now or an older one, and either way its own
+// window must never come back to it as if it were another app's. Kept out of
+// the helper by name so a later rename cannot leave a dead comparison behind.
+const ownNames = [brand.name, ...(brand.legacyNames || [])]
+  .filter((name) => typeof name === "string" && name)
+  .map((name) => name.toLowerCase());
 
 // Optional system bindings (python3-dbus and python3-xlib). Use the AT-SPI
 // wire protocol directly so an object is identified by its unique bus owner
@@ -21,6 +30,13 @@ ACTIVE = 1 << 1
 VISIBLE = (1 << 25) | (1 << 30)  # showing and visible
 ENABLED = (1 << 8) | (1 << 24)   # enabled and sensitive
 EXCLUDED = (1 << 6) | (1 << 7) | (1 << 15) | (1 << 27)  # defunct, editable, iconified, stale
+OWN = ${JSON.stringify(ownNames)}
+
+def ours(*values):
+    # Our own window, whatever it is called. A false match only means the app
+    # refuses to control that window, which is the safe way to be wrong.
+    return any(name in str(value or '').casefold() for value in values for name in OWN)
+
 PRIVATE = re.compile(r'@|://|www\.|(?:\d[ -]?){6}|[\w+=/-]{24}|\b(?:sk-|gh[pousr]_|xox[baprs]-)|'
                      r'\b(?:bearer|otp|password|passcode|secret|token|api[ _-]?key|verification code)\b', re.I)
 
@@ -35,7 +51,7 @@ def focused():
     wid = xproperty(root, '_NET_ACTIVE_WINDOW', Xatom.WINDOW)
     win = x.create_resource_object('window', wid)
     pid = xproperty(win, '_NET_WM_PID', Xatom.CARDINAL)
-    if pid <= 1 or pid == os.getppid() or any('opensky' in s.casefold() for s in win.get_wm_class() or ()):
+    if pid <= 1 or pid == os.getppid() or ours(*list(win.get_wm_class() or ())):
         return None
     focus = x.get_input_focus().focus
     for _ in range(8):
@@ -84,7 +100,7 @@ def active_window(pid):
                                   's', (app[0],), timeout=0.15)
         if owner != pid:
             continue
-        if 'opensky' in prop(app, 'Name').casefold():
+        if ours(prop(app, 'Name')):
             return None
         for win in children(app):
             if win[0] == app[0] and state(win) & ACTIVE and call(win, 'GetRole') in WINDOWS:
