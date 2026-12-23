@@ -15,7 +15,11 @@ belonged to; a launch that printed its answer is never retried, so a wrong
 answer cannot be re-rolled into a pass. A launch that never answers is reported
 as an environment failure with its exit status and the first line it printed,
 never as a pass. Added after the file-window check silently returned nothing
-twice in a row; this is audit tooling, not an app bug.
+twice in a row; this is audit tooling, not an app bug. A launch that runs out of
+time is not retried, so a hang costs one timeout and not three. The window pass
+also needs the machine to itself: on a single-core machine it can take twice as
+long when it starts straight after the test suite, which is why the two passes
+are run one after the other with nothing else in flight.
 
 ## Totals
 
