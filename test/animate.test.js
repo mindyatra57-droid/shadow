@@ -66,7 +66,13 @@ test("moving text slides in from the side asked for", () => {
     from: "bottom",
     seconds: 4,
   });
-  assert.match(bottom[bottom.indexOf("-vf") + 1], /y=-th\+mod|y=.*mod/);
+  // It rises from below the frame, centred across it. The old pattern ended in
+  // `y=.*mod`, which a sideways animation with a fixed y matched too, so this
+  // passed even when "bottom" behaved like "left".
+  const rising = bottom[bottom.indexOf("-vf") + 1];
+  assert.match(rising, /x=\(w-tw\)\/2/);
+  assert.match(rising, /:y=h-mod\(t\*/);
+  assert.doesNotMatch(rising, /x=-tw\+mod/);
 });
 
 test("text that contains filter syntax is escaped, not executed", () => {

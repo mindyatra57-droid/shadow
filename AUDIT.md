@@ -382,21 +382,6 @@ pass that now refuses to lie about itself.
     second test covers an exact search that finds nothing. (Found reading
     `app/system.js`.)
 
-## Rebrand leftovers seen while reading (for the rebrand sweep, not audit fixes)
-
-- `app/login.js` writes the Linux autostart entry with `Name=Opensky`,
-  `Icon=opensky` and the file name `opensky.desktop`, and two error sentences
-  name the old product ("Opensky could not enable start at login."). This one
-  is a real gap rather than a sweep detail: it is written by the main process,
-  so the runtime rename in `i18n.branded` never touches it, and the desktop's
-  startup list shows the old name. The two sentences are translated through
-  `tr`, so they already read "Shadow" at runtime; the entry's `Name=` does not.
-- The same file's `X-Opensky-Managed=true` marker is a working identifier, not
-  a display string: it is how the app recognises an autostart entry as its own.
-  Renaming it would make every existing entry foreign and leave it behind, so
-  the sweep must leave it alone.
-- `app/ai.js`'s header comment still says "The services Opensky works with".
-
 49. The terminal prompt shortened a folder that only shared the home folder's
     first letters. Any folder whose path started with the home path was shown
     as if it were inside it: with the home folder `C:\Users\Dan`, the folder
@@ -586,6 +571,37 @@ pass that now refuses to lie about itself.
     Both ask about the file a rollback would actually keep now, so a refused or
     tampered installer left on disk fails the test. (Found reading
     `test/rollback.test.js`.)
+
+72. The test for text sliding in from the bottom could pass on the animation
+    that slides in from the left. Its pattern ended in a second alternative,
+    `y=.*mod`, which matches any filter whose `y=` comes before an unrelated
+    `mod(` - including the sideways animation's fixed y followed by its
+    `x=-tw+mod(...)`, where nothing moves vertically at all. It asks for the
+    rising shape exactly now: centred across the frame, starting below it and
+    moving up, with no sideways x. The real filter passes the stricter check, so
+    no app code changed. (Found reading `test/animate.test.js`.)
+
+## Rebrand leftovers seen while reading (for the rebrand sweep, not audit fixes)
+
+- `app/login.js` writes the Linux autostart entry with `Name=Opensky`,
+  `Icon=opensky` and the file name `opensky.desktop`, and two error sentences
+  name the old product ("Opensky could not enable start at login."). This one
+  is a real gap rather than a sweep detail: it is written by the main process,
+  so the runtime rename in `i18n.branded` never touches it, and the desktop's
+  startup list shows the old name. The two sentences are translated through
+  `tr`, so they already read "Shadow" at runtime; the entry's `Name=` does not.
+- The same file's `X-Opensky-Managed=true` marker is a working identifier, not
+  a display string: it is how the app recognises an autostart entry as its own.
+  Renaming it would make every existing entry foreign and leave it behind, so
+  the sweep must leave it alone.
+- `app/ai.js`'s header comment still says "The services Opensky works with".
+- `scripts/post.js` publishes the upstream author's article: it hardcodes
+  `github.com/saadkamal/opensky`, `saadkamal.github.io/opensky`, the byline
+  author "Saad Kamal", and links named "Opensky". It writes into
+  `docs/inside-opensky` and is documentation tooling, not shipped code, so it is
+  a sweep decision: either point it at this repository or delete the article
+  build. `scripts/figures.js`, which it calls, draws "How Opensky handles a
+  local command" and credits "MonstarX Studio" in the same figures.
 
 ## Known limitations of the packaged app (not bugs to fix)
 
@@ -1295,7 +1311,7 @@ cannot kill them again.
 | `scripts/check-update-ui.js` | 120 | read in full: no bugs |
 | `scripts/check-whisper.js` | 97 | read in full: no bugs |
 | `scripts/check-window-tasks.js` | 108 | read in full: no bugs |
-| `scripts/costs.js` | 146 | machine-clean |
+| `scripts/costs.js` | 146 | read in full: no bugs |
 | `scripts/demo-previews.js` | 35 | machine-clean |
 | `scripts/design-screens.js` | 123 | machine-clean |
 | `scripts/design.js` | 137 | machine-clean |
@@ -1306,7 +1322,7 @@ cannot kill them again.
 | `scripts/llama.js` | 43 | machine-clean |
 | `scripts/native-build.js` | 124 | read in full: no bugs |
 | `scripts/pointing.js` | 28 | read in full: no bugs |
-| `scripts/post.js` | 147 | machine-clean |
+| `scripts/post.js` | 147 | read in full: no bugs |
 | `scripts/results.js` | 128 | machine-clean |
 | `scripts/screenshots.js` | 116 | machine-clean |
 | `scripts/sequence.js` | 79 | machine-clean |
@@ -1327,7 +1343,7 @@ cannot kill them again.
 | `test/aim.test.js` | 224 | read in full: no bugs |
 | `test/analytics.test.js` | 76 | machine-clean |
 | `test/android.test.js` | 108 | machine-clean |
-| `test/animate.test.js` | 149 | machine-clean |
+| `test/animate.test.js` | 149 | read in full: no bugs |
 | `test/app-map.test.js` | 51 | machine-clean |
 | `test/approval.test.js` | 462 | read in full: no bugs |
 | `test/apps-command.test.js` | 247 | read in full: no bugs |
@@ -1352,7 +1368,7 @@ cannot kill them again.
 | `test/custom-gateway.test.js` | 220 | read in full: no bugs |
 | `test/deepseek.test.js` | 220 | read in full: no bugs |
 | `test/demo.test.js` | 61 | machine-clean |
-| `test/design.test.js` | 154 | machine-clean |
+| `test/design.test.js` | 154 | read in full: no bugs |
 | `test/desktop-demo.test.js` | 58 | machine-clean |
 | `test/desktop-tasks.test.js` | 234 | read in full: no bugs |
 | `test/early-transcription.test.js` | 267 | read in full: no bugs |
@@ -1402,7 +1418,7 @@ cannot kill them again.
 | `test/paint-core.test.js` | 129 | machine-clean |
 | `test/paste.test.js` | 238 | read in full: no bugs |
 | `test/pdf.test.js` | 99 | machine-clean |
-| `test/plan.test.js` | 150 | machine-clean |
+| `test/plan.test.js` | 150 | read in full: no bugs |
 | `test/pointing-pool.test.js` | 363 | read in full: no bugs |
 | `test/preload.test.js` | 146 | machine-clean |
 | `test/presence.test.js` | 78 | machine-clean |
@@ -1439,7 +1455,7 @@ cannot kill them again.
 | `test/wayland.test.js` | 205 | read in full: no bugs |
 | `test/web.test.js` | 126 | machine-clean |
 | `test/whisper.test.js` | 241 | read in full: no bugs |
-| `test/window-lifecycle.test.js` | 153 | machine-clean |
+| `test/window-lifecycle.test.js` | 153 | read in full: no bugs |
 | `test/windows-apps.test.js` | 192 | read in full: no bugs |
 | `test/windows-controls.test.js` | 308 | read in full: no bugs |
 | `test/windows-extended-keys.test.js` | 80 | machine-clean |
