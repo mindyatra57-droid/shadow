@@ -1314,7 +1314,7 @@ cannot kill them again.
 | `test/animate.test.js` | 149 | machine-clean |
 | `test/app-map.test.js` | 51 | machine-clean |
 | `test/approval.test.js` | 462 | read in full: no bugs |
-| `test/apps-command.test.js` | 247 | machine-clean |
+| `test/apps-command.test.js` | 247 | read in full: no bugs |
 | `test/apps-windows.test.js` | 324 | read in full: no bugs |
 | `test/attachments.test.js` | 120 | machine-clean |
 | `test/bar-bounds.test.js` | 114 | machine-clean |
@@ -1361,7 +1361,7 @@ cannot kill them again.
 | `test/languages.test.js` | 163 | machine-clean |
 | `test/light.test.js` | 28 | machine-clean |
 | `test/links.test.js` | 126 | machine-clean |
-| `test/linux-controls.test.js` | 249 | machine-clean |
+| `test/linux-controls.test.js` | 249 | read in full: no bugs |
 | `test/linux.test.js` | 134 | machine-clean |
 | `test/local-services.test.js` | 124 | machine-clean |
 | `test/local-vision.test.js` | 385 | read in full: no bugs |
@@ -1384,7 +1384,7 @@ cannot kill them again.
 | `test/owner.test.js` | 33 | machine-clean |
 | `test/paint-command.test.js` | 82 | machine-clean |
 | `test/paint-core.test.js` | 129 | machine-clean |
-| `test/paste.test.js` | 238 | machine-clean |
+| `test/paste.test.js` | 238 | read in full: no bugs |
 | `test/pdf.test.js` | 99 | machine-clean |
 | `test/plan.test.js` | 150 | machine-clean |
 | `test/pointing-pool.test.js` | 363 | read in full: no bugs |
