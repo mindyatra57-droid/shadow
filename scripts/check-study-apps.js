@@ -107,6 +107,17 @@ function scanned() {
   return Buffer.from(text, "latin1");
 }
 
+// Every step prints its answer, and a step that reports failure fails the run.
+// The audit pass reads these lines to decide the check passed, so a line that
+// only carries the label must not be able to stand in for a result.
+async function step(label, work) {
+  const answer = await work;
+  console.log(label + ":", JSON.stringify(answer));
+  if (answer && answer.ok === false)
+    throw Error(label + " failed: " + JSON.stringify(answer).slice(0, 300));
+  return answer;
+}
+
 app.whenReady().then(async () => {
   const Memory = require("../app/memory").Memory;
   const study = require("../app/study-apps");
@@ -139,62 +150,60 @@ app.whenReady().then(async () => {
 
   try {
     // 1. The reader opens a real PDF and shows its pages.
-    console.log("open:", JSON.stringify(await study.run({ action: "reader", op: "open", text: book }, context)));
+    await step("open", study.run({ action: "reader", op: "open", text: book }, context));
     await wait(600);
     const controls = await reader.controls();
     console.log("reader controls:", controls.length, controls.map((c) => c.act).join(","));
-    console.log("page 2:", JSON.stringify(await study.run({ action: "reader", op: "page", number: 2 }, context)));
-    console.log("find:", JSON.stringify(await study.run({ action: "reader", op: "find", text: "acceleration" }, context)));
+    await step("page 2", study.run({ action: "reader", op: "page", number: 2 }, context));
+    await step("find", study.run({ action: "reader", op: "find", text: "acceleration" }, context));
     await wait(300);
     fs.writeFileSync(path.join(out, "reader.png"), await reader.capture());
 
     // 2. A scan is refused in one sentence, not read as numbers.
+    // A scan is refused on purpose, so this one is printed and not treated as a
+    // failure of the run.
     console.log("scan:", JSON.stringify(await study.run({ action: "reader", op: "open", text: scan }, context)));
     await wait(600);
     fs.writeFileSync(path.join(out, "reader-scan.png"), await reader.capture());
 
     // 3. Notes: write one, find it, open it.
-    console.log("notes open:", JSON.stringify(await study.run({ action: "notepad", op: "open" }, context)));
-    console.log(
-      "note new:",
-      JSON.stringify(
-        await study.run(
-          {
-            action: "notepad",
-            op: "new",
-            name: "Physics test on Monday",
-            text:
-              "Newton's three laws are in chapter 4.\nMomentum questions come from the solved examples.\nAsk sir about the third law diagram.",
-          },
-          context,
-        ),
+    await step("notes open", study.run({ action: "notepad", op: "open" }, context));
+    await step(
+      "note new",
+      study.run(
+        {
+          action: "notepad",
+          op: "new",
+          name: "Physics test on Monday",
+          text:
+            "Newton's three laws are in chapter 4.\nMomentum questions come from the solved examples.\nAsk sir about the third law diagram.",
+        },
+        context,
       ),
     );
     await study.run({ action: "notepad", op: "new", name: "Fee reminder", text: "The term fee is due on Friday, pay by UPI." }, context);
-    console.log("notes find:", JSON.stringify(await study.run({ action: "notepad", op: "find", text: "momentum" }, context)));
+    await step("notes find", study.run({ action: "notepad", op: "find", text: "momentum" }, context));
     await wait(400);
     fs.writeFileSync(path.join(out, "notes.png"), await notes.capture());
 
     // 4. Cards from the page of the PDF, then a study session.
-    console.log("reader open again:", JSON.stringify(await study.run({ action: "reader", op: "open", text: book }, context)));
+    await step("reader open again", study.run({ action: "reader", op: "open", text: book }, context));
     await wait(400);
     await study.run({ action: "reader", op: "page", number: 2 }, context);
-    console.log("cards from page:", JSON.stringify(await study.run({ action: "reader", op: "cards" }, context)));
-    console.log("study:", JSON.stringify(await study.run({ action: "flashcards", op: "study" }, context)));
-    console.log("reveal:", JSON.stringify(await study.run({ action: "flashcards", op: "reveal" }, context)));
+    await step("cards from page", study.run({ action: "reader", op: "cards" }, context));
+    await step("study", study.run({ action: "flashcards", op: "study" }, context));
+    await step("reveal", study.run({ action: "flashcards", op: "reveal" }, context));
     await wait(300);
     fs.writeFileSync(path.join(out, "cards.png"), await cards.capture());
-    console.log("got it:", JSON.stringify(await study.run({ action: "flashcards", op: "got" }, context)));
+    await step("got it", study.run({ action: "flashcards", op: "got" }, context));
     // The maker panel: words pasted in, cards out, with no model in the middle.
-    console.log("maker open:", JSON.stringify(await cards.apply({ act: "maker" })));
-    console.log(
-      "made by hand:",
-      JSON.stringify(
-        await cards.apply({
-          act: "makeNow",
-          text: "Osmosis - water moving through a membrane. Photosynthesis - light turned into sugar.",
-        }),
-      ),
+    await step("maker open", cards.apply({ act: "maker" }));
+    await step(
+      "made by hand",
+      cards.apply({
+        act: "makeNow",
+        text: "Osmosis - water moving through a membrane. Photosynthesis - light turned into sugar.",
+      }),
     );
     await wait(300);
     fs.writeFileSync(path.join(out, "cards-made.png"), await cards.capture());

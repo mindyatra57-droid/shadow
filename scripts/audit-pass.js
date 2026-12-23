@@ -400,6 +400,11 @@ if (want("1")) {
   else {
     if (!said) fail("study", "the study apps did not run");
     if (!read) fail("study", "the reader did not open a PDF");
+    // Those two lines are printed with the answer, so they only mean something
+    // when the run finished cleanly: a step that reported failure ends it
+    // non-zero, and a run that died half way leaves no answer to read.
+    if (text.status !== 0)
+      fail("study", "the check ended with " + text.status + ": " + (text.err || "").trim().split("\n").slice(-1)[0]);
   }
 }
 

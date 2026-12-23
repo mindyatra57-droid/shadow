@@ -39,3 +39,14 @@ test("a launch is judged by the answer its own script prints", () => {
   // Every block that reports a missed start must name a launch it holds.
   assert.doesNotMatch(source, /fail\("owner mode", missed\(text\)\)/);
 });
+
+test("the study check needs its run to finish cleanly, not just its label", () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, "..", "scripts", "audit-pass.js"),
+    "utf8",
+  );
+  // The two lines it reads are printed with the answer, so a failed step that
+  // still printed its label would otherwise read as a pass.
+  assert.match(source, /if \(text\.status !== 0\)/);
+  assert.match(source, /fail\("study", "the check ended with "/);
+});

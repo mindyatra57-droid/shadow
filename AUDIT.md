@@ -530,6 +530,17 @@ pass that now refuses to lie about itself.
     whether it answered. The next pass relaunched only the explorer, which
     genuinely missed its start. (Found the same way.)
 
+65. The study check could pass on a run where a step failed. The pass decided it
+    by looking for the lines "cards from page" and "reader open again" in the
+    output, and the check prints those lines with the answer attached, before
+    anyone knows whether the answer says it worked. A reader that refused a PDF
+    printed "reader open again: {\"ok\":false,...}" and the pass read the label
+    and called it green. Every step in that check now fails the run when its
+    answer says it failed, and the pass also requires the run to end cleanly
+    rather than trusting the labels alone. Proved by running it: the check exits
+    zero on a good run, and the pass prints PASS with 1,248 tests, 0 failing.
+    (Found reading `scripts/check-study-apps.js` and how the pass reads it.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -1223,7 +1234,7 @@ cannot kill them again.
 | `scripts/check-links.js` | 44 | machine-clean |
 | `scripts/check-live-voice.js` | 193 | machine-clean |
 | `scripts/check-llama.js` | 56 | machine-clean |
-| `scripts/check-local.js` | 225 | machine-clean |
+| `scripts/check-local.js` | 225 | read in full: no bugs |
 | `scripts/check-lockfile.js` | 83 | machine-clean |
 | `scripts/check-music.js` | 97 | machine-clean |
 | `scripts/check-offline-ui.js` | 68 | machine-clean |
@@ -1232,9 +1243,9 @@ cannot kill them again.
 | `scripts/check-owner-panel-ui.js` | 46 | machine-clean |
 | `scripts/check-playlist.js` | 65 | machine-clean |
 | `scripts/check-save-formats.js` | 64 | machine-clean |
-| `scripts/check-scroll.js` | 217 | machine-clean |
+| `scripts/check-scroll.js` | 217 | read in full: no bugs |
 | `scripts/check-studio.js` | 84 | machine-clean |
-| `scripts/check-study-apps.js` | 214 | machine-clean |
+| `scripts/check-study-apps.js` | 214 | read in full: 1 bug fixed (65) |
 | `scripts/check-update-ui.js` | 120 | machine-clean |
 | `scripts/check-whisper.js` | 97 | machine-clean |
 | `scripts/check-window-tasks.js` | 108 | machine-clean |
