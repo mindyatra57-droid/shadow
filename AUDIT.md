@@ -1338,7 +1338,7 @@ cannot kill them again.
 | `test/demo.test.js` | 61 | machine-clean |
 | `test/design.test.js` | 154 | machine-clean |
 | `test/desktop-demo.test.js` | 58 | machine-clean |
-| `test/desktop-tasks.test.js` | 234 | machine-clean |
+| `test/desktop-tasks.test.js` | 234 | read in full: no bugs |
 | `test/early-transcription.test.js` | 267 | read in full: no bugs |
 | `test/editor-core.test.js` | 142 | machine-clean |
 | `test/explorer-core.test.js` | 170 | machine-clean |
@@ -1422,7 +1422,7 @@ cannot kill them again.
 | `test/wake.test.js` | 116 | machine-clean |
 | `test/wayland.test.js` | 205 | machine-clean |
 | `test/web.test.js` | 126 | machine-clean |
-| `test/whisper.test.js` | 241 | machine-clean |
+| `test/whisper.test.js` | 241 | read in full: no bugs |
 | `test/window-lifecycle.test.js` | 153 | machine-clean |
 | `test/windows-apps.test.js` | 192 | machine-clean |
 | `test/windows-controls.test.js` | 308 | read in full: no bugs |
