@@ -1334,7 +1334,7 @@ cannot kill them again.
 | `test/core.test.js` | 304 | read in full: no bugs |
 | `test/costs.test.js` | 19 | machine-clean |
 | `test/custom-gateway.test.js` | 220 | read in full: no bugs |
-| `test/deepseek.test.js` | 220 | machine-clean |
+| `test/deepseek.test.js` | 220 | read in full: no bugs |
 | `test/demo.test.js` | 61 | machine-clean |
 | `test/design.test.js` | 154 | machine-clean |
 | `test/desktop-demo.test.js` | 58 | machine-clean |
@@ -1393,7 +1393,7 @@ cannot kill them again.
 | `test/provider-environment.test.js` | 95 | machine-clean |
 | `test/pulse.test.js` | 114 | machine-clean |
 | `test/queue.test.js` | 69 | machine-clean |
-| `test/reader-core.test.js` | 189 | machine-clean |
+| `test/reader-core.test.js` | 189 | read in full: no bugs |
 | `test/realtime.test.js` | 344 | read in full: no bugs |
 | `test/recover.test.js` | 322 | read in full: no bugs |
 | `test/rollback.test.js` | 188 | machine-clean |
