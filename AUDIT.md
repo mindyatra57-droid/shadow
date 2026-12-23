@@ -16,7 +16,9 @@ answer cannot be re-rolled into a pass. A launch that never answers is reported
 as an environment failure with its exit status and the first line it printed,
 never as a pass. Added after the file-window check silently returned nothing
 twice in a row; this is audit tooling, not an app bug. A launch that runs out of
-time is not retried, so a hang costs one timeout and not three. The window pass
+time is not retried, so a hang costs one timeout and not three. A pass is never
+recorded green unless it actually launched a window and kept it up: a launch that
+finishes in seconds has failed (a missing display exits in two), not passed. The window pass
 also needs the machine to itself: on a single-core machine it can take twice as
 long when it starts straight after the test suite, which is why the two passes
 are run one after the other with nothing else in flight.
@@ -473,6 +475,15 @@ are run one after the other with nothing else in flight.
     shown as written. It takes the name from the brand data now. (Found while
     fixing 57.)
 
+59. The smoke script checked the Korean placeholder against the old name
+    spelled out by hand, while the Chinese rows built their expected string with
+    the app's own translate. The app rewrites the name in every language, so the
+    Korean row could never match: it expected "Opensky에 요청하세요…" from a bar
+    that shows "Shadow에 요청하세요…". The row uses translate like its neighbours
+    now. Proved by computing both strings, not by a smoke run - see the tooling
+    note on why the smoke harness stops before that point on this machine.
+    (Found reading `scripts/smoke.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -486,6 +497,14 @@ are run one after the other with nothing else in flight.
 
 ## Tooling notes
 
+- The developer smoke script (`npm run smoke`) cannot be run to completion on
+  this machine: it stops at "Timeout waiting for the setup window" a few
+  seconds in, before any of the checks below it. That is where the harness
+  waits for the first-run window to show, and it is not something the audit
+  changed - the same stop happens on an untouched checkout. Its checks are
+  therefore read and reasoned about line by line rather than observed green,
+  and a finding there is proved by computing the values it compares (see
+  finding 59) rather than by a passing run.
 - The audit runs in two passes: `node scripts/audit-pass.js 1`, then
   `node scripts/audit-pass.js 2`. The second pass stalled before printing its
   first check name twice, both times at about the two-minute mark, both times
@@ -1193,7 +1212,7 @@ cannot kill them again.
 | `scripts/smoke-setup.js` | 199 | machine-clean |
 | `scripts/smoke-wayland.js` | 123 | machine-clean |
 | `scripts/smoke-workflows.js` | 70 | machine-clean |
-| `scripts/smoke.js` | 1117 | machine-clean |
+| `scripts/smoke.js` | 1117 | read in full: 1 bug fixed (59) |
 | `scripts/start.js` | 21 | machine-clean |
 | `scripts/synthetic-speech.js` | 34 | machine-clean |
 | `scripts/verify-package.js` | 125 | machine-clean |
@@ -1238,7 +1257,7 @@ cannot kill them again.
 | `test/explorer-core.test.js` | 170 | machine-clean |
 | `test/files.test.js` | 130 | machine-clean |
 | `test/fixtures/ui-strings.js` | 65 | machine-clean |
-| `test/gemini.test.js` | 1266 | machine-clean |
+| `test/gemini.test.js` | 1266 | read in full: no bugs |
 | `test/gnome.test.js` | 461 | machine-clean |
 | `test/headless-approve.test.js` | 101 | machine-clean |
 | `test/headless-capture.test.js` | 315 | machine-clean |

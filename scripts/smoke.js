@@ -1067,7 +1067,7 @@ app
     }
     // The bar and its settings follow the language of the computer.
     for (const [locale, ask, language] of [
-      ["ko-KR", "Opensky에 요청하세요…", "ko"],
+      ["ko-KR", translate("ko", "Ask Opensky…"), "ko"],
       ["zh-Hans", translate("zh-Hans", "Ask Opensky…"), "zh-Hans"],
       ["zh-Hant", translate("zh-Hant", "Ask Opensky…"), "zh-Hant"],
     ]) {
