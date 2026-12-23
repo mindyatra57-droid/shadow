@@ -378,9 +378,11 @@ are run one after the other with nothing else in flight.
 
 - `app/login.js` writes the Linux autostart entry with `Name=Opensky`,
   `Icon=opensky` and the file name `opensky.desktop`, and two error sentences
-  name the old product ("Opensky could not enable start at login."). The name
-  in the entry is what a desktop's startup list shows, so it should come from
-  the brand data like every other display string.
+  name the old product ("Opensky could not enable start at login."). This one
+  is a real gap rather than a sweep detail: it is written by the main process,
+  so the runtime rename in `i18n.branded` never touches it, and the desktop's
+  startup list shows the old name. The two sentences are translated through
+  `tr`, so they already read "Shadow" at runtime; the entry's `Name=` does not.
 - The same file's `X-Opensky-Managed=true` marker is a working identifier, not
   a display string: it is how the app recognises an autostart entry as its own.
   Renaming it would make every existing entry foreign and leave it behind, so
@@ -882,7 +884,7 @@ cannot kill them again.
 | `app/coach.js` | 32 | machine-clean |
 | `app/codex.js` | 498 | read in full, nothing to fix |
 | `app/commands.js` | 1742 | read in full: 2 bugs fixed (22, 23) |
-| `app/connections.js` | 179 | machine-clean |
+| `app/connections.js` | 179 | read in full, no bug found |
 | `app/connector.js` | 139 | machine-clean |
 | `app/controls/answer.js` | 59 | machine-clean |
 | `app/controls/cost.js` | 213 | read in full, nothing to fix |
@@ -900,7 +902,7 @@ cannot kill them again.
 | `app/controls/windows.js` | 469 | JavaScript read in full; the embedded PowerShell/C# cannot be run here |
 | `app/controls/worker.js` | 24 | machine-clean |
 | `app/conversation.js` | 45 | machine-clean |
-| `app/curriculum.js` | 183 | machine-clean |
+| `app/curriculum.js` | 183 | read in full, no bug found |
 | `app/deepseek.js` | 34 | machine-clean |
 | `app/download.js` | 85 | read in full, nothing to fix |
 | `app/editor-core.js` | 428 | read in full, nothing to fix |
@@ -948,11 +950,11 @@ cannot kill them again.
 | `app/memory.js` | 407 | read in full, no bug found |
 | `app/menu-preload.js` | 9 | machine-clean |
 | `app/menu.js` | 52 | machine-clean |
-| `app/minicpm.js` | 176 | machine-clean |
+| `app/minicpm.js` | 176 | read in full, no bug found |
 | `app/motion.js` | 152 | machine-clean |
 | `app/music-core.js` | 198 | read in full, no bug found |
 | `app/music-preload.js` | 8 | machine-clean |
-| `app/music-window.js` | 189 | machine-clean |
+| `app/music-window.js` | 189 | read in full, no bug found |
 | `app/music.js` | 470 | read in full: 1 bug fixed (28) |
 | `app/native.js` | 301 | read in full, nothing to fix |
 | `app/network.js` | 80 | read in full, no bug found |
@@ -1009,9 +1011,9 @@ cannot kill them again.
 | `app/terminal-window.js` | 384 | read in full, nothing to fix |
 | `app/terminal.js` | 187 | read in full, nothing to fix |
 | `app/tokens.js` | 112 | machine-clean |
-| `app/trouble.js` | 173 | machine-clean |
+| `app/trouble.js` | 173 | read in full, no bug found |
 | `app/trustedrouter.js` | 35 | machine-clean |
-| `app/ui.js` | 182 | machine-clean |
+| `app/ui.js` | 182 | read in full, no bug found |
 | `app/updates.js` | 455 | read in full twice; the name it looks for is now shared with the rollback (39) |
 | `app/vector.js` | 199 | read in full, no bug found |
 | `app/vercel.js` | 62 | machine-clean |
