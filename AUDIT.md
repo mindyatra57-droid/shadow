@@ -484,6 +484,21 @@ are run one after the other with nothing else in flight.
     note on why the smoke harness stops before that point on this machine.
     (Found reading `scripts/smoke.js`.)
 
+60. Two more hand-written old names, in the smoke script's first-run walk: it
+    waited for the headings "Let Opensky hear you" and "Opensky is ready", both
+    of which the setup page writes through the app's own words and so shows as
+    "Shadow". They build the expected heading the same way now.
+    (Found reading `scripts/smoke-setup.js`.)
+61. The name had a second home in the code. `app/i18n.js` says the app's name
+    comes from the brand data, but in the main process, where there is no
+    `window.BRAND`, it fell back to the name typed into the file. A rebrand would
+    have reached every page and left the main process on the old name - the split
+    that finding 57 came from. Both the name and the list of earlier names come
+    from the brand data in either process now, and a page that somehow loads
+    without it keeps its source strings instead of being rewritten with an empty
+    name. A test fails if a name is typed into that file again.
+    (Found while fixing 60.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -1043,7 +1058,7 @@ cannot kill them again.
 | `app/helper.js` | 37 | read in full, no bug found |
 | `app/hinglish.js` | 305 | read in full, no bug found |
 | `app/hotkey.js` | 146 | read in full, no bug found |
-| `app/i18n.js` | 2382 | read in full: 2 bugs fixed (17, 18) |
+| `app/i18n.js` | 2382 | read in full: 3 bugs fixed (17, 18, 61) |
 | `app/input-guard.js` | 160 | read in full, no bug found |
 | `app/inspect.js` | 136 | read in full, no bug found |
 | `app/jiwa-commands.js` | 103 | read in full, no bug found |
@@ -1208,10 +1223,10 @@ cannot kill them again.
 | `scripts/screenshots.js` | 116 | machine-clean |
 | `scripts/sequence.js` | 79 | machine-clean |
 | `scripts/shopping-gif.js` | 67 | machine-clean |
-| `scripts/smoke-controls.js` | 153 | machine-clean |
-| `scripts/smoke-setup.js` | 199 | machine-clean |
-| `scripts/smoke-wayland.js` | 123 | machine-clean |
-| `scripts/smoke-workflows.js` | 70 | machine-clean |
+| `scripts/smoke-controls.js` | 153 | read in full: no bugs |
+| `scripts/smoke-setup.js` | 199 | read in full: 2 bugs fixed (60) |
+| `scripts/smoke-wayland.js` | 123 | read in full: no bugs |
+| `scripts/smoke-workflows.js` | 70 | read in full: no bugs |
 | `scripts/smoke.js` | 1117 | read in full: 1 bug fixed (59) |
 | `scripts/start.js` | 21 | machine-clean |
 | `scripts/synthetic-speech.js` | 34 | machine-clean |

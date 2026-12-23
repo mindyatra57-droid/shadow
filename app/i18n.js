@@ -2373,22 +2373,27 @@ function language(locale) {
     : "zh-Hans";
 }
 
-// The app's own name, in every language, from brand-data.js.
-let brandName =
-  (typeof window !== "undefined" && window.BRAND && window.BRAND.name) ||
-  "Shadow";
+// The app's own name, in every language, from brand-data.js: a page finds it on
+// window.BRAND, the main process reads the same generated file. Neither keeps a
+// copy of the name, so a rebrand reaches both without editing this file.
+function brandData() {
+  if (typeof window !== "undefined" && window.BRAND) return window.BRAND;
+  if (typeof require === "function") return require("./brand-data");
+  return null;
+}
+// A page that loaded i18n.js without brand-data.js keeps its source strings
+// rather than being rewritten with an empty name.
+let brandName = (brandData() || {}).name || null;
 function setBrandName(name) {
   // null switches branding off, for tests that assert the source strings.
   brandName = name === null ? null : String(name);
 }
 // Every name the app has carried, from brand-data.js in a window and from
 // brand.json in the main process.
-let legacyNames =
-  (typeof window !== "undefined" &&
-    window.BRAND &&
-    Array.isArray(window.BRAND.legacyNames) &&
-    window.BRAND.legacyNames) ||
-  ["Opensky", "Jiwa"];
+let legacyNames = (() => {
+  const names = (brandData() || {}).legacyNames;
+  return Array.isArray(names) && names.length ? names : ["Opensky", "Jiwa"];
+})();
 function setLegacyNames(list) {
   if (Array.isArray(list)) legacyNames = list.filter(Boolean);
 }

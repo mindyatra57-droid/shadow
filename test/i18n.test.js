@@ -130,6 +130,18 @@ test("the name is rewritten in the app's words, never in a value", () => {
     /^Shadow /,
   );
 });
+test("the name itself is read from the brand file, never copied into the code", () => {
+  const brand = require("../app/brand-data");
+  const source = fs.readFileSync(
+    path.join(__dirname, "..", "app", "i18n.js"),
+    "utf8",
+  );
+  // The main process has no window.BRAND, so it reads the same generated file a
+  // page does. A name typed here would survive a rebrand and split the two.
+  assert.ok(!source.includes(brand.name), "i18n.js keeps its own copy of the name");
+  assert.equal(translate("en", "Opensky is ready"), brand.name + " is ready");
+});
+
 test("no message hardcodes the name, so a rebrand reaches every language", () => {
   const brand = require("../app/brand-data");
   const { tables } = require("../app/i18n");
