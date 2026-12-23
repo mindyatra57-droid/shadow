@@ -8,7 +8,7 @@ If you find a security issue, please **do not open a public issue**. Send us a d
 
 ## How Jiwa protects you
 
-Usage analytics requires opt-in under Activity. The Google tag runs in a separate sandboxed session without a preload, Node access, device permissions or access to the dashboard. The main process sends only predefined event names and parameters. The public GA4 measurement ID is not a credential. No Measurement Protocol secret is shipped.
+Shadow sends no usage analytics at all: no Google tag, no measurement ID, no analytics window. Nothing about how the app is used leaves the computer except the requests to the AI provider the person chose.
 
 - API keys are encrypted with your operating system's secure storage and never stored in this repository.
 - Screen images and voice go only to the AI provider you choose, and only while a session is running.

@@ -81,7 +81,7 @@ In hands-free mode Shadow uploads and sends as soon as you ask, so name the reci
 
 ## Privacy and safety
 
-**Optional usage analytics** is off by default. On Windows and macOS, open **Activity → Share usage with Google Analytics** to opt in or out. Google receives a random browser identifier, device and network information, Shadow version, approximate active time and counts of app launches, commands, voice starts, provider categories and updates. The separate analytics window never receives your commands, API keys, screenshots, recordings or model responses. Turning this off stops future events and clears local analytics storage. It does not erase events already received by Google. See [Google's privacy policy](https://policies.google.com/privacy).
+**No usage analytics.** Shadow sends nothing about how you use it to Google or to anyone else. There is no analytics setting, because there is nothing to turn on.
 
 - **Your API key stays on your computer.** It is encrypted with your operating system's secure storage and never leaves your machine except to talk to the AI provider you chose. It is never part of this repository.
 - **Screen and voice** are sent only to your chosen AI provider, and only while a session is running. Close sensitive windows before you start.

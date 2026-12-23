@@ -672,10 +672,6 @@ function start(adapter) {
       await adapter.taskSetting(op, data, w);
       return state();
     }
-    if (op === "analytics" && typeof data === "boolean" && w.isFocused()) {
-      await adapter.setAnalytics(data);
-      return state();
-    }
     if (op === "scan" || op === "install" || op === "daily") {
       if (op === "daily" && typeof data === "boolean") adapter.daily(data);
       if (op === "scan") await adapter.scan();

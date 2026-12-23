@@ -23,7 +23,7 @@ are run one after the other with nothing else in flight.
 
 ## Totals
 
-- 368 files, 80429 lines.
+- 366 files, 80456 lines.
 - Syntax errors: 0.
 - Modules that do not resolve: 0 in the app; 5 in tests that read upstream demo assets this build does not carry (those tests now skip with the reason named).
 - Duplicate top-level bindings: 0.
@@ -345,6 +345,22 @@ are run one after the other with nothing else in flight.
     one first, then the older one, and fails if the older answer is applied.
     (Found reading `app/notes-page.js`.)
 
+47. The app's optional usage analytics sent to Google Analytics property
+    `G-HTC2XB1M3Q`, which came in with the upstream Jiwa import and belongs to
+    Jiwa's own Google account. The hidden page it loaded was titled "Jiwa
+    Desktop" as well. Nothing was sent unless the person ticked the analytics
+    box in Activity, but anyone who did tick it sent their usage to a property
+    this app's owner does not control, under another product's name. Decided
+    with the owner: the box comes out. Removed the analytics module, its hidden
+    window, its check script and its notes, the Settings card, the adapter
+    operation behind it, every event call in `main.js`, and the two documents
+    that described it; the README and SECURITY.md now say plainly that nothing
+    about usage is sent anywhere. The property id lived in the module, not in
+    `brand.json`, so there is nothing left for the rebrand script to carry.
+    Proved by the Settings page check, which now fails if the analytics card is
+    still in the page, and by the app's own test suite with the analytics tests
+    gone.
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -355,6 +371,20 @@ are run one after the other with nothing else in flight.
 - Owner mode is an app-level role with a password in the build. It is not
   OS-level security: anyone using an unlocked PC who knows the password can open
   it.
+
+## Tooling notes
+
+- The audit runs in two passes: `node scripts/audit-pass.js 1`, then
+  `node scripts/audit-pass.js 2`. The second pass stalled before printing its
+  first check name twice, both times at about the two-minute mark, both times
+  immediately after the first pass, and both times passed in 62 seconds when
+  run again by hand. A stall that only happens when it follows a pass that has
+  just told its own Electron to exit, and a clean run on its own, is launch
+  contention over the virtual display rather than a failing check. The second
+  pass now waits 8 seconds before its first launch, so the first pass has fully
+  released; a single run of both (`all`) waits the same at the join. That
+  settle is the standard path, and a stall is not something to clear by running
+  it again.
 
 ## Read and cleared
 
@@ -789,19 +819,6 @@ recognise this app's own window by name were dead after the rename; that is
 fixed as 42 above, and the names now come from the brand so a later rename
 cannot kill them again.
 
-## Open, needing a decision
-
-- `app/analytics.js` sends its events to Google Analytics property
-  `G-HTC2XB1M3Q`, which came in with the upstream Jiwa import and belongs to
-  Jiwa's own Google account, not to this app. The hidden page it loads is also
-  titled "Jiwa Desktop". Nothing is sent unless the person ticks the analytics
-  box in Settings, but a person who does tick it sends their usage to a
-  property the owner of this app does not control, under the upstream name.
-  Not changed here because the fix needs a value only Dhairy can supply (a
-  Google Analytics property of his own) or a decision to drop the box; the
-  options are his own GA4 measurement id in the brand data, or removing the
-  opt-in until he has one.
-
 ## Open, from the machine pass
 
 - `app/chat-stream.js`: 21 loose equality comparisons
@@ -816,7 +833,6 @@ cannot kill them again.
 | --- | ---: | --- |
 | `app/abilities.js` | 302 | read in full, nothing to fix |
 | `app/ai.js` | 210 | machine-clean |
-| `app/analytics.js` | 221 | read in full; open finding (upstream analytics property) |
 | `app/android.js` | 268 | read in full, no bug found |
 | `app/animate.js` | 309 | read in full, one bug fixed (41) |
 | `app/app-map.js` | 142 | machine-clean |

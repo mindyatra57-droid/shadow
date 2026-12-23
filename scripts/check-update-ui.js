@@ -24,8 +24,6 @@ app
       packaged: true,
       version: "0.5.0",
       daily: true,
-      analyticsSupported: true,
-      analyticsEnabled: false,
       provider: "local",
       wake: "off",
       windows: true,
@@ -34,7 +32,6 @@ app
     const calls = [];
     ipcMain.handle("jiwa:action", (_, op, data) => {
       calls.push([op, data]);
-      if (op === "analytics") d.analyticsEnabled = data;
       if (op === "routine") d.review = data ? "never" : "all";
       if (op === "chooseFile") d.taskFile = "test.png";
       if (op === "forgetFile") d.taskFile = null;
@@ -92,20 +89,10 @@ app
     }
     console.log("Routine controls and selected file display passed");
     await run('document.querySelector("nav [data-tab=history]").click()');
-    assert.ok(
-      await run(
-        '!document.querySelector("#analytics").checked && document.querySelector("#analytics").offsetWidth>0',
-      ),
+    assert.equal(
+      await run('document.querySelector("#analytics")'),
+      null,
     );
-    for (const enabled of [true, false]) {
-      await run('document.querySelector("#analytics").click()');
-      await new Promise((r) => setTimeout(r, 100));
-      assert.deepEqual(calls.at(-1), ["analytics", enabled]);
-      assert.equal(
-        await run('document.querySelector("#analytics").checked'),
-        enabled,
-      );
-    }
     assert.ok(
       await run(
         'document.querySelector("aside").scrollHeight <= document.querySelector("aside").clientHeight',

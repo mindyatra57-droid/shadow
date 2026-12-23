@@ -765,19 +765,6 @@ const permissionState = () =>
     driver.gnome,
   );
 const login = new Login({ app });
-const metrics = require("./analytics").analytics({
-  version: require("../package.json").version,
-  platform: process.platform,
-  save: (analytics) => write({ ...config, analytics }),
-  active: () =>
-    !!(
-      busy ||
-      voice ||
-      hub?.occupied() ||
-      ((hub?.window.isFocused() || bar?.isFocused()) &&
-        require("electron").powerMonitor.getSystemIdleTime() < 60)
-    ),
-});
 const updates = new Updates({
   tr,
   app,
@@ -818,7 +805,6 @@ let updateProgress = "";
 updates.changed = () => hub?.notify("updates");
 // An update that fails says so, once, with the version it was for.
 updates.problem = (text) => hub?.notify("error", text);
-updates.downloaded = () => metrics.send("update_downloaded");
 updates.announce = (version) => {
   if (!Notification.isSupported()) return;
   const notice = new Notification({
@@ -4028,7 +4014,6 @@ async function startListening(requested, automatic) {
   }
   voice = true;
   awaitingMic = true;
-  metrics.send("voice_started", provider());
   ui("busy", false);
   presence?.setToolTip(listeningTip());
   watchEscape();
@@ -4867,10 +4852,6 @@ async function run(input, attached = []) {
   }
   if (live) live.interrupt();
   else cancel();
-  metrics.send(
-    "command_started",
-    saved || step || !configured() ? "local" : provider(),
-  );
   watchEscape();
   clearTimeout(idleTimer);
   const token = epoch;
@@ -5150,11 +5131,6 @@ else
     } catch {
       console.warn("Could not turn on start at login.");
     }
-    try {
-      if (!waylandOnly) metrics.start(config.analytics);
-    } catch {
-      console.warn("Optional usage analytics unavailable.");
-    }
     packagedWhisper();
     useConnectorFolder(path.join(app.getPath("userData"), "connector"));
     startWhatsApp();
@@ -5336,13 +5312,10 @@ else
                 await taskFiles.remember(selection.filePaths[0], guard.signal);
             }
           },
-          setAnalytics: (enabled) => metrics.toggle(enabled),
-          dictating: () => metrics.send("voice_started", "local"),
           liveReplies: (enabled) => {
             write({ ...config, liveReplies: enabled });
             if (!enabled) ui("silence");
           },
-          webCommand: () => metrics.send("command_started", "local"),
           stop,
           scan: () => updates.scan(),
           install: (version) => updates.install(version),
@@ -5351,8 +5324,6 @@ else
             taskFile:
               taskFiles.current && path.basename(taskFiles.current.file),
             chatAudioModels,
-            analyticsEnabled: metrics.enabled,
-            analyticsSupported: !linux,
             update: updates.status || { phase: "idle" },
             version: updates.current,
             daily: config.automaticUpdates !== false,
@@ -5431,7 +5402,6 @@ else
     });
   });
 app.on("before-quit", () => {
-  metrics.end();
   whatsappService?.stop();
 });
 app.on("will-quit", () => {

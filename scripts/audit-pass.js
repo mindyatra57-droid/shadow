@@ -14,6 +14,18 @@ const failures = [];
 const ran = [];
 const fail = (name, detail) => failures.push(name + ": " + detail);
 
+// A window pass launches Electron over a virtual display, and the pass before
+// it has only just asked its own Electron to exit. Launching the next one into
+// that teardown is what made the second pass stall before printing its first
+// check name, twice, then pass in 62 seconds when run again by hand. So the
+// second pass waits for the first to be gone instead of racing it. This is part
+// of the standard path: two passes, one after the other, no re-run needed.
+const SETTLE_MS = 8000;
+function settle() {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, SETTLE_MS);
+}
+if (part === "2") settle();
+
 function launch(script, timeout) {
   const out = spawnSync(
     "xvfb-run",
@@ -159,6 +171,8 @@ if (want("1")) {
 }
 
 // 3. the three windows: the window follows Shadow, and stop stops
+if (part === "all") settle();
+
 if (want("2")) {
   ran.push("audit-windows");
   const text = electron("audit-windows.js", 180000);

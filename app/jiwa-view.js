@@ -120,8 +120,6 @@ function paint(d) {
     d.review === "never"
       ? say("Hands-free is on. Jiwa never asks for approval and fixes its own mistakes. Press Esc to stop.")
       : say("Jiwa asks before some actions. Turn on hands-free to let it do everything you ask.");
-  $("analyticsCard").hidden = !d.analyticsSupported;
-  $("analytics").checked = !!d.analyticsEnabled;
   current = d;
   const names = {
     gemini: "Gemini Live",
@@ -370,16 +368,6 @@ function paintTokens(d) {
     : "This PC's key store is locked, so nothing is stored.";
   $("addToken").disabled = !d.signInsAvailable;
 }
-$("analytics").onchange = async () => {
-  const box = $("analytics");
-  box.disabled = true;
-  try {
-    if (!(await action("analytics", box.checked))) await action("state");
-  } finally {
-    box.checked = !!current.analyticsEnabled;
-    box.disabled = false;
-  }
-};
 pilot.transcript((s) => {
   tab("home");
   $("prompt").value = s;
