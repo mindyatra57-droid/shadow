@@ -1269,7 +1269,7 @@ cannot kill them again.
 | `scripts/check-scroll.js` | 217 | read in full: no bugs |
 | `scripts/check-studio.js` | 84 | machine-clean |
 | `scripts/check-study-apps.js` | 214 | read in full: 1 bug fixed (65) |
-| `scripts/check-update-ui.js` | 120 | machine-clean |
+| `scripts/check-update-ui.js` | 120 | read in full: no bugs |
 | `scripts/check-whisper.js` | 97 | machine-clean |
 | `scripts/check-window-tasks.js` | 108 | read in full: no bugs |
 | `scripts/costs.js` | 146 | machine-clean |
