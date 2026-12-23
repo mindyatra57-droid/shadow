@@ -564,6 +564,13 @@ pass that now refuses to lie about itself.
     the pass: PASS, 1,248 tests, 0 failing, with the attach and overlay checks
     both running. (Found reading `scripts/check-attach.js`.)
 
+69. The owner-panel check saved its screenshot into `/downloads`, a folder that
+    exists on this machine and not on a fresh one. Anywhere else the write throws
+    before the check can print its answer, and the pass reports a failed launch.
+    It writes into the temporary folder now, and a test fails if any check
+    writes into a folder that is not the one it made. Proved by running it: the
+    check answers with every record present. (Found the same way as 68.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -1238,10 +1245,10 @@ cannot kill them again.
 | `scripts/assets.js` | 15 | machine-clean |
 | `scripts/audit-code.js` | 117 | read in full |
 | `scripts/audit-editor-drift.js` | 32 | machine-clean |
-| `scripts/audit-explorer.js` | 91 | machine-clean |
-| `scripts/audit-ops.js` | 45 | machine-clean |
+| `scripts/audit-explorer.js` | 91 | read in full: no bugs |
+| `scripts/audit-ops.js` | 45 | read in full: no bugs |
 | `scripts/audit-pass.js` | 400 | read in full: 3 bugs fixed (62, 63, 64) |
-| `scripts/audit-windows.js` | 89 | machine-clean |
+| `scripts/audit-windows.js` | 89 | read in full: no bugs |
 | `scripts/brand.js` | 188 | machine-clean |
 | `scripts/check-analytics.js` | 38 | machine-clean |
 | `scripts/check-apps.js` | 153 | read in full: no bugs |
@@ -1249,23 +1256,23 @@ cannot kill them again.
 | `scripts/check-attach.js` | 63 | read in full: 1 bug fixed (68) |
 | `scripts/check-chatgpt-mic.js` | 93 | machine-clean |
 | `scripts/check-chatgpt.js` | 75 | machine-clean |
-| `scripts/check-dependencies.js` | 29 | machine-clean |
+| `scripts/check-dependencies.js` | 29 | read in full: no bugs |
 | `scripts/check-gemini-pause.js` | 183 | read in full: 1 bug fixed (66) |
 | `scripts/check-gemini.js` | 115 | machine-clean |
 | `scripts/check-gnome.js` | 128 | read in full: no bugs |
 | `scripts/check-languages.js` | 103 | read in full: no bugs |
-| `scripts/check-links.js` | 44 | machine-clean |
+| `scripts/check-links.js` | 44 | read in full: no bugs |
 | `scripts/check-live-voice.js` | 193 | read in full: no bugs |
-| `scripts/check-llama.js` | 56 | machine-clean |
+| `scripts/check-llama.js` | 56 | read in full: no bugs |
 | `scripts/check-local.js` | 225 | read in full: no bugs |
 | `scripts/check-lockfile.js` | 83 | machine-clean |
 | `scripts/check-music.js` | 97 | machine-clean |
 | `scripts/check-offline-ui.js` | 68 | machine-clean |
 | `scripts/check-overlay.js` | 53 | read in full: 1 bug fixed (68) |
 | `scripts/check-owner-mode.js` | 124 | read in full: no bugs |
-| `scripts/check-owner-panel-ui.js` | 46 | machine-clean |
+| `scripts/check-owner-panel-ui.js` | 46 | read in full: 1 bug fixed (69) |
 | `scripts/check-playlist.js` | 65 | machine-clean |
-| `scripts/check-save-formats.js` | 64 | machine-clean |
+| `scripts/check-save-formats.js` | 64 | read in full: no bugs |
 | `scripts/check-scroll.js` | 217 | read in full: no bugs |
 | `scripts/check-studio.js` | 84 | machine-clean |
 | `scripts/check-study-apps.js` | 214 | read in full: 1 bug fixed (65) |

@@ -68,3 +68,11 @@ test("a check brings what it needs instead of finding it in /tmp", () => {
     );
   }
 });
+
+test("no check writes its report into a folder that only this machine has", () => {
+  const dir = path.join(__dirname, "..", "scripts");
+  for (const name of fs.readdirSync(dir).filter((f) => /^(check|audit)-.*\.js$/.test(f))) {
+    const source = fs.readFileSync(path.join(dir, name), "utf8");
+    assert.doesNotMatch(source, /"\/downloads"/, name + " writes into /downloads");
+  }
+});

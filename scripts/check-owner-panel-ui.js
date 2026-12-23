@@ -27,7 +27,9 @@ app.whenReady().then(async () => {
   await new Promise((done) => setTimeout(done, 1500));
   const text = await win.webContents.executeJavaScript("document.body.innerText");
   const shot = await win.webContents.capturePage();
-  const file = path.join("/downloads", "owner-panel.png");
+  // A folder this check can count on, rather than one that happens to exist
+  // on the machine it was written on.
+  const file = path.join(os.tmpdir(), "owner-panel.png");
   fs.writeFileSync(file, shot.toPNG());
   console.log("AUDIT-JSON " + JSON.stringify({
     file,
