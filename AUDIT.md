@@ -571,6 +571,14 @@ pass that now refuses to lie about itself.
     writes into a folder that is not the one it made. Proved by running it: the
     check answers with every record present. (Found the same way as 68.)
 
+70. The zip date-range test passed without testing anything wherever the
+    filesystem refused to store a date zip cannot hold. It returned early and
+    node counted that as a pass, and where the filesystem clamped the date it
+    skipped the assertions inside the loop and still passed. It reports a skip
+    with the reason now, so a machine that cannot run it says so instead of
+    showing a green test that proved nothing. (Found reading
+    `test/serve.test.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -1283,7 +1291,7 @@ cannot kill them again.
 | `scripts/demo-previews.js` | 35 | machine-clean |
 | `scripts/design-screens.js` | 123 | machine-clean |
 | `scripts/design.js` | 137 | machine-clean |
-| `scripts/figures.js` | 208 | machine-clean |
+| `scripts/figures.js` | 208 | read in full: no bugs |
 | `scripts/jiwa-check.js` | 199 | read in full: no bugs |
 | `scripts/jiwa-native-check.js` | 103 | machine-clean |
 | `scripts/jiwa-review-smoke.js` | 43 | machine-clean |
@@ -1308,7 +1316,7 @@ cannot kill them again.
 | `scripts/verify-update.js` | 30 | read in full: no bugs |
 | `scripts/whisper.js` | 68 | read in full: no bugs |
 | `test/abilities.test.js` | 239 | read in full: no bugs |
-| `test/aim.test.js` | 224 | machine-clean |
+| `test/aim.test.js` | 224 | read in full: no bugs |
 | `test/analytics.test.js` | 76 | machine-clean |
 | `test/android.test.js` | 108 | machine-clean |
 | `test/animate.test.js` | 149 | machine-clean |
@@ -1398,7 +1406,7 @@ cannot kill them again.
 | `test/recover.test.js` | 322 | read in full: no bugs |
 | `test/rollback.test.js` | 188 | machine-clean |
 | `test/self-update.test.js` | 145 | machine-clean |
-| `test/serve.test.js` | 233 | machine-clean |
+| `test/serve.test.js` | 233 | read in full: no bugs |
 | `test/setup-window.test.js` | 48 | machine-clean |
 | `test/setup.test.js` | 280 | read in full: no bugs |
 | `test/shortcuts.test.js` | 503 | read in full: no bugs |

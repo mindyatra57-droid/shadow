@@ -199,7 +199,7 @@ test("a file that is open in another program is left out and named", async () =>
   }
 });
 
-test("a file dated outside what zip can hold does not stop the zip", async () => {
+test("a file dated outside what zip can hold does not stop the zip", async (t) => {
   const folder = site();
   const target = path.join(
     fs.mkdtempSync(path.join(os.tmpdir(), "shadow-zip-")),
@@ -210,15 +210,19 @@ test("a file dated outside what zip can hold does not stop the zip", async () =>
     try {
       fs.utimesSync(path.join(folder, "app.js"), when, when);
     } catch {
-      return; // The filesystem here keeps its own times.
+      // Reported as a skip, not as a pass: this test proved nothing here.
+      t.skip("this filesystem keeps its own file times");
+      return;
     }
-    if (fs.statSync(path.join(folder, "app.js")).mtime.getFullYear() === when.getFullYear()) {
-      const report = await zipFolder(folder, target);
-      assert.equal(report.files, 3);
-      const files = readZip(fs.readFileSync(target));
-      assert.equal(Object.keys(files).length, 3);
-      assert.equal(files["app.js"].toString(), "console.log(1)");
+    if (fs.statSync(path.join(folder, "app.js")).mtime.getFullYear() !== when.getFullYear()) {
+      t.skip("this filesystem clamped the date to its own range");
+      return;
     }
+    const report = await zipFolder(folder, target);
+    assert.equal(report.files, 3);
+    const files = readZip(fs.readFileSync(target));
+    assert.equal(Object.keys(files).length, 3);
+    assert.equal(files["app.js"].toString(), "console.log(1)");
   }
 });
 
