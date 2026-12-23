@@ -1242,14 +1242,14 @@ cannot kill them again.
 | `app/window-control.js` | 228 | read in full; Windows and macOS only, cannot be exercised here, nothing found |
 | `app/windows-apps.js` | 141 | read in full; Windows only, cannot be exercised here, nothing found |
 | `app/workflows.js` | 236 | read in full, no bug found |
-| `scripts/assets.js` | 15 | machine-clean |
+| `scripts/assets.js` | 15 | read in full: no bugs |
 | `scripts/audit-code.js` | 117 | read in full |
 | `scripts/audit-editor-drift.js` | 32 | machine-clean |
 | `scripts/audit-explorer.js` | 91 | read in full: no bugs |
 | `scripts/audit-ops.js` | 45 | read in full: no bugs |
 | `scripts/audit-pass.js` | 400 | read in full: 3 bugs fixed (62, 63, 64) |
 | `scripts/audit-windows.js` | 89 | read in full: no bugs |
-| `scripts/brand.js` | 188 | machine-clean |
+| `scripts/brand.js` | 188 | read in full: no bugs |
 | `scripts/check-analytics.js` | 38 | machine-clean |
 | `scripts/check-apps.js` | 153 | read in full: no bugs |
 | `scripts/check-artifacts.js` | 185 | read in full: 1 bug fixed (67) |
@@ -1284,12 +1284,12 @@ cannot kill them again.
 | `scripts/design-screens.js` | 123 | machine-clean |
 | `scripts/design.js` | 137 | machine-clean |
 | `scripts/figures.js` | 208 | machine-clean |
-| `scripts/jiwa-check.js` | 199 | machine-clean |
+| `scripts/jiwa-check.js` | 199 | read in full: no bugs |
 | `scripts/jiwa-native-check.js` | 103 | machine-clean |
 | `scripts/jiwa-review-smoke.js` | 43 | machine-clean |
 | `scripts/llama.js` | 43 | machine-clean |
 | `scripts/native-build.js` | 124 | machine-clean |
-| `scripts/pointing.js` | 28 | machine-clean |
+| `scripts/pointing.js` | 28 | read in full: no bugs |
 | `scripts/post.js` | 147 | machine-clean |
 | `scripts/results.js` | 128 | machine-clean |
 | `scripts/screenshots.js` | 116 | machine-clean |
@@ -1300,13 +1300,13 @@ cannot kill them again.
 | `scripts/smoke-wayland.js` | 123 | read in full: no bugs |
 | `scripts/smoke-workflows.js` | 70 | read in full: no bugs |
 | `scripts/smoke.js` | 1117 | read in full: 1 bug fixed (59) |
-| `scripts/start.js` | 21 | machine-clean |
-| `scripts/synthetic-speech.js` | 34 | machine-clean |
+| `scripts/start.js` | 21 | read in full: no bugs |
+| `scripts/synthetic-speech.js` | 34 | read in full: no bugs |
 | `scripts/verify-package.js` | 125 | read in full: no bugs |
 | `scripts/verify-programs.js` | 30 | read in full: no bugs |
 | `scripts/verify-sources.js` | 57 | read in full: no bugs |
 | `scripts/verify-update.js` | 30 | read in full: no bugs |
-| `scripts/whisper.js` | 68 | machine-clean |
+| `scripts/whisper.js` | 68 | read in full: no bugs |
 | `test/abilities.test.js` | 239 | machine-clean |
 | `test/aim.test.js` | 224 | machine-clean |
 | `test/analytics.test.js` | 76 | machine-clean |
