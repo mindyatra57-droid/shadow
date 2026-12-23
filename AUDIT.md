@@ -1292,10 +1292,10 @@ cannot kill them again.
 | `test/linux-controls.test.js` | 249 | machine-clean |
 | `test/linux.test.js` | 134 | machine-clean |
 | `test/local-services.test.js` | 124 | machine-clean |
-| `test/local-vision.test.js` | 385 | machine-clean |
+| `test/local-vision.test.js` | 385 | read in full: no bugs |
 | `test/local.test.js` | 366 | machine-clean |
 | `test/lockfile.test.js` | 65 | machine-clean |
-| `test/login.test.js` | 409 | machine-clean |
+| `test/login.test.js` | 409 | read in full: no bugs |
 | `test/mac-controls.test.js` | 274 | machine-clean |
 | `test/memory.test.js` | 253 | machine-clean |
 | `test/minicpm.test.js` | 103 | machine-clean |
@@ -1306,7 +1306,7 @@ cannot kill them again.
 | `test/notes.test.js` | 54 | machine-clean |
 | `test/numbers.test.js` | 360 | machine-clean |
 | `test/ollama.test.js` | 215 | machine-clean |
-| `test/onboarding.test.js` | 379 | machine-clean |
+| `test/onboarding.test.js` | 379 | read in full: no bugs |
 | `test/openai.test.js` | 168 | machine-clean |
 | `test/owner-mode.test.js` | 306 | machine-clean |
 | `test/owner.test.js` | 33 | machine-clean |
