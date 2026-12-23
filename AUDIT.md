@@ -1243,7 +1243,7 @@ cannot kill them again.
 | `app/windows-apps.js` | 141 | read in full; Windows only, cannot be exercised here, nothing found |
 | `app/workflows.js` | 236 | read in full, no bug found |
 | `scripts/assets.js` | 15 | read in full: no bugs |
-| `scripts/audit-code.js` | 117 | read in full |
+| `scripts/audit-code.js` | 117 | read in full: no bugs |
 | `scripts/audit-editor-drift.js` | 32 | machine-clean |
 | `scripts/audit-explorer.js` | 91 | read in full: no bugs |
 | `scripts/audit-ops.js` | 45 | read in full: no bugs |
