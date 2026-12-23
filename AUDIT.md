@@ -789,6 +789,19 @@ recognise this app's own window by name were dead after the rename; that is
 fixed as 42 above, and the names now come from the brand so a later rename
 cannot kill them again.
 
+## Open, needing a decision
+
+- `app/analytics.js` sends its events to Google Analytics property
+  `G-HTC2XB1M3Q`, which came in with the upstream Jiwa import and belongs to
+  Jiwa's own Google account, not to this app. The hidden page it loads is also
+  titled "Jiwa Desktop". Nothing is sent unless the person ticks the analytics
+  box in Settings, but a person who does tick it sends their usage to a
+  property the owner of this app does not control, under the upstream name.
+  Not changed here because the fix needs a value only Dhairy can supply (a
+  Google Analytics property of his own) or a decision to drop the box; the
+  options are his own GA4 measurement id in the brand data, or removing the
+  opt-in until he has one.
+
 ## Open, from the machine pass
 
 - `app/chat-stream.js`: 21 loose equality comparisons
@@ -803,7 +816,7 @@ cannot kill them again.
 | --- | ---: | --- |
 | `app/abilities.js` | 302 | read in full, nothing to fix |
 | `app/ai.js` | 210 | machine-clean |
-| `app/analytics.js` | 221 | machine-clean |
+| `app/analytics.js` | 221 | read in full; open finding (upstream analytics property) |
 | `app/android.js` | 268 | read in full, no bug found |
 | `app/animate.js` | 309 | read in full, one bug fixed (41) |
 | `app/app-map.js` | 142 | machine-clean |
@@ -819,7 +832,7 @@ cannot kill them again.
 | `app/cards-page.js` | 279 | read in full: 1 bug fixed (43) |
 | `app/cards-window.js` | 145 | machine-clean |
 | `app/chat-completions.js` | 290 | read in full, nothing to fix |
-| `app/chat-stream.js` | 217 | machine-clean |
+| `app/chat-stream.js` | 217 | read in full, no bug found |
 | `app/coach.js` | 32 | machine-clean |
 | `app/codex.js` | 498 | read in full, nothing to fix |
 | `app/commands.js` | 1742 | read in full: 2 bugs fixed (22, 23) |
@@ -862,7 +875,7 @@ cannot kill them again.
 | `app/headless/capture.js` | 431 | read in full; not reachable in this build (see below) |
 | `app/headless/cli.js` | 483 | read in full; not reachable in this build (see below) |
 | `app/headless/open.js` | 69 | machine-clean |
-| `app/headless/runner.js` | 223 | machine-clean |
+| `app/headless/runner.js` | 223 | read in full, no bug found |
 | `app/headless/target.js` | 147 | machine-clean |
 | `app/helper.js` | 37 | machine-clean |
 | `app/hinglish.js` | 305 | read in full, no bug found |
@@ -916,7 +929,7 @@ cannot kill them again.
 | `app/paste.js` | 123 | machine-clean |
 | `app/pdf.js` | 217 | read in full |
 | `app/permissions.js` | 130 | machine-clean |
-| `app/plan.js` | 221 | machine-clean |
+| `app/plan.js` | 221 | read in full, no bug found |
 | `app/pointing.js` | 262 | read in full, no bug found |
 | `app/preload.js` | 44 | machine-clean |
 | `app/presence.js` | 256 | read in full, no bug found |
