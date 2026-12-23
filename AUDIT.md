@@ -942,7 +942,7 @@ cannot kill them again.
 | `app/apps.js` | 206 | read in full, no bug found |
 | `app/attachments.js` | 293 | read: zip reader and read(); no other bug |
 | `app/audio.js` | 20 | machine-clean |
-| `app/bar-bounds.js` | 55 | machine-clean |
+| `app/bar-bounds.js` | 55 | read in full, no bug found |
 | `app/bar.js` | 749 | read in full: 1 bug fixed (20) |
 | `app/brand-data.js` | 32 | machine-clean |
 | `app/brand-dom.js` | 144 | read in full: 1 bug fixed (51) |
@@ -957,7 +957,7 @@ cannot kill them again.
 | `app/commands.js` | 1742 | read in full: 2 bugs fixed (22, 23) |
 | `app/connections.js` | 179 | read in full, no bug found |
 | `app/connector.js` | 139 | read in full, no bug found |
-| `app/controls/answer.js` | 59 | machine-clean |
+| `app/controls/answer.js` | 59 | read in full, no bug found |
 | `app/controls/cost.js` | 213 | read in full, nothing to fix |
 | `app/controls/front.js` | 70 | read in full, no bug found |
 | `app/controls/guard.js` | 591 | read in full, nothing to fix |
@@ -972,7 +972,7 @@ cannot kill them again.
 | `app/controls/wave-view.js` | 7 | machine-clean |
 | `app/controls/windows.js` | 469 | JavaScript read in full; the embedded PowerShell/C# cannot be run here |
 | `app/controls/worker.js` | 24 | machine-clean |
-| `app/conversation.js` | 45 | machine-clean |
+| `app/conversation.js` | 45 | read in full, no bug found |
 | `app/curriculum.js` | 183 | read in full, no bug found |
 | `app/deepseek.js` | 34 | machine-clean |
 | `app/download.js` | 85 | read in full, nothing to fix |
@@ -986,17 +986,17 @@ cannot kill them again.
 | `app/explorer-window.js` | 517 | read in full: 1 bug fixed (26) |
 | `app/explorer.js` | 437 | read in full, nothing to fix |
 | `app/files.js` | 288 | read in full |
-| `app/gateway-url.js` | 65 | machine-clean |
+| `app/gateway-url.js` | 65 | read in full, no bug found |
 | `app/gemini-wire.js` | 213 | read in full, no bug found |
 | `app/gemini.js` | 748 | read in full, no bug in this file |
 | `app/gnome.js` | 318 | read in full, nothing to fix |
 | `app/headless/approve.js` | 92 | read in full: 1 bug fixed (55) |
 | `app/headless/capture.js` | 431 | read in full; not reachable in this build (see below) |
 | `app/headless/cli.js` | 483 | read in full; not reachable in this build (see below) |
-| `app/headless/open.js` | 69 | machine-clean |
+| `app/headless/open.js` | 69 | read in full, no bug found |
 | `app/headless/runner.js` | 223 | read in full, no bug found |
 | `app/headless/target.js` | 147 | read in full, no bug found |
-| `app/helper.js` | 37 | machine-clean |
+| `app/helper.js` | 37 | read in full, no bug found |
 | `app/hinglish.js` | 305 | read in full, no bug found |
 | `app/hotkey.js` | 146 | read in full, no bug found |
 | `app/i18n.js` | 2382 | read in full: 2 bugs fixed (17, 18) |
@@ -1008,7 +1008,7 @@ cannot kill them again.
 | `app/jiwa.js` | 856 | read in full: 1 bug fixed (29) |
 | `app/knowledge.js` | 521 | read in full, nothing to fix |
 | `app/label-worker.js` | 139 | read in full, no bug found |
-| `app/label.js` | 45 | machine-clean |
+| `app/label.js` | 45 | read in full, no bug found |
 | `app/languages.js` | 159 | read in full: 1 landmine fixed (50) |
 | `app/light.js` | 29 | machine-clean |
 | `app/links.js` | 267 | read in full |
@@ -1020,7 +1020,7 @@ cannot kill them again.
 | `app/main.js` | 5421 | partly read: lines 1-330, stop/finish, and every empty catch site |
 | `app/memory.js` | 407 | read in full, no bug found |
 | `app/menu-preload.js` | 9 | machine-clean |
-| `app/menu.js` | 52 | machine-clean |
+| `app/menu.js` | 52 | read in full, no bug found |
 | `app/minicpm.js` | 176 | read in full, no bug found |
 | `app/motion.js` | 152 | read in full, no bug found |
 | `app/music-core.js` | 198 | read in full, no bug found |
@@ -1035,9 +1035,9 @@ cannot kill them again.
 | `app/notes.js` | 88 | read in full: 1 bug fixed (56) |
 | `app/on-device.js` | 182 | read in full, nothing to fix |
 | `app/openai.js` | 113 | read in full, no bug found |
-| `app/openrouter.js` | 47 | machine-clean |
+| `app/openrouter.js` | 47 | read in full, no bug found |
 | `app/options.js` | 30 | machine-clean |
-| `app/overlay.js` | 68 | machine-clean |
+| `app/overlay.js` | 68 | read in full, no bug found |
 | `app/owner-log.js` | 130 | read in full |
 | `app/owner-panel-preload.js` | 7 | read in full |
 | `app/owner-panel.js` | 180 | read in full, nothing to fix |
@@ -1050,7 +1050,7 @@ cannot kill them again.
 | `app/permissions.js` | 130 | read in full, no bug found |
 | `app/plan.js` | 221 | read in full, no bug found |
 | `app/pointing.js` | 262 | read in full, no bug found |
-| `app/preload.js` | 44 | machine-clean |
+| `app/preload.js` | 44 | read in full, no bug found |
 | `app/presence.js` | 256 | read in full, no bug found |
 | `app/providers.js` | 305 | read in full, nothing to fix |
 | `app/pulse-preload.js` | 8 | machine-clean |
@@ -1064,7 +1064,7 @@ cannot kill them again.
 | `app/self-update.js` | 262 | read in full twice: 1 bug fixed (38) |
 | `app/serve.js` | 452 | read in full, three bugs fixed (30-32) |
 | `app/settings.js` | 791 | read in full twice: 1 bug fixed (19) |
-| `app/setup-preload.js` | 41 | machine-clean |
+| `app/setup-preload.js` | 41 | read in full, no bug found |
 | `app/setup-window.js` | 350 | read in full, nothing to fix |
 | `app/setup.js` | 1277 | read in full: 2 bugs fixed (24, 37) |
 | `app/shortcuts.js` | 81 | read in full, no bug found |
@@ -1087,7 +1087,7 @@ cannot kill them again.
 | `app/ui.js` | 182 | read in full, no bug found |
 | `app/updates.js` | 455 | read in full twice; the name it looks for is now shared with the rollback (39) |
 | `app/vector.js` | 199 | read in full, no bug found |
-| `app/vercel.js` | 62 | machine-clean |
+| `app/vercel.js` | 62 | read in full, no bug found |
 | `app/video.js` | 318 | read in full, nothing to fix |
 | `app/visibility.js` | 57 | read in full, no bug found |
 | `app/wake.js` | 77 | read in full |
@@ -1096,16 +1096,16 @@ cannot kill them again.
 | `app/web.js` | 248 | read in full |
 | `app/whatsapp/index.js` | 25 | machine-clean |
 | `app/whatsapp/src/action.js` | 80 | read in full, no bug found |
-| `app/whatsapp/src/browser.js` | 56 | machine-clean |
-| `app/whatsapp/src/cli.js` | 48 | machine-clean |
+| `app/whatsapp/src/browser.js` | 56 | read in full, no bug found |
+| `app/whatsapp/src/cli.js` | 48 | read in full, no bug found |
 | `app/whatsapp/src/limiter.js` | 87 | read in full, no bug found |
-| `app/whatsapp/src/lines.js` | 44 | machine-clean |
+| `app/whatsapp/src/lines.js` | 44 | read in full, no bug found |
 | `app/whatsapp/src/paths.js` | 34 | machine-clean |
 | `app/whatsapp/src/qr.js` | 18 | machine-clean |
 | `app/whatsapp/src/service.js` | 550 | read in full, nothing to fix |
-| `app/whatsapp/test/action.test.js` | 78 | machine-clean |
-| `app/whatsapp/test/helpers.js` | 68 | machine-clean |
-| `app/whatsapp/test/limiter.test.js` | 52 | machine-clean |
+| `app/whatsapp/test/action.test.js` | 78 | read in full, no bug found |
+| `app/whatsapp/test/helpers.js` | 68 | read in full, no bug found |
+| `app/whatsapp/test/limiter.test.js` | 52 | read in full, no bug found |
 | `app/whatsapp/test/service.test.js` | 363 | machine-clean |
 | `app/whisper.js` | 192 | read in full, no bug found |
 | `app/window-control.js` | 228 | read in full; Windows and macOS only, cannot be exercised here, nothing found |
