@@ -1246,7 +1246,7 @@ cannot kill them again.
 | `test/apps-windows.test.js` | 324 | machine-clean |
 | `test/attachments.test.js` | 120 | machine-clean |
 | `test/bar-bounds.test.js` | 114 | machine-clean |
-| `test/bar-preview.test.js` | 466 | machine-clean |
+| `test/bar-preview.test.js` | 466 | read in full: no bugs |
 | `test/benchmarks.test.js` | 76 | machine-clean |
 | `test/brand.test.js` | 194 | machine-clean |
 | `test/canvas.test.js` | 109 | machine-clean |
@@ -1277,7 +1277,7 @@ cannot kill them again.
 | `test/headless-approve.test.js` | 101 | machine-clean |
 | `test/headless-capture.test.js` | 315 | machine-clean |
 | `test/headless-cli.test.js` | 1718 | read in full: 2 bugs fixed (57, 58) |
-| `test/headless-runner.test.js` | 463 | machine-clean |
+| `test/headless-runner.test.js` | 463 | read in full: no bugs |
 | `test/hinglish.test.js` | 68 | machine-clean |
 | `test/i18n.test.js` | 158 | machine-clean |
 | `test/input-guard.test.js` | 336 | machine-clean |
