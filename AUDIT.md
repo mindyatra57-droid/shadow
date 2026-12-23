@@ -1244,7 +1244,7 @@ cannot kill them again.
 | `app/workflows.js` | 236 | read in full, no bug found |
 | `scripts/assets.js` | 15 | read in full: no bugs |
 | `scripts/audit-code.js` | 117 | read in full: no bugs |
-| `scripts/audit-editor-drift.js` | 32 | machine-clean |
+| `scripts/audit-editor-drift.js` | 32 | read in full: no bugs |
 | `scripts/audit-explorer.js` | 91 | read in full: no bugs |
 | `scripts/audit-ops.js` | 45 | read in full: no bugs |
 | `scripts/audit-pass.js` | 400 | read in full: 3 bugs fixed (62, 63, 64) |
@@ -1288,7 +1288,7 @@ cannot kill them again.
 | `scripts/jiwa-native-check.js` | 103 | machine-clean |
 | `scripts/jiwa-review-smoke.js` | 43 | machine-clean |
 | `scripts/llama.js` | 43 | machine-clean |
-| `scripts/native-build.js` | 124 | machine-clean |
+| `scripts/native-build.js` | 124 | read in full: no bugs |
 | `scripts/pointing.js` | 28 | read in full: no bugs |
 | `scripts/post.js` | 147 | machine-clean |
 | `scripts/results.js` | 128 | machine-clean |
@@ -1400,7 +1400,7 @@ cannot kill them again.
 | `test/self-update.test.js` | 145 | machine-clean |
 | `test/serve.test.js` | 233 | machine-clean |
 | `test/setup-window.test.js` | 48 | machine-clean |
-| `test/setup.test.js` | 280 | machine-clean |
+| `test/setup.test.js` | 280 | read in full: no bugs |
 | `test/shortcuts.test.js` | 503 | read in full: no bugs |
 | `test/sketch.test.js` | 108 | machine-clean |
 | `test/studio-save.test.js` | 42 | machine-clean |
@@ -1415,7 +1415,7 @@ cannot kill them again.
 | `test/typed-command.test.js` | 184 | machine-clean |
 | `test/updates.test.js` | 453 | read in full: no bugs |
 | `test/vector.test.js` | 91 | machine-clean |
-| `test/vercel.test.js` | 294 | machine-clean |
+| `test/vercel.test.js` | 294 | read in full: no bugs |
 | `test/verify-programs.test.js` | 54 | machine-clean |
 | `test/verify-sources.test.js` | 68 | machine-clean |
 | `test/video.test.js` | 137 | machine-clean |
@@ -1427,4 +1427,4 @@ cannot kill them again.
 | `test/windows-apps.test.js` | 192 | machine-clean |
 | `test/windows-controls.test.js` | 308 | read in full: no bugs |
 | `test/windows-extended-keys.test.js` | 80 | machine-clean |
-| `test/workflows.test.js` | 280 | machine-clean |
+| `test/workflows.test.js` | 280 | read in full: no bugs |
