@@ -12,9 +12,9 @@ const results = {};
 
 // 1. The feed is his repository, and only his.
 results.repo = repo ? repo[1] : "";
-results.feedPinned =
-  !!repo &&
-  ("https://github.com/" + repo[1] + "/releases").includes(repo[1]);
+// The feed itself is proved below by reading the address the updater hands to
+// the engine. A string built here and then searched for its own contents would
+// have been true whatever the app did.
 
 // 2. A release from anywhere else, or a name that is not the pinned file, is
 // not offered. Nothing in a release payload can name the URL.

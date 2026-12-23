@@ -541,6 +541,19 @@ pass that now refuses to lie about itself.
     zero on a good run, and the pass prints PASS with 1,248 tests, 0 failing.
     (Found reading `scripts/check-study-apps.js` and how the pass reads it.)
 
+66. A check asserted the folder the app writes screenshots into by the name the
+    app used to have. The folder now carries the name in the brand data, so that
+    line could only ever fail with "no such folder", which reads like the app is
+    broken rather than like the check is stale. It reads the name from the brand
+    data now. (Found reading `scripts/check-gemini-pause.js`.)
+67. Another check in `scripts/check-artifacts.js` could not fail. It built a
+    string out of his repository name and then asserted that the string contains
+    that name, which is true whatever the app does. It read like proof that the
+    update feed is pinned to his repository; the real proof is the address the
+    updater hands the engine, which the next check reads and the pass enforces.
+    The empty one is gone, with a line saying where the real proof lives.
+    (Found reading it against how the pass reads it.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -1221,18 +1234,18 @@ cannot kill them again.
 | `scripts/audit-windows.js` | 89 | machine-clean |
 | `scripts/brand.js` | 188 | machine-clean |
 | `scripts/check-analytics.js` | 38 | machine-clean |
-| `scripts/check-apps.js` | 153 | machine-clean |
-| `scripts/check-artifacts.js` | 185 | machine-clean |
+| `scripts/check-apps.js` | 153 | read in full: no bugs |
+| `scripts/check-artifacts.js` | 185 | read in full: 1 bug fixed (67) |
 | `scripts/check-attach.js` | 63 | machine-clean |
 | `scripts/check-chatgpt-mic.js` | 93 | machine-clean |
 | `scripts/check-chatgpt.js` | 75 | machine-clean |
 | `scripts/check-dependencies.js` | 29 | machine-clean |
-| `scripts/check-gemini-pause.js` | 183 | machine-clean |
+| `scripts/check-gemini-pause.js` | 183 | read in full: 1 bug fixed (66) |
 | `scripts/check-gemini.js` | 115 | machine-clean |
 | `scripts/check-gnome.js` | 128 | machine-clean |
 | `scripts/check-languages.js` | 103 | machine-clean |
 | `scripts/check-links.js` | 44 | machine-clean |
-| `scripts/check-live-voice.js` | 193 | machine-clean |
+| `scripts/check-live-voice.js` | 193 | read in full: no bugs |
 | `scripts/check-llama.js` | 56 | machine-clean |
 | `scripts/check-local.js` | 225 | read in full: no bugs |
 | `scripts/check-lockfile.js` | 83 | machine-clean |

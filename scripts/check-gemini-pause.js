@@ -158,7 +158,10 @@ require("../app/main");
       },
     ],
   });
-  const saved = fs.readdirSync(path.join(dir, "Jiwa"));
+  // The folder the app writes into carries its own name, from brand-data.js.
+  const saved = fs.readdirSync(
+    path.join(dir, require("../app/brand-data").name),
+  );
   assert.equal(saved.length, 1);
   assert.ok(saved[0].endsWith(".png"));
   assert.equal(await js("pilot.send('state').then(d => d.taskFile)"), saved[0]);
