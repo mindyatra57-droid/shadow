@@ -1257,7 +1257,7 @@ cannot kill them again.
 | `test/codex-environment.test.js` | 53 | machine-clean |
 | `test/codex-protocol.test.js` | 228 | machine-clean |
 | `test/connections.test.js` | 216 | machine-clean |
-| `test/control-guard.test.js` | 647 | machine-clean |
+| `test/control-guard.test.js` | 647 | read in full: no bugs |
 | `test/conversation.test.js` | 188 | machine-clean |
 | `test/core.test.js` | 304 | machine-clean |
 | `test/costs.test.js` | 19 | machine-clean |
@@ -1329,11 +1329,11 @@ cannot kill them again.
 | `test/serve.test.js` | 233 | machine-clean |
 | `test/setup-window.test.js` | 48 | machine-clean |
 | `test/setup.test.js` | 280 | machine-clean |
-| `test/shortcuts.test.js` | 503 | machine-clean |
+| `test/shortcuts.test.js` | 503 | read in full: no bugs |
 | `test/sketch.test.js` | 108 | machine-clean |
 | `test/studio-save.test.js` | 42 | machine-clean |
 | `test/study-apps.test.js` | 68 | machine-clean |
-| `test/subscription.test.js` | 527 | machine-clean |
+| `test/subscription.test.js` | 527 | read in full: no bugs |
 | `test/support/fixtures.js` | 18 | machine-clean |
 | `test/system.test.js` | 141 | machine-clean |
 | `test/terminal-core.test.js` | 146 | machine-clean |
