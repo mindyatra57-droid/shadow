@@ -1255,7 +1255,7 @@ cannot kill them again.
 | `scripts/check-artifacts.js` | 185 | read in full: 1 bug fixed (67) |
 | `scripts/check-attach.js` | 63 | read in full: 1 bug fixed (68) |
 | `scripts/check-chatgpt-mic.js` | 93 | machine-clean |
-| `scripts/check-chatgpt.js` | 75 | machine-clean |
+| `scripts/check-chatgpt.js` | 75 | read in full: no bugs |
 | `scripts/check-dependencies.js` | 29 | read in full: no bugs |
 | `scripts/check-gemini-pause.js` | 183 | read in full: 1 bug fixed (66) |
 | `scripts/check-gemini.js` | 115 | machine-clean |
@@ -1265,19 +1265,19 @@ cannot kill them again.
 | `scripts/check-live-voice.js` | 193 | read in full: no bugs |
 | `scripts/check-llama.js` | 56 | read in full: no bugs |
 | `scripts/check-local.js` | 225 | read in full: no bugs |
-| `scripts/check-lockfile.js` | 83 | machine-clean |
-| `scripts/check-music.js` | 97 | machine-clean |
-| `scripts/check-offline-ui.js` | 68 | machine-clean |
+| `scripts/check-lockfile.js` | 83 | read in full: no bugs |
+| `scripts/check-music.js` | 97 | read in full: no bugs |
+| `scripts/check-offline-ui.js` | 68 | read in full: no bugs |
 | `scripts/check-overlay.js` | 53 | read in full: 1 bug fixed (68) |
 | `scripts/check-owner-mode.js` | 124 | read in full: no bugs |
 | `scripts/check-owner-panel-ui.js` | 46 | read in full: 1 bug fixed (69) |
 | `scripts/check-playlist.js` | 65 | machine-clean |
 | `scripts/check-save-formats.js` | 64 | read in full: no bugs |
 | `scripts/check-scroll.js` | 217 | read in full: no bugs |
-| `scripts/check-studio.js` | 84 | machine-clean |
+| `scripts/check-studio.js` | 84 | read in full: no bugs |
 | `scripts/check-study-apps.js` | 214 | read in full: 1 bug fixed (65) |
 | `scripts/check-update-ui.js` | 120 | read in full: no bugs |
-| `scripts/check-whisper.js` | 97 | machine-clean |
+| `scripts/check-whisper.js` | 97 | read in full: no bugs |
 | `scripts/check-window-tasks.js` | 108 | read in full: no bugs |
 | `scripts/costs.js` | 146 | machine-clean |
 | `scripts/demo-previews.js` | 35 | machine-clean |
@@ -1302,10 +1302,10 @@ cannot kill them again.
 | `scripts/smoke.js` | 1117 | read in full: 1 bug fixed (59) |
 | `scripts/start.js` | 21 | machine-clean |
 | `scripts/synthetic-speech.js` | 34 | machine-clean |
-| `scripts/verify-package.js` | 125 | machine-clean |
-| `scripts/verify-programs.js` | 30 | machine-clean |
-| `scripts/verify-sources.js` | 57 | machine-clean |
-| `scripts/verify-update.js` | 30 | machine-clean |
+| `scripts/verify-package.js` | 125 | read in full: no bugs |
+| `scripts/verify-programs.js` | 30 | read in full: no bugs |
+| `scripts/verify-sources.js` | 57 | read in full: no bugs |
+| `scripts/verify-update.js` | 30 | read in full: no bugs |
 | `scripts/whisper.js` | 68 | machine-clean |
 | `test/abilities.test.js` | 239 | machine-clean |
 | `test/aim.test.js` | 224 | machine-clean |
