@@ -388,6 +388,9 @@ are run one after the other with nothing else in flight.
   Renaming it would make every existing entry foreign and leave it behind, so
   the sweep must leave it alone.
 - `app/ai.js`'s header comment still says "The services Opensky works with".
+- `app/headless/approve.js` prints "Opensky wants to:" in the terminal before a
+  guarded step. A terminal is outside the page rename, so this one shows the old
+  name as written.
 
 49. The terminal prompt shortened a folder that only shared the home folder's
     first letters. Any folder whose path started with the home path was shown
@@ -941,15 +944,15 @@ cannot kill them again.
 | `app/connector.js` | 139 | read in full, no bug found |
 | `app/controls/answer.js` | 59 | machine-clean |
 | `app/controls/cost.js` | 213 | read in full, nothing to fix |
-| `app/controls/front.js` | 70 | machine-clean |
+| `app/controls/front.js` | 70 | read in full, no bug found |
 | `app/controls/guard.js` | 591 | read in full, nothing to fix |
 | `app/controls/linux.js` | 289 | read in full, nothing to fix |
 | `app/controls/mac.js` | 372 | read in full, nothing to fix |
 | `app/controls/map.js` | 225 | read in full, nothing to fix |
 | `app/controls/numbers.js` | 162 | read in full, no bug found |
-| `app/controls/platform.js` | 99 | machine-clean |
+| `app/controls/platform.js` | 99 | read in full, no bug found |
 | `app/controls/question.js` | 158 | read in full: 1 bug fixed (22) |
-| `app/controls/review-preload.js` | 70 | machine-clean |
+| `app/controls/review-preload.js` | 70 | read in full, no bug found |
 | `app/controls/review.js` | 288 | read in full, nothing to fix |
 | `app/controls/wave-view.js` | 7 | machine-clean |
 | `app/controls/windows.js` | 469 | JavaScript read in full; the embedded PowerShell/C# cannot be run here |
@@ -962,7 +965,7 @@ cannot kill them again.
 | `app/editor-preload.js` | 8 | machine-clean |
 | `app/editor-window.js` | 274 | read in full: 2 bugs fixed (44, 45) |
 | `app/editor.js` | 317 | read in full, one bug fixed (40) |
-| `app/examples.js` | 84 | machine-clean |
+| `app/examples.js` | 84 | read in full, no bug found |
 | `app/explorer-core.js` | 294 | read in full, nothing to fix |
 | `app/explorer-preload.js` | 10 | machine-clean |
 | `app/explorer-window.js` | 517 | read in full: 1 bug fixed (26) |
@@ -972,7 +975,7 @@ cannot kill them again.
 | `app/gemini-wire.js` | 213 | read in full, no bug found |
 | `app/gemini.js` | 748 | read in full, no bug in this file |
 | `app/gnome.js` | 318 | read in full, nothing to fix |
-| `app/headless/approve.js` | 92 | machine-clean |
+| `app/headless/approve.js` | 92 | read in full, no bug found (its terminal prompt still says the old product name: rebrand sweep) |
 | `app/headless/capture.js` | 431 | read in full; not reachable in this build (see below) |
 | `app/headless/cli.js` | 483 | read in full; not reachable in this build (see below) |
 | `app/headless/open.js` | 69 | machine-clean |
@@ -1014,7 +1017,7 @@ cannot kill them again.
 | `app/notes-core.js` | 110 | read in full, no bug found |
 | `app/notes-page.js` | 227 | read in full: 1 bug fixed (46) |
 | `app/notes-window.js` | 137 | read in full, nothing to fix |
-| `app/notes.js` | 88 | machine-clean |
+| `app/notes.js` | 88 | read in full; inert by design; its stamps are UTC, so a wired-up class note would read 5.5 hours behind his clock - left as it is because the module writes nothing today |
 | `app/on-device.js` | 182 | read in full, nothing to fix |
 | `app/openai.js` | 113 | read in full, no bug found |
 | `app/openrouter.js` | 47 | machine-clean |
@@ -1036,7 +1039,7 @@ cannot kill them again.
 | `app/presence.js` | 256 | read in full, no bug found |
 | `app/providers.js` | 305 | read in full, nothing to fix |
 | `app/pulse-preload.js` | 8 | machine-clean |
-| `app/pulse.js` | 93 | machine-clean |
+| `app/pulse.js` | 93 | read in full, no bug found |
 | `app/queue.js` | 124 | read in full, no bug found |
 | `app/reader-core.js` | 550 | read in full: 1 bug fixed (25) |
 | `app/reader-window.js` | 162 | read in full, nothing to fix |
@@ -1049,7 +1052,7 @@ cannot kill them again.
 | `app/setup-preload.js` | 41 | machine-clean |
 | `app/setup-window.js` | 350 | read in full, nothing to fix |
 | `app/setup.js` | 1277 | read in full: 2 bugs fixed (24, 37) |
-| `app/shortcuts.js` | 81 | machine-clean |
+| `app/shortcuts.js` | 81 | read in full, no bug found |
 | `app/sketch.js` | 277 | read in full, no bug found |
 | `app/sky.js` | 190 | read in full, no bug found |
 | `app/speech.js` | 151 | read in full, no bug found |
@@ -1073,14 +1076,14 @@ cannot kill them again.
 | `app/video.js` | 318 | read in full, nothing to fix |
 | `app/visibility.js` | 57 | read in full, no bug found |
 | `app/wake.js` | 77 | read in full |
-| `app/wave.js` | 93 | machine-clean |
+| `app/wave.js` | 93 | read in full, no bug found |
 | `app/wayland.js` | 129 | read in full; niri and Sway only, cannot be exercised here, nothing found |
 | `app/web.js` | 248 | read in full |
 | `app/whatsapp/index.js` | 25 | machine-clean |
-| `app/whatsapp/src/action.js` | 80 | machine-clean |
+| `app/whatsapp/src/action.js` | 80 | read in full, no bug found |
 | `app/whatsapp/src/browser.js` | 56 | machine-clean |
 | `app/whatsapp/src/cli.js` | 48 | machine-clean |
-| `app/whatsapp/src/limiter.js` | 87 | machine-clean |
+| `app/whatsapp/src/limiter.js` | 87 | read in full, no bug found |
 | `app/whatsapp/src/lines.js` | 44 | machine-clean |
 | `app/whatsapp/src/paths.js` | 34 | machine-clean |
 | `app/whatsapp/src/qr.js` | 18 | machine-clean |
