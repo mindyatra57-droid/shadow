@@ -579,6 +579,14 @@ pass that now refuses to lie about itself.
     showing a green test that proved nothing. (Found reading
     `test/serve.test.js`.)
 
+71. The rollback test that says a release with no hash leaves nothing behind
+    asked about `refused.path || <a path that cannot exist>`. On the refusal
+    path there is no path, so the assertion checked a made-up name and passed
+    whatever the code did; the wrong-bytes case asserted nothing on disk at all.
+    Both ask about the file a rollback would actually keep now, so a refused or
+    tampered installer left on disk fails the test. (Found reading
+    `test/rollback.test.js`.)
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -1328,7 +1336,7 @@ cannot kill them again.
 | `test/bar-bounds.test.js` | 114 | machine-clean |
 | `test/bar-preview.test.js` | 466 | read in full: no bugs |
 | `test/benchmarks.test.js` | 76 | machine-clean |
-| `test/brand.test.js` | 194 | machine-clean |
+| `test/brand.test.js` | 194 | read in full: no bugs |
 | `test/canvas.test.js` | 109 | machine-clean |
 | `test/capabilities.test.js` | 51 | machine-clean |
 | `test/cards-core.test.js` | 94 | machine-clean |
@@ -1338,7 +1346,7 @@ cannot kill them again.
 | `test/codex-protocol.test.js` | 228 | read in full: no bugs |
 | `test/connections.test.js` | 216 | read in full: no bugs |
 | `test/control-guard.test.js` | 647 | read in full: no bugs |
-| `test/conversation.test.js` | 188 | machine-clean |
+| `test/conversation.test.js` | 188 | read in full: no bugs |
 | `test/core.test.js` | 304 | read in full: no bugs |
 | `test/costs.test.js` | 19 | machine-clean |
 | `test/custom-gateway.test.js` | 220 | read in full: no bugs |
@@ -1404,7 +1412,7 @@ cannot kill them again.
 | `test/reader-core.test.js` | 189 | read in full: no bugs |
 | `test/realtime.test.js` | 344 | read in full: no bugs |
 | `test/recover.test.js` | 322 | read in full: no bugs |
-| `test/rollback.test.js` | 188 | machine-clean |
+| `test/rollback.test.js` | 188 | read in full: no bugs |
 | `test/self-update.test.js` | 145 | machine-clean |
 | `test/serve.test.js` | 233 | read in full: no bugs |
 | `test/setup-window.test.js` | 48 | machine-clean |
@@ -1417,7 +1425,7 @@ cannot kill them again.
 | `test/support/fixtures.js` | 18 | machine-clean |
 | `test/system.test.js` | 141 | machine-clean |
 | `test/terminal-core.test.js` | 146 | machine-clean |
-| `test/timer-scope.test.js` | 186 | machine-clean |
+| `test/timer-scope.test.js` | 186 | read in full: no bugs |
 | `test/tokens.test.js` | 133 | machine-clean |
 | `test/trustedrouter.test.js` | 144 | machine-clean |
 | `test/typed-command.test.js` | 184 | machine-clean |
@@ -1428,11 +1436,11 @@ cannot kill them again.
 | `test/verify-sources.test.js` | 68 | machine-clean |
 | `test/video.test.js` | 137 | machine-clean |
 | `test/wake.test.js` | 116 | machine-clean |
-| `test/wayland.test.js` | 205 | machine-clean |
+| `test/wayland.test.js` | 205 | read in full: no bugs |
 | `test/web.test.js` | 126 | machine-clean |
 | `test/whisper.test.js` | 241 | read in full: no bugs |
 | `test/window-lifecycle.test.js` | 153 | machine-clean |
-| `test/windows-apps.test.js` | 192 | machine-clean |
+| `test/windows-apps.test.js` | 192 | read in full: no bugs |
 | `test/windows-controls.test.js` | 308 | read in full: no bugs |
 | `test/windows-extended-keys.test.js` | 80 | machine-clean |
 | `test/workflows.test.js` | 280 | read in full: no bugs |

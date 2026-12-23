@@ -296,7 +296,14 @@ test("a rollback installer is checked against the hash the release carries", asy
   const refused = await rollback.prepare({ userData: dir, repo: "o/r", current: "1.0.0", target: "0.9.0", platform: "win32", arch: "x64", download, request: noHash });
   assert.equal(refused.ok, false);
   assert.equal(refused.reason, "unverified");
-  assert.equal(fs.existsSync(refused.path || path.join(dir, "nothing")), false);
+  // The old check fell back to a path that could never exist, so it passed
+  // whatever the code did. It asks about the file a rollback would keep now.
+  assert.equal(refused.path, undefined);
+  assert.equal(
+    fs.existsSync(rollback.installerPath(dir, "0.9.0", "win32", "x64")),
+    false,
+    "a refused installer must not be left on disk",
+  );
 
   // Wrong bytes from the network: deleted, not offered.
   const badDownload = async (url, dest) => {
@@ -307,4 +314,9 @@ test("a rollback installer is checked against the hash the release carries", asy
   const wrong = await rollback.prepare({ userData: dir, repo: "o/r", current: "1.0.0", target: "0.9.0", platform: "win32", arch: "x64", download: badDownload, request });
   assert.equal(wrong.ok, false);
   assert.equal(wrong.reason, "tampered");
+  assert.equal(
+    fs.existsSync(rollback.installerPath(dir, "0.9.0", "win32", "x64")),
+    false,
+    "wrong bytes must not be left on disk",
+  );
 });
