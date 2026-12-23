@@ -1259,7 +1259,7 @@ cannot kill them again.
 | `test/connections.test.js` | 216 | machine-clean |
 | `test/control-guard.test.js` | 647 | read in full: no bugs |
 | `test/conversation.test.js` | 188 | machine-clean |
-| `test/core.test.js` | 304 | machine-clean |
+| `test/core.test.js` | 304 | read in full: no bugs |
 | `test/costs.test.js` | 19 | machine-clean |
 | `test/custom-gateway.test.js` | 220 | machine-clean |
 | `test/deepseek.test.js` | 220 | machine-clean |
@@ -1308,7 +1308,7 @@ cannot kill them again.
 | `test/ollama.test.js` | 215 | machine-clean |
 | `test/onboarding.test.js` | 379 | read in full: no bugs |
 | `test/openai.test.js` | 168 | machine-clean |
-| `test/owner-mode.test.js` | 306 | machine-clean |
+| `test/owner-mode.test.js` | 306 | read in full: no bugs |
 | `test/owner.test.js` | 33 | machine-clean |
 | `test/paint-command.test.js` | 82 | machine-clean |
 | `test/paint-core.test.js` | 129 | machine-clean |
@@ -1353,6 +1353,6 @@ cannot kill them again.
 | `test/whisper.test.js` | 241 | machine-clean |
 | `test/window-lifecycle.test.js` | 153 | machine-clean |
 | `test/windows-apps.test.js` | 192 | machine-clean |
-| `test/windows-controls.test.js` | 308 | machine-clean |
+| `test/windows-controls.test.js` | 308 | read in full: no bugs |
 | `test/windows-extended-keys.test.js` | 80 | machine-clean |
 | `test/workflows.test.js` | 280 | machine-clean |
