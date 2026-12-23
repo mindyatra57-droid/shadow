@@ -1357,7 +1357,7 @@ cannot kill them again.
 | `test/desktop-tasks.test.js` | 234 | read in full: no bugs |
 | `test/early-transcription.test.js` | 267 | read in full: no bugs |
 | `test/editor-core.test.js` | 142 | machine-clean |
-| `test/explorer-core.test.js` | 170 | machine-clean |
+| `test/explorer-core.test.js` | 170 | read in full: no bugs |
 | `test/files.test.js` | 130 | machine-clean |
 | `test/fixtures/ui-strings.js` | 65 | machine-clean |
 | `test/gemini.test.js` | 1266 | read in full: no bugs |
@@ -1367,14 +1367,14 @@ cannot kill them again.
 | `test/headless-cli.test.js` | 1718 | read in full: 2 bugs fixed (57, 58) |
 | `test/headless-runner.test.js` | 463 | read in full: no bugs |
 | `test/hinglish.test.js` | 68 | machine-clean |
-| `test/i18n.test.js` | 158 | machine-clean |
+| `test/i18n.test.js` | 158 | read in full: no bugs |
 | `test/input-guard.test.js` | 336 | read in full: no bugs |
 | `test/inspect.test.js` | 96 | machine-clean |
 | `test/jiwa.test.js` | 73 | machine-clean |
 | `test/keyboard-approval.test.js` | 211 | read in full: no bugs |
 | `test/knowledge.test.js` | 225 | read in full: no bugs |
 | `test/language-guides.test.js` | 136 | machine-clean |
-| `test/languages.test.js` | 163 | machine-clean |
+| `test/languages.test.js` | 163 | read in full: no bugs |
 | `test/light.test.js` | 28 | machine-clean |
 | `test/links.test.js` | 126 | machine-clean |
 | `test/linux-controls.test.js` | 249 | read in full: no bugs |
@@ -1395,7 +1395,7 @@ cannot kill them again.
 | `test/numbers.test.js` | 360 | read in full: no bugs |
 | `test/ollama.test.js` | 215 | read in full: no bugs |
 | `test/onboarding.test.js` | 379 | read in full: no bugs |
-| `test/openai.test.js` | 168 | machine-clean |
+| `test/openai.test.js` | 168 | read in full: no bugs |
 | `test/owner-mode.test.js` | 306 | read in full: no bugs |
 | `test/owner.test.js` | 33 | machine-clean |
 | `test/paint-command.test.js` | 82 | machine-clean |
@@ -1428,7 +1428,7 @@ cannot kill them again.
 | `test/timer-scope.test.js` | 186 | read in full: no bugs |
 | `test/tokens.test.js` | 133 | machine-clean |
 | `test/trustedrouter.test.js` | 144 | machine-clean |
-| `test/typed-command.test.js` | 184 | machine-clean |
+| `test/typed-command.test.js` | 184 | read in full: no bugs |
 | `test/updates.test.js` | 453 | read in full: no bugs |
 | `test/vector.test.js` | 91 | machine-clean |
 | `test/vercel.test.js` | 294 | read in full: no bugs |
