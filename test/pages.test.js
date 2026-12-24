@@ -25,3 +25,27 @@ test("the update button is the box its spinner is drawn against", () => {
   // #updates is the relative box the spinner used to land on.
   assert.match(block(css, "#updates"), /position:\s*relative/);
 });
+
+test("no stylesheet or page asks for a token that does not exist", () => {
+  // Three names in app/bar.css were spelled wrong and carried fallbacks, so
+  // they quietly ignored the theme: the attached-file note and the chips were a
+  // fixed grey in both light and dark, and the chip text missed the type scale.
+  const app = path.join(__dirname, "..", "app");
+  const styles = fs
+    .readdirSync(app)
+    .filter((name) => /\.(css|html)$/.test(name))
+    .map((name) => ({ name, text: read(name) }));
+  for (const name of ["controls/review.css", "controls/review.html"])
+    styles.push({ name, text: fs.readFileSync(path.join(app, name), "utf8") });
+  const defined = new Set();
+  for (const { text } of styles)
+    for (const [, name] of text.matchAll(/(--[a-z0-9-]+)\s*:/g)) defined.add(name);
+  for (const name of fs.readdirSync(app).filter((f) => f.endsWith(".js")))
+    for (const [, set] of read(name).matchAll(/setProperty\(\s*["'](--[a-z0-9-]+)/g))
+      defined.add(set);
+  const missing = [];
+  for (const { name, text } of styles)
+    for (const [, used] of text.matchAll(/var\((--[a-z0-9-]+)/g))
+      if (!defined.has(used)) missing.push(name + ": " + used);
+  assert.deepEqual(missing, []);
+});

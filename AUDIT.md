@@ -657,6 +657,15 @@ pass that now refuses to lie about itself.
     other way to be checked here. (Found reading `app/jiwa.css`, which the
     machine pass does not parse.)
 
+80. Three colour and size names in `app/bar.css` did not exist: `--color-muted`,
+    `--color-fill-strong` and `--size-small`. Each had a fallback, so nothing
+    broke - the attached-file note and the chips simply ignored the theme and
+    used a fixed mid-grey in light and in dark, and the chip text missed the
+    type scale. They name the tokens the rest of the app uses now
+    (`--color-text-2`, `--color-fill-hover`, `--size-caption`), and a test reads
+    every stylesheet and page and fails on any `var()` name that nothing defines
+    or sets. (Found reading `app/bar.css`.)
+
 ## Rebrand leftovers seen while reading (for the rebrand sweep, not audit fixes)
 
 - `app/login.js` writes the Linux autostart entry with `Name=Opensky`,
@@ -717,6 +726,18 @@ pass that now refuses to lie about itself.
 - `app/ui.css` opens with "Parts shared by every Opensky window", a comment
   rather than a display string, but it is the first line of the file that every
   page's styling comes from.
+- The accent colour is three different colours. `brand.json` says `#6d5bd0`
+  (purple); `app/tokens.css` says `#1763e6` (blue) and the dashboard and bar use
+  that; `app/brand.css` generates `#6d5bd0` from brand.json and then overrides it
+  with a hardcoded `#1962c6` a few lines later, so the tool windows use a third
+  blue and the brand's own accent reaches nothing. This is a design decision, not
+  something to pick while auditing: either brand.json's accent becomes the one
+  blue and the override goes, or the design token is the truth and brand.json
+  follows it.
+- `app/jiwa.svg` is the icon every window shows, and two pages point at it by
+  that name. A rebrand should rename the file with the pages that load it.
+- `app/menu.css` opens with "Opensky's own menu", a comment in a file that is
+  loaded by the app's own menu window.
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -1234,12 +1255,12 @@ cannot kill them again.
 | `app/attachments.js` | 293 | read: zip reader and read(); no other bug |
 | `app/audio.js` | 20 | machine-clean |
 | `app/bar-bounds.js` | 55 | read in full, no bug found |
-| `app/bar.css` | 228 | not read yet |
-| `app/bar.html` | 80 | not read yet |
+| `app/bar.css` | 228 | read in full: 1 bug fixed (80) |
+| `app/bar.html` | 80 | read in full: no bugs |
 | `app/bar.js` | 749 | read in full: 1 bug fixed (20) |
 | `app/brand-data.js` | 32 | machine-clean |
 | `app/brand-dom.js` | 144 | read in full: 1 bug fixed (51) |
-| `app/brand.css` | 69 | not read yet |
+| `app/brand.css` | 69 | read in full: no bugs |
 | `app/canvas.js` | 108 | read in full, no bug found |
 | `app/cards-core.js` | 222 | read in full, no bug found |
 | `app/cards-page.js` | 279 | read in full: 1 bug fixed (43) |
@@ -1264,7 +1285,7 @@ cannot kill them again.
 | `app/controls/platform.js` | 99 | read in full, no bug found |
 | `app/controls/question.js` | 158 | read in full: 1 bug fixed (22) |
 | `app/controls/review-preload.js` | 70 | read in full, no bug found |
-| `app/controls/review.css` | 69 | not read yet |
+| `app/controls/review.css` | 69 | read in full: no bugs |
 | `app/controls/review.html` | 55 | not read yet |
 | `app/controls/review.js` | 288 | read in full, nothing to fix |
 | `app/controls/wave-view.js` | 7 | machine-clean |
@@ -1311,7 +1332,7 @@ cannot kill them again.
 | `app/jiwa.js` | 856 | read in full: 1 bug fixed (29) |
 | `app/knowledge.js` | 523 | read in full: 1 bug fixed (73) |
 | `app/label-worker.js` | 139 | read in full, no bug found |
-| `app/label.css` | 99 | not read yet |
+| `app/label.css` | 99 | read in full: no bugs |
 | `app/label.js` | 45 | read in full, no bug found |
 | `app/languages.js` | 159 | read in full: 1 landmine fixed (50) |
 | `app/light.js` | 29 | read in full, no bug found |
@@ -1325,7 +1346,7 @@ cannot kill them again.
 | `app/main.js` | 5421 | partly read: lines 1-330, stop/finish, and every empty catch site |
 | `app/memory.js` | 409 | read in full: 1 bug fixed (73) |
 | `app/menu-preload.js` | 9 | machine-clean |
-| `app/menu.css` | 80 | not read yet |
+| `app/menu.css` | 80 | read in full: no bugs |
 | `app/menu.html` | 19 | not read yet |
 | `app/menu.js` | 52 | read in full, no bug found |
 | `app/minicpm.js` | 176 | read in full, no bug found |
@@ -1340,7 +1361,7 @@ cannot kill them again.
 | `app/notes-core.js` | 112 | read in full: 1 bug fixed (73) |
 | `app/notes-page.js` | 227 | read in full: 1 bug fixed (46) |
 | `app/notes-window.js` | 137 | read in full, nothing to fix |
-| `app/notes.html` | 80 | not read yet |
+| `app/notes.html` | 80 | read in full: no bugs |
 | `app/notes.js` | 88 | read in full: 1 bug fixed (56) |
 | `app/on-device.js` | 182 | read in full, nothing to fix |
 | `app/openai.js` | 113 | read in full, no bug found |
@@ -1354,7 +1375,7 @@ cannot kill them again.
 | `app/owner-tools.js` | 147 | read in full |
 | `app/owner.js` | 84 | read in full |
 | `app/paint-core.js` | 264 | read in full: 3 bugs fixed (73, 74, 75) |
-| `app/paint.html` | 91 | not read yet |
+| `app/paint.html` | 91 | read in full: no bugs |
 | `app/paint.js` | 449 | read in full, one bug fixed (34) |
 | `app/paste.js` | 123 | read in full: 1 bug fixed (54) |
 | `app/pdf.js` | 217 | read in full |
@@ -1365,13 +1386,13 @@ cannot kill them again.
 | `app/presence.js` | 256 | read in full, no bug found |
 | `app/providers.js` | 305 | read in full, nothing to fix |
 | `app/pulse-preload.js` | 8 | machine-clean |
-| `app/pulse.css` | 150 | not read yet |
+| `app/pulse.css` | 150 | read in full: no bugs |
 | `app/pulse.html` | 27 | not read yet |
 | `app/pulse.js` | 93 | read in full, no bug found |
 | `app/queue.js` | 124 | read in full, no bug found |
 | `app/reader-core.js` | 550 | read in full: 1 bug fixed (25) |
 | `app/reader-window.js` | 162 | read in full, nothing to fix |
-| `app/reader.html` | 97 | not read yet |
+| `app/reader.html` | 97 | read in full: no bugs |
 | `app/reader.js` | 275 | read in full, nothing to fix |
 | `app/realtime.js` | 444 | read in full, nothing to fix |
 | `app/rollback.js` | 336 | read in full, one bug fixed (39) |
