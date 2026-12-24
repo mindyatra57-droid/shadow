@@ -844,14 +844,23 @@ into the About dialog, the `data-brand-keep` line that stops the rename touching
   survives a rebrand. The test asserts the opposite: the markup must not spell
   the brand.
 
-Still carrying the old name, and why: `opensky_local` is the bundled voice
-server's protocol field, so renaming it here alone would break every local
-voice start. The environment variables (`OPENSKY_CUSTOM_API_KEY`,
-`OPENSKY_CUSTOM_BASE_URL`, `OPENSKY_MODEL`, `OPENSKY_WAYLAND_LOCAL`,
-`OPENSKY_WHISPER_PORT` and the port names in `local-services.js`) are the next
-step: read `SHADOW_*` first, keep the old names as a fallback, change the
-sentence that names two of them in all three translation tables, and move the
-scripts that set them for child processes.
+- Environment variables: `app/env.js` builds the names from `brand.slug` and
+  reads `SHADOW_*` first, then the names the app used before. It covers the
+  custom provider's key and root, the model, the Wayland flag, the Whisper port
+  and the local-service ports. The sentence that names two of them on screen
+  reads the `SHADOW_` names in all three translation tables, and the scripts
+  that set them for child processes moved with it. A machine that already has
+  `OPENSKY_*` set keeps working, which `test/env.test.js` and
+  `test/custom-gateway.test.js` both check. One second test changed its intent
+  with that: it used to assert the app reports the old variable name to the
+  person, which is no longer true - it reports the current name and still reads
+  the old variable.
+
+The sweep is complete. The only old names left are the ones that have to stay:
+`opensky_local`, the bundled voice server's protocol field, where renaming it
+here alone would break every local voice start, and the fallback reads in
+`app/env.js` and `app/shadow.js`, which exist so a setting or a variable somebody
+already has is not lost by the rename.
 
 ## The machine pass's own flags, answered
 

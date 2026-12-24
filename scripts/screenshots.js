@@ -11,14 +11,14 @@ app.getPreferredSystemLanguages = () => ["en-US"];
 for (const name of [
   "OPENAI_API_KEY",
   "AI_GATEWAY_API_KEY",
-  "OPENSKY_CUSTOM_API_KEY",
-  "OPENSKY_CUSTOM_BASE_URL",
+  "SHADOW_CUSTOM_API_KEY",
+  "SHADOW_CUSTOM_BASE_URL",
   "OPENROUTER_API_KEY",
   "DEEPSEEK_API_KEY",
   "TRUSTEDROUTER_API_KEY",
   "GEMINI_API_KEY",
   "HYPRLAND_INSTANCE_SIGNATURE",
-  "OPENSKY_MODEL",
+  "SHADOW_MODEL",
 ])
   delete process.env[name];
 const output =

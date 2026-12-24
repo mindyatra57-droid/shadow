@@ -1,6 +1,7 @@
 // Explicit bar commands only. Neither compositor lets us independently
 // verify pointer movement, so never expose these helpers to desktop tools.
 const { setTimeout: wait } = require("node:timers/promises");
+const vars = require("./env");
 const changed = "Paused · The target changed. Ask again.";
 
 function scrollSteps(dy) {
@@ -16,7 +17,7 @@ function focused(node) {
 }
 
 function waylandCommands(env, exec) {
-  if (env.OPENSKY_WAYLAND_LOCAL !== "1" || !env.WAYLAND_DISPLAY) return;
+  if (vars.get("WAYLAND_LOCAL", env) !== "1" || !env.WAYLAND_DISPLAY) return;
   const desktops = (env.XDG_CURRENT_DESKTOP || "").toLowerCase().split(":");
   const niri = desktops.includes("niri");
   const sway = desktops.includes("sway");

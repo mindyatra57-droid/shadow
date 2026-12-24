@@ -15,6 +15,7 @@ const {
   nativeImage,
   shell,
 } = require("electron");
+const vars = require("./env");
 // The request must survive failed session detection. Exit before registering
 // provider handlers or loading saved auto-listen preferences on any fallback.
 // Identity comes from brand.json through brand-data.js. The name and the
@@ -30,13 +31,13 @@ if (typeof app.setPath === "function" && typeof app.getPath === "function")
     "userData",
     require("node:path").join(app.getPath("appData"), brand.slug),
   );
-const waylandOnly = process.env.OPENSKY_WAYLAND_LOCAL === "1";
+const waylandOnly = vars.get("WAYLAND_LOCAL") === "1";
 const linux = process.platform === "linux";
 const driver = linux ? require("./linux").linux() : require("./native");
 const { wayland } = driver;
 if (waylandOnly && !wayland) {
   console.error(
-    "OPENSKY_WAYLAND_LOCAL requires a niri or Sway Wayland session.",
+    vars.PREFIX + "WAYLAND_LOCAL requires a niri or Sway Wayland session.",
   );
   return app.exit(1);
 }
@@ -500,7 +501,7 @@ const packagedPrograms = (name) =>
         (mac ? "mac" : "win") + "-" + process.arch,
       );
 function packagedWhisper() {
-  if (linux || process.env.OPENSKY_WHISPER_PORT) return;
+  if (linux || vars.get("WHISPER_PORT")) return;
   const server = new WhisperServer(packagedPrograms("whisper"));
   server.incomplete = !server.available();
   // From source, people may not have built it. An installed app always has it.

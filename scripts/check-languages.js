@@ -85,9 +85,9 @@ async function main() {
     }));
     const results = { primary: await measure(clips) };
     // Keep the audio samples identical when comparing a second local server.
-    if (process.env.OPENSKY_COMPARE_WHISPER_PORT) {
-      process.env.OPENSKY_WHISPER_PORT =
-        process.env.OPENSKY_COMPARE_WHISPER_PORT;
+    if (process.env.SHADOW_COMPARE_WHISPER_PORT) {
+      process.env.SHADOW_WHISPER_PORT =
+        process.env.SHADOW_COMPARE_WHISPER_PORT;
       await ready("whisper");
       results.comparison = await measure(clips);
     }

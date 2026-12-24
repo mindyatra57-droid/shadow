@@ -99,14 +99,16 @@ test("a gateway change clears saved credentials and auto-listening, even on the 
 });
 
 test("a custom environment key only works with its matching API root", () => {
+  // The variables carry the app's current name. A machine that still has them
+  // under the old one keeps working, which the second case below checks.
   const env = {
-    OPENSKY_CUSTOM_API_KEY: "only-for-team",
-    OPENSKY_CUSTOM_BASE_URL: root + "/",
+    SHADOW_CUSTOM_API_KEY: "only-for-team",
+    SHADOW_CUSTOM_BASE_URL: root + "/",
     OPENAI_API_KEY: "other-provider",
   };
   const config = save({}, {}, env);
   assert.equal(key(config, env), "only-for-team");
-  assert.equal(credentials(config, env).custom.env, "OPENSKY_CUSTOM_API_KEY");
+  assert.equal(credentials(config, env).custom.env, "SHADOW_CUSTOM_API_KEY");
   assert(!JSON.stringify(credentials(config, env)).includes("only-for-team"));
   assert.throws(() => save(config, { key: "override" }, env), /environment/);
   for (const baseUrl of [root + "/other", "https://another.example.com/v1"]) {
@@ -123,7 +125,14 @@ test("a custom environment key only works with its matching API root", () => {
     "invalid",
     "http://gateway.example.com/team/v1",
   ])
-    assert.equal(key(config, { ...env, OPENSKY_CUSTOM_BASE_URL: base }), "");
+    assert.equal(key(config, { ...env, SHADOW_CUSTOM_BASE_URL: base }), "");
+  // A variable set under the name the app used before is still read.
+  const legacy = {
+    OPENSKY_CUSTOM_API_KEY: "only-for-team",
+    OPENSKY_CUSTOM_BASE_URL: root + "/",
+  };
+  assert.equal(key(config, legacy), "only-for-team");
+  assert.equal(credentials(config, legacy).custom.env, "SHADOW_CUSTOM_API_KEY");
 });
 
 test("a local gateway gets the transcript, tools and updated image, and cannot redirect the request", async (t) => {

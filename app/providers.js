@@ -1,6 +1,7 @@
 const { languageCode } = require("./languages");
 const { localModel, studioId } = require("./local-services");
 const { normalizeBaseUrl } = require("./gateway-url");
+const vars = require("./env");
 // “clicks” is from earlier versions. Settings no longer offers it.
 const reviewModes = ["matters", "all", "clicks", "never"];
 const names = {
@@ -34,7 +35,7 @@ const variables = {
   api: "OPENAI_API_KEY",
   vercel: "AI_GATEWAY_API_KEY",
   deepseek: "DEEPSEEK_API_KEY",
-  custom: "OPENSKY_CUSTOM_API_KEY",
+  custom: vars.PREFIX + "CUSTOM_API_KEY",
   openrouter: "OPENROUTER_API_KEY",
   trustedrouter: "TRUSTEDROUTER_API_KEY",
   routerlive: "OPENROUTER_API_KEY",
@@ -45,12 +46,26 @@ const variables = {
 function takeProviderEnvironment(env) {
   const settings = Object.create(null);
   const names = new Set(Object.values(variables));
-  for (const name of [...names, "OPENSKY_CUSTOM_BASE_URL", "OPENSKY_MODEL"]) {
-    if (env[name] !== undefined) settings[name] = env[name];
+  for (const name of names) {
+    const value =
+      name === variables.custom ? vars.get("CUSTOM_API_KEY", env) : env[name];
+    if (value !== undefined) settings[name] = value;
+  }
+  for (const name of ["CUSTOM_BASE_URL", "MODEL"]) {
+    const value = vars.get(name, env);
+    if (value !== undefined) settings[vars.PREFIX + name] = value;
   }
   // Windows names are case-insensitive. A spread copy of process.env isn't.
+  // Every spelling of a credential goes, including the names the app used
+  // before this one.
+  const legacyOurs = new Set(
+    ["CUSTOM_API_KEY", "CUSTOM_BASE_URL", "MODEL"].flatMap((suffix) =>
+      vars.names(suffix).slice(1),
+    ),
+  );
   for (const name of Object.keys(env)) {
-    if (names.has(name.toUpperCase()) || /_API_KEY$/i.test(name))
+    const upper = name.toUpperCase();
+    if (names.has(upper) || /_API_KEY$/i.test(name) || legacyOurs.has(upper))
       delete env[name];
   }
   return settings;
@@ -92,15 +107,17 @@ function modelSettings(config, env = process.env) {
   return {
     ...defaults,
     ollama: config.model || defaults.ollama,
-    api: env.OPENSKY_MODEL || defaults.api,
+    api: vars.get("MODEL", env) || defaults.api,
     ...config.models,
   };
 }
 // A custom key only applies to its configured root, including any tenant path.
 function customEnvRoot(env) {
-  if (!env.OPENSKY_CUSTOM_API_KEY || !env.OPENSKY_CUSTOM_BASE_URL) return "";
+  const key = vars.get("CUSTOM_API_KEY", env);
+  const root = vars.get("CUSTOM_BASE_URL", env);
+  if (!key || !root) return "";
   try {
-    return normalizeBaseUrl(env.OPENSKY_CUSTOM_BASE_URL);
+    return normalizeBaseUrl(root);
   } catch {
     return "";
   }
@@ -111,7 +128,9 @@ function activeVariable(id, config, env) {
     (!config.customBaseUrl || config.customBaseUrl !== customEnvRoot(env))
   )
     return null;
-  return env[variables[id]] ? variables[id] : null;
+  const value =
+    id === "custom" ? vars.get("CUSTOM_API_KEY", env) : env[variables[id]];
+  return value ? variables[id] : null;
 }
 function credentials(config, env = process.env) {
   const result = Object.fromEntries(
@@ -129,7 +148,10 @@ function credentials(config, env = process.env) {
 function readKey(id, config, storage, env = process.env) {
   if (!Object.hasOwn(slots, id)) return null;
   const variable = activeVariable(id, config, env);
-  if (variable) return env[variable];
+  if (variable)
+    return variable === variables.custom
+      ? vars.get("CUSTOM_API_KEY", env)
+      : env[variable];
   const value = config[slots[id]];
   if (!value) return "";
   const secret = storage.decryptString(Buffer.from(value, "base64"));
@@ -235,7 +257,7 @@ function saveConfig(config, prefs, storage, env = process.env) {
       )
         throw Error(
           id === "custom"
-            ? "Unlock the system key store or set both OPENSKY_CUSTOM_BASE_URL and OPENSKY_CUSTOM_API_KEY."
+            ? "Unlock the system key store or set both SHADOW_CUSTOM_BASE_URL and SHADOW_CUSTOM_API_KEY."
             : "Unlock the system key store or set " + variables[id] + ".",
         );
       const secret = id === "custom" ? next.customBaseUrl + "\n" + key : key;

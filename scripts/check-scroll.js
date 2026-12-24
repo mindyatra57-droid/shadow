@@ -24,10 +24,10 @@ const block = 640;
 const rounds = 10;
 
 function clip(direction) {
-  const path = process.env.OPENSKY_TEST_CLIPS;
+  const path = process.env.SHADOW_TEST_CLIPS;
   if (!path && process.platform !== "darwin")
     throw Error(
-      "Set OPENSKY_TEST_CLIPS to the folder with down.pcm and up.pcm.",
+      "Set SHADOW_TEST_CLIPS to the folder with down.pcm and up.pcm.",
     );
   const pcm = path
     ? readFileSync(join(path, direction + ".pcm"))
@@ -122,7 +122,7 @@ async function run(web) {
       platform: process.platform,
       arch: process.arch,
       electron: process.versions.electron,
-      audio: process.env.OPENSKY_TEST_CLIPS ? "PCM16" : "Samantha",
+      audio: process.env.SHADOW_TEST_CLIPS ? "PCM16" : "Samantha",
       rate,
       rounds,
     });

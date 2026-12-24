@@ -1,5 +1,6 @@
 const WebSocket = require("ws");
 const { tool, validate } = require("./commands");
+const vars = require("./env");
 // What it can do, said plainly, so "can you" questions get one true answer.
 function capabilityRules() {
   const { can, cannot } = require("./commands").capabilities();
@@ -96,7 +97,8 @@ class Live {
     Object.assign(this, callbacks);
     this.generation = 0;
     this.queue = [];
-    const model = this.model || process.env.OPENSKY_MODEL || "gpt-realtime-2.1";
+    const model =
+      this.model || vars.get("MODEL") || "gpt-realtime-2.1";
     this.ws = new Socket(
       "wss://api.openai.com/v1/realtime?model=" + encodeURIComponent(model),
       {

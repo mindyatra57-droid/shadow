@@ -51,7 +51,7 @@ function compile({ name, source, target, flags, builds, output }) {
   const options = [
     ...shared,
     ...(platform === "win32" ? windows : mac),
-    "-DOPENSKY_TARGET=" + target,
+    "-DSHADOW_TARGET=" + target,
     "-DCMAKE_PROJECT_INCLUDE=" + join(recipe, "parent.cmake"),
     ...flags,
   ];
