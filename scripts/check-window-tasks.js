@@ -4,7 +4,7 @@ const fs = require("node:fs"),
   path = require("node:path"),
   os = require("node:os");
 const assert = require("node:assert/strict");
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "jiwa-window-test-"));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "shadow-window-test-"));
 app.setPath("userData", tmp);
 app.on("window-all-closed", () => {});
 setTimeout(() => app.exit(2), 18000).unref();

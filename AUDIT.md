@@ -793,6 +793,66 @@ pass that now refuses to lie about itself.
   names, and the pages that load `jiwa.svg` and `jiwa.html` point at those file
   names; all of these are identifiers that both ends share, so the sweep has to
   change each pair together.
+## The rebrand sweep, done
+
+The brand is Shadow, from `brand.json`. Jiwa is the upstream MIT project the app
+was built from and Opensky an older ancestor, so every brand surface now reads
+the name from that one file and nothing spells it a second time. The licence and
+the credit are untouched: `LICENSE`, the licence text `brand-data.js` carries
+into the About dialog, the `data-brand-keep` line that stops the rename touching
+"Based on Jiwa, MIT licensed", and the Jiwa and Opensky credit lines.
+
+- The accent: `brand.json`'s `#6d5bd0` is the only accent. The hardcoded
+  `#1962c6` override is gone from `brand.css`, `tokens.css` no longer carries its
+  own `#1763e6`, and `overlay.html`'s third blue on its border reads
+  `var(--color-accent, #6d5bd0)` and loads `brand.css`. One value controls it.
+- Page titles: the eight pages that typed "Shadow <Page>" keep only the page
+  word and `brand-dom.js` puts the name in front at load; the seven name-only
+  pages have an empty title that it fills; `overlay.html` reads "Overlay" and
+  renders "Shadow Overlay"; the three window titles the main process writes are
+  `brand.name` plus the word; the settings sidebar and the pulse window ask for
+  the name with `data-brand="name"`, which `brand-dom.js` fills.
+- `app/controls/review.html` now loads `brand-data.js`, `brand-dom.js` and
+  `brand.css`. Its title was the last thing on screen reading "Jiwa".
+- Channels: `opensky:review`, `opensky:painted` and `opensky:read` are
+  `shadow:*`; `jiwa:pulse`, `jiwa:chime`, `jiwa:transcript`, `jiwa:event` and
+  `jiwa:action` are `shadow:*`. Both ends of each pair changed together.
+- Files: `app/jiwa.svg` is `app/shadow.svg`, `assets/jiwa.png` is
+  `assets/shadow.png` (and `brand.js` now writes `assets/<slug>.png` from
+  `brand.json`, deleting an old-named copy), and the settings page is
+  `shadow.html`, `shadow.js`, `shadow.css`, `shadow-preload.js`,
+  `shadow-view.js` and `shadow-commands.js` with every page and process that
+  loads them changed in the same commit. The check scripts follow.
+- The files the app keeps in its own folder (`shadow-theme.txt` and the rest)
+  carry the brand name, and a copy written under an old name is still read
+  until the setting is written again, so the rename does not lose a choice
+  somebody already made.
+- The autostart entry is `shadow.desktop` with `Name=Shadow` and `Icon=shadow`.
+  `X-Opensky-Managed` is untouched, so an entry already on a machine stays
+  recognised; one written under the old name is moved to the new one and
+  rewritten, or dropped if it was disabled, so nothing is left behind starting
+  an old path. `test/login.test.js` covers the move.
+- `scripts/post.js` and `scripts/figures.js` are deleted, and the `post` npm
+  script with them: post.js published the upstream author's article, and
+  repointing it at this repository would publish someone else's words under
+  Dhairy's name while leaving a build that fabricates a byline for whoever runs
+  it next. Deleting a publishing tool is not stripping attribution.
+- One test changed its intent, deliberately: `test/study-apps.test.js` used to
+  assert that a page's markup spells the app's name in its `<title>`. That is
+  now the wrong thing to assert, because `brand-dom.js` puts the name in front
+  of the page's own word at load - a typed name is exactly the second copy that
+  survives a rebrand. The test asserts the opposite: the markup must not spell
+  the brand.
+
+Still carrying the old name, and why: `opensky_local` is the bundled voice
+server's protocol field, so renaming it here alone would break every local
+voice start. The environment variables (`OPENSKY_CUSTOM_API_KEY`,
+`OPENSKY_CUSTOM_BASE_URL`, `OPENSKY_MODEL`, `OPENSKY_WAYLAND_LOCAL`,
+`OPENSKY_WHISPER_PORT` and the port names in `local-services.js`) are the next
+step: read `SHADOW_*` first, keep the old names as a fallback, change the
+sentence that names two of them in all three translation tables, and move the
+scripts that set them for child processes.
+
 ## The machine pass's own flags, answered
 
 Every shape the pass reports, and what it turned out to be. Anything left in the

@@ -14,7 +14,7 @@ const block = (css, selector) => {
 };
 
 test("the update button is the box its spinner is drawn against", () => {
-  const css = read("jiwa.css");
+  const css = read("shadow.css");
   const button = block(css, "#upgrade");
   assert.match(button, /position:\s*relative/, "#upgrade must be positioned");
   assert.match(

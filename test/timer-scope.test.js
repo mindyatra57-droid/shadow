@@ -80,7 +80,7 @@ test("every name a function takes from a require is used inside that function", 
 });
 
 test("the re-arm timer can read shouldRearm where it runs", () => {
-  const source = fs.readFileSync(path.join(APP, "jiwa.js"), "utf8");
+  const source = fs.readFileSync(path.join(APP, "shadow.js"), "utf8");
   const list = functions(source);
   const timer = list.find((fn) => fn.name === "scheduleRearm");
   assert.ok(timer, "scheduleRearm is gone");
@@ -99,7 +99,7 @@ test("a timer callback only reads names that are in scope", () => {
   // The shape that broke: a name required inside another function and read in
   // the timer. Every name the timer calls has to be declared somewhere in the
   // file (module scope, a sibling function, or inside the timer itself).
-  const source = fs.readFileSync(path.join(APP, "jiwa.js"), "utf8");
+  const source = fs.readFileSync(path.join(APP, "shadow.js"), "utf8");
   const declared = new Set();
   for (const match of source.matchAll(/\b(?:const|let|var|function)\s+([A-Za-z_$][\w$]*)/g))
     declared.add(match[1]);
@@ -170,7 +170,7 @@ test("no app file reads a module binding that is only declared further down and 
 });
 
 test("the re-arm path requires shouldRearm once, at module scope, before any use", () => {
-  const text = fs.readFileSync(path.join(__dirname, "..", "app", "jiwa.js"), "utf8");
+  const text = fs.readFileSync(path.join(__dirname, "..", "app", "shadow.js"), "utf8");
   const lines = text.split("\n");
   // The shape is what matters: module scope, before any use. Other names may
   // come from the same require, as canRestart does.

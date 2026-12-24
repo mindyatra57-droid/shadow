@@ -399,7 +399,7 @@ let locale = "en";
 require("./i18n").setBrandName(brand.name);
 require("./i18n").setLegacyNames(brand.legacyNames);
 const tr = (text, values) => translate(locale, text, values);
-const jiwa = require("./jiwa");
+const shadow = require("./shadow");
 let hub;
 let visibility;
 const provider = () =>
@@ -1741,7 +1741,7 @@ async function openAny(name) {
 async function openProgram(name) {
   if (process.platform === "win32" && name === "chrome") {
     await new Promise((ok, fail) => {
-      const child = require("node:child_process").spawn(jiwa.chrome(), [], {
+      const child = require("node:child_process").spawn(shadow.chrome(), [], {
         detached: true,
         stdio: "ignore",
       });
@@ -4838,7 +4838,7 @@ async function run(input, attached = []) {
     return;
   }
   const command = numberCommand(
-    jiwa.translateCommand(input),
+    shadow.translateCommand(input),
     numbers.active,
     config.language,
   );
@@ -5298,7 +5298,7 @@ else
       barReady = true;
       if (startedAtLogin && waylandOnly) return;
       if (!waylandOnly) {
-        hub = jiwa.start({
+        hub = shadow.start({
           hidden: startedAtLogin,
           taskSetting: async (op, value, win) => {
             if (op === "routine" && typeof value === "boolean")

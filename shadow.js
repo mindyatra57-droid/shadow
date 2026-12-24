@@ -3,7 +3,8 @@ const path = require("node:path"),
   fs = require("node:fs"),
   { spawn } = require("node:child_process");
 
-const { translateCommand, search } = require("./jiwa-commands");
+const brand = require("./brand-data");
+const { translateCommand, search } = require("./shadow-commands");
 // shouldRearm is used by the re-arm timer below, which is a function of its own:
 // requiring it inside enableWake() left it out of scope here, and every re-arm
 // threw "shouldRearm is not defined".
@@ -29,24 +30,43 @@ const script = (name) =>
     .join(__dirname, name)
     .replace("app.asar" + path.sep, "app.asar.unpacked" + path.sep);
 const windows = process.platform === "win32";
-// The offline Freefall test needs the developer's Python environment.
-const labPython = path.resolve(__dirname, "../../.jiwa-env/Scripts/python.exe");
+// The offline Freefall test needs the developer's Python environment. The
+// folder is named after the app; one under an old name is still found.
+const labPython = (() => {
+  const names = [brand.slug, ...(brand.legacyNames || []).map((name) => String(name).toLowerCase())];
+  const found = names
+    .map((name) => path.resolve(__dirname, "../../." + name + "-env/Scripts/python.exe"))
+    .find((at) => fs.existsSync(at));
+  return found || path.resolve(__dirname, "../../." + brand.slug + "-env/Scripts/python.exe");
+})();
+// A setting this app keeps in its own folder. The file is named after the app;
+// a copy under an old name is read until the setting is written again, so a
+// rename does not lose a choice somebody already made.
+function stateFile(name) {
+  const dir = app.getPath("userData");
+  const current = path.join(dir, brand.slug + "-" + name + ".txt");
+  for (const old of brand.legacyNames || []) {
+    const legacy = path.join(dir, String(old).toLowerCase() + "-" + name + ".txt");
+    if (!fs.existsSync(current) && fs.existsSync(legacy)) return legacy;
+  }
+  return current;
+}
 function start(adapter) {
   const { nativeTheme } = require("electron");
-  const themePath = path.join(app.getPath("userData"), "jiwa-theme.txt");
+  const themePath = stateFile("theme");
   const themes = ["system", "dark", "light"];
   try {
     const t = fs.readFileSync(themePath, "utf8");
     if (themes.includes(t)) nativeTheme.themeSource = t;
   } catch {}
   // A soft chime tells the person Jiwa heard them, like a smart speaker.
-  const soundPath = path.join(app.getPath("userData"), "jiwa-sound.txt");
+  const soundPath = stateFile("sound");
   let sound = true;
   try {
     sound = fs.readFileSync(soundPath, "utf8") !== "off";
   } catch {}
   // The wake choice survives a restart, like the theme and the chime setting.
-  const wakePath = path.join(app.getPath("userData"), "jiwa-wake.txt");
+  const wakePath = stateFile("wake");
   const saveWake = (mode) => {
     try {
       if (mode) fs.writeFileSync(wakePath, mode);
@@ -331,7 +351,7 @@ function start(adapter) {
     title: require("./brand-data").name,
     icon: path.join(__dirname, "../assets", require("./brand-data").slug + ".png"),
     webPreferences: {
-      preload: path.join(__dirname, "jiwa-preload.js"),
+      preload: path.join(__dirname, "shadow-preload.js"),
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
@@ -806,12 +826,12 @@ function start(adapter) {
     if (!adapter.hidden) show();
     notify("ready", "Windows controller ready");
   });
-  w.loadFile(path.join(__dirname, "jiwa.html"));
+  w.loadFile(path.join(__dirname, "shadow.html"));
   const occupied = () =>
     !!(openingPage || lab || dictation || pending || speaker);
   // Say it in one line when an update landed, so he sees that it happened.
   try {
-    const versionPath = path.join(app.getPath("userData"), "jiwa-version.txt");
+    const versionPath = stateFile("version");
     const seen = fs.readFileSync(versionPath, "utf8").trim();
     const now = app.getVersion();
     if (seen && seen !== now)

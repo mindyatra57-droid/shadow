@@ -8,10 +8,10 @@ require("electron").dialog.showErrorBox = (title, text) => {
   console.error(title, text);
   app.exit(1);
 };
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jiwa-mic-test-"));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "shadow-mic-test-"));
 app.setPath("userData", dir);
 app.setPath("pictures", dir);
-fs.writeFileSync(path.join(dir, "jiwa-sound.txt"), "off");
+fs.writeFileSync(path.join(dir, "shadow-sound.txt"), "off");
 app.commandLine.appendSwitch("use-fake-device-for-media-stream");
 app.commandLine.appendSwitch("use-fake-ui-for-media-stream");
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
@@ -74,7 +74,7 @@ async function until(fn) {
 }
 require("../app/main");
 (async () => {
-  const hub = await until(() => find("jiwa.html"));
+  const hub = await until(() => find("shadow.html"));
   const bar = await until(() => find("bar.html"));
   const js = (s) => hub.webContents.executeJavaScript(s);
   await until(() =>

@@ -80,19 +80,19 @@ module.exports = async ({
       return "";
     }
   };
-  const jiwa = packed("app/jiwa.js");
-  if (!jiwa) throw Error("app/jiwa.js is missing from the package.");
-  const declared = jiwa.search(
+  const settings = packed("app/shadow.js");
+  if (!settings) throw Error("app/shadow.js is missing from the package.");
+  const declared = settings.search(
     /^const \{[^}]*\bshouldRearm\b[^}]*\} = require\("\.\/wake"\);$/m,
   );
-  const used = jiwa.indexOf("shouldRearm(");
+  const used = settings.indexOf("shouldRearm(");
   if (declared < 0 || used < declared)
     throw Error(
-      "In the packaged app/jiwa.js, shouldRearm is used before it is required.",
+      "In the packaged app/shadow.js, shouldRearm is used before it is required.",
     );
-  if (/^[ \t]+const \{[^}]*\bshouldRearm\b/m.test(jiwa))
+  if (/^[ \t]+const \{[^}]*\bshouldRearm\b/m.test(settings))
     throw Error(
-      "In the packaged app/jiwa.js, shouldRearm is destructured inside a function, so it is out of scope where it is used.",
+      "In the packaged app/shadow.js, shouldRearm is destructured inside a function, so it is out of scope where it is used.",
     );
   if (electronPlatformName === "linux") {
     if (!existsSync(join(root, "app.asar.unpacked", "app", "gnome-portal.py")))

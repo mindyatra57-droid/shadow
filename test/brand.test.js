@@ -151,7 +151,7 @@ test("a rename reaches the strings that spell today's name", () => {
 
 // Pages that write their words after loading cannot be renamed by the one pass
 // over the document, so their strings have to go through say().
-const rendered = ["app/pulse.js", "app/jiwa-view.js"];
+const rendered = ["app/pulse.js", "app/shadow-view.js"];
 
 test("a card or button written after load carries the current name", () => {
   for (const file of rendered) {
@@ -176,11 +176,11 @@ test("his own words are marked so they are never renamed", () => {
   const areas = [
     ["app/pulse.html", "event"],
     ["app/bar.html", "words"],
-    ["app/jiwa.html", "hint"],
-    ["app/jiwa.html", "taskFile"],
-    ["app/jiwa.html", "feed"],
-    ["app/jiwa.html", "toast"],
-    ["app/jiwa.html", "latest"],
+    ["app/shadow.html", "hint"],
+    ["app/shadow.html", "taskFile"],
+    ["app/shadow.html", "feed"],
+    ["app/shadow.html", "toast"],
+    ["app/shadow.html", "latest"],
   ];
   for (const [file, id] of areas) {
     const tag = new RegExp('<(\\w+)[^>]*id="' + id + '"[^>]*>').exec(read(file));

@@ -30,12 +30,12 @@ app.whenReady().then(async () => {
     width: 980,
     height: 720,
     webPreferences: {
-      preload: path.resolve("app/jiwa-preload.js"),
+      preload: path.resolve("app/shadow-preload.js"),
       sandbox: true,
       contextIsolation: true,
     },
   });
-  ipcMain.handle("jiwa:action", (_, op, data) => {
+  ipcMain.handle("shadow:action", (_, op, data) => {
     if (op === "onDevice") {
       if (data === "download") state.offline = { ...state.offline, state: "getting", done: 300000000 };
       if (data === "cancel") state.offline = { ...state.offline, state: "idle", done: 0 };
@@ -43,7 +43,7 @@ app.whenReady().then(async () => {
     if (op === "state") return state;
     return state;
   });
-  await w.loadFile(path.resolve("app/jiwa.html"));
+  await w.loadFile(path.resolve("app/shadow.html"));
   const run = (code) => w.webContents.executeJavaScript(code);
   await wait(400);
   const read = () =>

@@ -7,7 +7,7 @@ const { translate } = require("../app/i18n");
 test("no window title or provider title names an old brand", () => {
   const brand = require("../app/brand-data");
   const old = brand.legacyNames || [];
-  const files = ["codex.js", "gemini-wire.js", "openrouter.js", "jiwa.js"];
+  const files = ["codex.js", "gemini-wire.js", "openrouter.js", "shadow.js"];
   for (const name of files) {
     const text = fs.readFileSync(path.join(__dirname, "..", "app", name), "utf8");
     for (const line of text.split("\n")) {
