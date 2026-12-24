@@ -763,6 +763,22 @@ pass that now refuses to lie about itself.
     the app and captures in the same breath, which fails without this and passes
     with it.
 
+87. Shadow's own strokes could be drawn off the paper. The hand path clamps
+    every position to the sheet (finding 85), but the same drawing done by
+    `apply({act: "stroke"})` went through `core.readStroke()` and straight to
+    the canvas, so a plan whose points ran past the edge recorded a mark nobody
+    can see - and the file's own rule is that the app behaves the same for a
+    hand and for Shadow. Both paths now go through one `clampToSheet()`, so the
+    two cannot drift apart again. Proved by the suite and by
+    `test/paint-fit.test.js`, which pins the single clamp and that both paths
+    use it.
+
+    Not changed, and why: `apply({act: "size"})` accepts up to 400 while the
+    slider stops at 120, so a programmatic brush can be wider than the control
+    can show. A hand cannot reach 400, the state still reports what it used, and
+    narrowing it would take away a size a plan can ask for today - so it is
+    recorded here rather than changed.
+
 ## Rebrand leftovers seen while reading (for the rebrand sweep, not audit fixes)
 
 - `app/login.js` writes the Linux autostart entry with `Name=Opensky`,

@@ -26,8 +26,9 @@ test("the bitmap follows its own box, so the pixels on screen and the sheet agre
 
 test("a stroke stops at the edge instead of recording points off the paper", () => {
   const page = read("paint.js");
-  const clamp = /function pointAt\(event\) \{[\s\S]*?Math\.max\(0, Math\.min\(canvas\.width[\s\S]*?Math\.max\(0, Math\.min\(canvas\.height/;
-  assert.match(page, clamp, "pointAt clamps to the canvas");
+  const clamp = /function clampToSheet\(point\) \{[\s\S]*?Math\.max\(0, Math\.min\(canvas\.width[\s\S]*?Math\.max\(0, Math\.min\(canvas\.height/;
+  assert.match(page, clamp, "the clamp holds a point on the canvas");
+  assert.match(page, /function pointAt\(event\) \{[\s\S]*?clampToSheet/, "every pointer position goes through it");
   // Every pointer position goes through it.
   assert.match(page, /points: \[pointAt\(event\)\]/);
   assert.match(page, /const point = pointAt\(position\)/);
@@ -42,6 +43,14 @@ test("a fast stroke draws every position the browser hands over", () => {
   // redrawn from the last three.
   assert.match(page, /drawing\.points\.slice\(from\)/);
   assert.doesNotMatch(page, /points\.slice\(-3\)/);
+});
+
+test("Shadow's own strokes are clamped the same way a hand's are", () => {
+  const page = read("paint.js");
+  assert.match(page, /function clampToSheet\(point\)/);
+  assert.match(page, /core\.readStroke\(command\.points\)\.map\(clampToSheet\)/);
+  // One clamp, not two that can drift apart.
+  assert.match(page, /return clampToSheet\(\{/);
 });
 
 test("the drawing window fits the screen it opens on", () => {

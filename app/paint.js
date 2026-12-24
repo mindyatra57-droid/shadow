@@ -248,6 +248,13 @@ function rescaleHistory() {
 // Where the pointer is on the sheet, in the sheet's own pixels, and never off
 // it: a drag that leaves the window stops at the edge instead of recording
 // points on paper nobody can see.
+function clampToSheet(point) {
+  return {
+    x: Math.max(0, Math.min(canvas.width, Number.isFinite(point.x) ? point.x : 0)),
+    y: Math.max(0, Math.min(canvas.height, Number.isFinite(point.y) ? point.y : 0)),
+  };
+}
+
 function pointAt(event) {
   const box = canvas.getBoundingClientRect();
   const x =
@@ -258,10 +265,10 @@ function pointAt(event) {
     box.height && Number.isFinite(event.clientY)
       ? ((event.clientY - box.top) * canvas.height) / box.height
       : event.offsetY;
-  return {
-    x: Math.max(0, Math.min(canvas.width, Number.isFinite(x) ? x : 0)),
-    y: Math.max(0, Math.min(canvas.height, Number.isFinite(y) ? y : 0)),
-  };
+  return clampToSheet({
+    x: Number.isFinite(x) ? x : 0,
+    y: Number.isFinite(y) ? y : 0,
+  });
 }
 
 // A pointer draws; a pen's pressure is not available everywhere, so the speed
@@ -453,7 +460,9 @@ window.STUDIO = {
         return { ok: true, opacity: state.opacity };
       }
       if (act === "stroke") {
-        const points = core.readStroke(command.points);
+        // Shadow's strokes stay on the paper for the same reason a hand's do:
+        // anything outside it is a mark nobody can see.
+        const points = core.readStroke(command.points).map(clampToSheet);
         pushHistory();
         const marks = drawStroke(points, {
           mode: command.mode || state.mode,
