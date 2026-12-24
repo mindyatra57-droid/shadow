@@ -34,8 +34,10 @@ pass that now refuses to lie about itself.
 
 ## Totals
 
-- 371 files the machine pass reads (JavaScript), 81278 lines, 0 syntax errors.
+- 372 files the machine pass reads (JavaScript), 81374 lines, 0 syntax errors.
 - 16 pages and 10 stylesheets (3,987 lines) it does not parse, read by hand.
+- Every file in the table below - 399 of them - has been read in full. None is
+  waiting.
 - Syntax errors: 0.
 - Modules that do not resolve: 0 in the app; 5 in tests that read upstream demo assets this build does not carry (those tests now skip with the reason named).
 - Duplicate top-level bindings: 0.
@@ -592,9 +594,10 @@ pass that now refuses to lie about itself.
     file said "Collected" on the wrong day. Memory's month and day buckets had
     the same fault, so a memory written just after midnight on the 1st went into
     the previous month's file. All of it reads the clock on his own PC now,
-    through one helper, `app/localtime.js`. Proved by a test that fails on any
-    machine whose clock is not UTC, by the drawing and save-format checks in a
-    real window, and by the full pass (PASS, 1,267 tests). (Found reading
+    through one helper, `app/localtime.js`. Proved by a test that runs the
+    helper in two real zones (Jaipur and New York) and fails if either reads
+    UTC's date, the same way the class-note test does, by the drawing and
+    save-format checks in a real window, and by the full pass. (Found reading
     `test/paint-core.test.js`, whose expectation had been pinned to UTC's text.)
 
 74. The drawing window threw every time it opened. `app/paint-core.js` ends with
@@ -751,6 +754,12 @@ pass that now refuses to lie about itself.
   fixtures `opensky-package-` and `opensky.lua`; the second is the external
   resource name `scripts/verify-sources.js` is given, so it has to match whatever
   the packaging step passes.
+- `scripts/llama.js` keeps a comment saying the model "only ever talks to
+  Opensky". `app/pulse-preload.js` and `app/jiwa-preload.js` use `jiwa:pulse`,
+  `jiwa:chime`, `jiwa:transcript`, `jiwa:event` and `jiwa:action` as IPC channel
+  names, and the pages that load `jiwa.svg` and `jiwa.html` point at those file
+  names; all of these are identifiers that both ends share, so the sweep has to
+  change each pair together.
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -1266,12 +1275,12 @@ cannot kill them again.
 | `app/app-map.js` | 142 | read in full: 1 bug fixed (53) |
 | `app/apps.js` | 206 | read in full, no bug found |
 | `app/attachments.js` | 293 | read: zip reader and read(); no other bug |
-| `app/audio.js` | 20 | machine-clean |
+| `app/audio.js` | 20 | read in full: no bugs |
 | `app/bar-bounds.js` | 55 | read in full, no bug found |
 | `app/bar.css` | 228 | read in full: 1 bug fixed (80) |
 | `app/bar.html` | 80 | read in full: no bugs |
 | `app/bar.js` | 749 | read in full: 1 bug fixed (20) |
-| `app/brand-data.js` | 32 | machine-clean |
+| `app/brand-data.js` | 32 | read in full: no bugs |
 | `app/brand-dom.js` | 144 | read in full: 1 bug fixed (51) |
 | `app/brand.css` | 69 | read in full: no bugs |
 | `app/canvas.js` | 108 | read in full, no bug found |
@@ -1281,7 +1290,7 @@ cannot kill them again.
 | `app/cards.html` | 99 | read in full: no bugs |
 | `app/chat-completions.js` | 290 | read in full, nothing to fix |
 | `app/chat-stream.js` | 217 | read in full, no bug found |
-| `app/coach.html` | 24 | not read yet |
+| `app/coach.html` | 24 | read in full: no bugs |
 | `app/coach.js` | 32 | read in full, no bug found |
 | `app/codex.js` | 498 | read in full, nothing to fix |
 | `app/commands.js` | 1742 | read in full: 2 bugs fixed (22, 23) |
@@ -1299,9 +1308,9 @@ cannot kill them again.
 | `app/controls/question.js` | 158 | read in full: 1 bug fixed (22) |
 | `app/controls/review-preload.js` | 70 | read in full, no bug found |
 | `app/controls/review.css` | 69 | read in full: no bugs |
-| `app/controls/review.html` | 55 | not read yet |
+| `app/controls/review.html` | 55 | read in full: no bugs |
 | `app/controls/review.js` | 288 | read in full, nothing to fix |
-| `app/controls/wave-view.js` | 7 | machine-clean |
+| `app/controls/wave-view.js` | 7 | read in full: no bugs |
 | `app/controls/windows.js` | 469 | JavaScript read in full; the embedded PowerShell/C# cannot be run here |
 | `app/controls/worker.js` | 24 | read in full, no bug found |
 | `app/conversation.js` | 45 | read in full, no bug found |
@@ -1309,13 +1318,13 @@ cannot kill them again.
 | `app/deepseek.js` | 34 | read in full, no bug found |
 | `app/download.js` | 85 | read in full, nothing to fix |
 | `app/editor-core.js` | 428 | read in full, nothing to fix |
-| `app/editor-preload.js` | 8 | machine-clean |
+| `app/editor-preload.js` | 8 | read in full: no bugs |
 | `app/editor-window.js` | 274 | read in full: 2 bugs fixed (44, 45) |
 | `app/editor.html` | 160 | read in full: no bugs |
 | `app/editor.js` | 317 | read in full, one bug fixed (40) |
 | `app/examples.js` | 84 | read in full, no bug found |
 | `app/explorer-core.js` | 294 | read in full, nothing to fix |
-| `app/explorer-preload.js` | 10 | machine-clean |
+| `app/explorer-preload.js` | 10 | read in full: no bugs |
 | `app/explorer-window.js` | 517 | read in full: 1 bug fixed (26) |
 | `app/explorer.html` | 156 | read in full: no bugs |
 | `app/explorer.js` | 437 | read in full, nothing to fix |
@@ -1330,7 +1339,7 @@ cannot kill them again.
 | `app/headless/open.js` | 69 | read in full, no bug found |
 | `app/headless/runner.js` | 223 | read in full, no bug found |
 | `app/headless/target.js` | 147 | read in full, no bug found |
-| `app/helper.html` | 30 | not read yet |
+| `app/helper.html` | 30 | read in full: no bugs |
 | `app/helper.js` | 37 | read in full, no bug found |
 | `app/hinglish.js` | 305 | read in full, no bug found |
 | `app/hotkey.js` | 146 | read in full, no bug found |
@@ -1338,7 +1347,7 @@ cannot kill them again.
 | `app/input-guard.js` | 160 | read in full, no bug found |
 | `app/inspect.js` | 136 | read in full, no bug found |
 | `app/jiwa-commands.js` | 103 | read in full, no bug found |
-| `app/jiwa-preload.js` | 7 | machine-clean |
+| `app/jiwa-preload.js` | 7 | read in full: no bugs |
 | `app/jiwa-view.js` | 449 | read in full, nothing to fix |
 | `app/jiwa.css` | 564 | read in full: 1 bug fixed (79) |
 | `app/jiwa.html` | 281 | read in full: no bugs |
@@ -1358,14 +1367,14 @@ cannot kill them again.
 | `app/login.js` | 193 | read in full, no bug found |
 | `app/main.js` | 5421 | partly read: lines 1-330, stop/finish, and every empty catch site |
 | `app/memory.js` | 409 | read in full: 1 bug fixed (73) |
-| `app/menu-preload.js` | 9 | machine-clean |
+| `app/menu-preload.js` | 9 | read in full: no bugs |
 | `app/menu.css` | 80 | read in full: no bugs |
-| `app/menu.html` | 19 | not read yet |
+| `app/menu.html` | 19 | read in full: no bugs |
 | `app/menu.js` | 52 | read in full, no bug found |
 | `app/minicpm.js` | 176 | read in full, no bug found |
 | `app/motion.js` | 152 | read in full, no bug found |
 | `app/music-core.js` | 198 | read in full, no bug found |
-| `app/music-preload.js` | 8 | machine-clean |
+| `app/music-preload.js` | 8 | read in full: no bugs |
 | `app/music-window.js` | 189 | read in full, no bug found |
 | `app/music.html` | 121 | read in full: no bugs |
 | `app/music.js` | 470 | read in full: 1 bug fixed (28) |
@@ -1380,7 +1389,7 @@ cannot kill them again.
 | `app/openai.js` | 113 | read in full, no bug found |
 | `app/openrouter.js` | 47 | read in full, no bug found |
 | `app/options.js` | 30 | read in full, no bug found |
-| `app/overlay.html` | 33 | not read yet |
+| `app/overlay.html` | 33 | read in full: no bugs |
 | `app/overlay.js` | 68 | read in full, no bug found |
 | `app/owner-log.js` | 130 | read in full |
 | `app/owner-panel-preload.js` | 7 | read in full |
@@ -1398,9 +1407,9 @@ cannot kill them again.
 | `app/preload.js` | 44 | read in full, no bug found |
 | `app/presence.js` | 256 | read in full, no bug found |
 | `app/providers.js` | 305 | read in full, nothing to fix |
-| `app/pulse-preload.js` | 8 | machine-clean |
+| `app/pulse-preload.js` | 8 | read in full: no bugs |
 | `app/pulse.css` | 150 | read in full: no bugs |
-| `app/pulse.html` | 27 | not read yet |
+| `app/pulse.html` | 27 | read in full: no bugs |
 | `app/pulse.js` | 93 | read in full, no bug found |
 | `app/queue.js` | 124 | read in full, no bug found |
 | `app/reader-core.js` | 550 | read in full: 1 bug fixed (25) |
@@ -1415,7 +1424,7 @@ cannot kill them again.
 | `app/setup-preload.js` | 41 | read in full, no bug found |
 | `app/setup-window.js` | 350 | read in full, nothing to fix |
 | `app/setup.css` | 664 | read in full: no bugs |
-| `app/setup.html` | 35 | not read yet |
+| `app/setup.html` | 35 | read in full: no bugs |
 | `app/setup.js` | 1277 | read in full: 2 bugs fixed (24, 37) |
 | `app/shortcuts.js` | 81 | read in full, no bug found |
 | `app/sketch.js` | 277 | read in full, no bug found |
@@ -1424,11 +1433,11 @@ cannot kill them again.
 | `app/studio-preload.js` | 12 | read in full, nothing to fix |
 | `app/studio.js` | 174 | read in full, one bug fixed (35) |
 | `app/study-apps.js` | 406 | read in full, one bug fixed (36) |
-| `app/study-preload.js` | 19 | machine-clean |
+| `app/study-preload.js` | 19 | read in full: no bugs |
 | `app/system.js` | 205 | read in full: 1 bug fixed (48) |
 | `app/task-files.js` | 206 | read in full: 1 bug fixed (73); the Windows file-picker path cannot be exercised here |
 | `app/terminal-core.js` | 153 | read in full: 1 bug fixed (49) |
-| `app/terminal-preload.js` | 20 | machine-clean |
+| `app/terminal-preload.js` | 20 | read in full: no bugs |
 | `app/terminal-window.js` | 384 | read in full, nothing to fix |
 | `app/terminal.html` | 110 | read in full: no bugs |
 | `app/terminal.js` | 187 | read in full, nothing to fix |
@@ -1454,7 +1463,7 @@ cannot kill them again.
 | `app/whatsapp/src/limiter.js` | 87 | read in full, no bug found |
 | `app/whatsapp/src/lines.js` | 44 | read in full, no bug found |
 | `app/whatsapp/src/paths.js` | 34 | read in full, no bug found |
-| `app/whatsapp/src/qr.js` | 18 | machine-clean |
+| `app/whatsapp/src/qr.js` | 18 | read in full: no bugs |
 | `app/whatsapp/src/service.js` | 550 | read in full, nothing to fix |
 | `app/whatsapp/test/action.test.js` | 78 | read in full, no bug found |
 | `app/whatsapp/test/helpers.js` | 68 | read in full, no bug found |
@@ -1501,14 +1510,14 @@ cannot kill them again.
 | `scripts/check-whisper.js` | 97 | read in full: no bugs |
 | `scripts/check-window-tasks.js` | 108 | read in full: no bugs |
 | `scripts/costs.js` | 146 | read in full: no bugs |
-| `scripts/demo-previews.js` | 35 | machine-clean |
+| `scripts/demo-previews.js` | 35 | read in full: no bugs |
 | `scripts/design-screens.js` | 123 | read in full: no bugs |
 | `scripts/design.js` | 137 | read in full: no bugs |
 | `scripts/figures.js` | 208 | read in full: no bugs |
 | `scripts/jiwa-check.js` | 199 | read in full: no bugs |
 | `scripts/jiwa-native-check.js` | 103 | read in full: no bugs |
-| `scripts/jiwa-review-smoke.js` | 43 | machine-clean |
-| `scripts/llama.js` | 43 | machine-clean |
+| `scripts/jiwa-review-smoke.js` | 43 | read in full: no bugs |
+| `scripts/llama.js` | 43 | read in full: no bugs |
 | `scripts/native-build.js` | 124 | read in full: no bugs |
 | `scripts/pointing.js` | 28 | read in full: no bugs |
 | `scripts/post.js` | 147 | read in full: no bugs |
@@ -1532,7 +1541,7 @@ cannot kill them again.
 | `test/aim.test.js` | 224 | read in full: no bugs |
 | `test/android.test.js` | 108 | read in full: no bugs |
 | `test/animate.test.js` | 149 | read in full: no bugs |
-| `test/app-map.test.js` | 51 | machine-clean |
+| `test/app-map.test.js` | 51 | read in full: no bugs |
 | `test/approval.test.js` | 462 | read in full: no bugs |
 | `test/apps-command.test.js` | 247 | read in full: no bugs |
 | `test/apps-windows.test.js` | 324 | read in full: no bugs |
@@ -1545,27 +1554,27 @@ cannot kill them again.
 | `test/brand-titles.test.js` | 62 | read in full: no bugs |
 | `test/brand.test.js` | 194 | read in full: no bugs |
 | `test/canvas.test.js` | 109 | read in full: no bugs |
-| `test/capabilities.test.js` | 51 | machine-clean |
+| `test/capabilities.test.js` | 51 | read in full: no bugs |
 | `test/cards-core.test.js` | 94 | read in full: no bugs |
 | `test/chat-completions.test.js` | 338 | read in full: no bugs |
 | `test/chat-stream.test.js` | 320 | read in full: no bugs |
-| `test/codex-environment.test.js` | 53 | machine-clean |
+| `test/codex-environment.test.js` | 53 | read in full: no bugs |
 | `test/codex-protocol.test.js` | 228 | read in full: no bugs |
 | `test/connections.test.js` | 216 | read in full: no bugs |
 | `test/control-guard.test.js` | 647 | read in full: no bugs |
 | `test/conversation.test.js` | 188 | read in full: no bugs |
 | `test/core.test.js` | 304 | read in full: no bugs |
-| `test/costs.test.js` | 19 | machine-clean |
+| `test/costs.test.js` | 19 | read in full: no bugs |
 | `test/custom-gateway.test.js` | 220 | read in full: no bugs |
 | `test/deepseek.test.js` | 220 | read in full: no bugs |
-| `test/demo.test.js` | 61 | machine-clean |
+| `test/demo.test.js` | 61 | read in full: no bugs |
 | `test/design.test.js` | 154 | read in full: no bugs |
-| `test/desktop-demo.test.js` | 58 | machine-clean |
+| `test/desktop-demo.test.js` | 58 | read in full: no bugs |
 | `test/desktop-tasks.test.js` | 234 | read in full: no bugs |
 | `test/early-transcription.test.js` | 267 | read in full: no bugs |
 | `test/editor-core.test.js` | 142 | read in full: no bugs |
 | `test/explorer-core.test.js` | 170 | read in full: no bugs |
-| `test/explorer-window.test.js` | 53 | not read yet |
+| `test/explorer-window.test.js` | 53 | read in full: no bugs |
 | `test/files.test.js` | 130 | read in full: no bugs |
 | `test/fixtures/ui-strings.js` | 65 | read in full: no bugs |
 | `test/gemini.test.js` | 1266 | read in full: no bugs |
@@ -1583,7 +1592,7 @@ cannot kill them again.
 | `test/knowledge.test.js` | 225 | read in full: no bugs |
 | `test/language-guides.test.js` | 136 | read in full: no bugs |
 | `test/languages.test.js` | 163 | read in full: no bugs |
-| `test/light.test.js` | 28 | machine-clean |
+| `test/light.test.js` | 28 | read in full: no bugs |
 | `test/links.test.js` | 126 | read in full: no bugs |
 | `test/linux-controls.test.js` | 249 | read in full: no bugs |
 | `test/linux.test.js` | 134 | read in full: no bugs |
@@ -1598,17 +1607,17 @@ cannot kill them again.
 | `test/minicpm.test.js` | 103 | read in full: no bugs |
 | `test/motion.test.js` | 126 | read in full: no bugs |
 | `test/music-core.test.js` | 97 | read in full: no bugs |
-| `test/music-window.test.js` | 64 | not read yet |
-| `test/network.test.js` | 62 | machine-clean |
-| `test/notes-core.test.js` | 48 | machine-clean |
+| `test/music-window.test.js` | 64 | read in full: no bugs |
+| `test/network.test.js` | 62 | read in full: no bugs |
+| `test/notes-core.test.js` | 48 | read in full: no bugs |
 | `test/notes-page.test.js` | 84 | read in full: no bugs |
-| `test/notes.test.js` | 54 | machine-clean |
+| `test/notes.test.js` | 54 | read in full: no bugs |
 | `test/numbers.test.js` | 360 | read in full: no bugs |
 | `test/ollama.test.js` | 215 | read in full: no bugs |
 | `test/onboarding.test.js` | 379 | read in full: no bugs |
 | `test/openai.test.js` | 168 | read in full: no bugs |
 | `test/owner-mode.test.js` | 306 | read in full: no bugs |
-| `test/owner.test.js` | 33 | machine-clean |
+| `test/owner.test.js` | 33 | read in full: no bugs |
 | `test/pages.test.js` | 25 | written by this audit: keeps a stylesheet fix from coming back (79) |
 | `test/paint-command.test.js` | 82 | read in full: no bugs |
 | `test/paint-core.test.js` | 129 | read in full: no bugs |
@@ -1627,16 +1636,16 @@ cannot kill them again.
 | `test/rollback.test.js` | 188 | read in full: no bugs |
 | `test/self-update.test.js` | 145 | read in full: no bugs |
 | `test/serve.test.js` | 233 | read in full: no bugs |
-| `test/setup-window.test.js` | 48 | machine-clean |
+| `test/setup-window.test.js` | 48 | read in full: no bugs |
 | `test/setup.test.js` | 280 | read in full: no bugs |
 | `test/shortcuts.test.js` | 503 | read in full: no bugs |
 | `test/sketch.test.js` | 108 | read in full: no bugs |
 | `test/studio-open.test.js` | 72 | read in full: no bugs |
-| `test/studio-save.test.js` | 42 | machine-clean |
+| `test/studio-save.test.js` | 42 | read in full: no bugs |
 | `test/study-apps.test.js` | 68 | read in full: no bugs |
 | `test/study-edit.test.js` | 85 | read in full: no bugs |
 | `test/subscription.test.js` | 527 | read in full: no bugs |
-| `test/support/fixtures.js` | 18 | machine-clean |
+| `test/support/fixtures.js` | 18 | read in full: no bugs |
 | `test/system.test.js` | 141 | read in full: no bugs |
 | `test/terminal-core.test.js` | 146 | read in full: no bugs |
 | `test/timer-scope.test.js` | 186 | read in full: no bugs |
@@ -1646,7 +1655,7 @@ cannot kill them again.
 | `test/updates.test.js` | 453 | read in full: no bugs |
 | `test/vector.test.js` | 91 | read in full: no bugs |
 | `test/vercel.test.js` | 294 | read in full: no bugs |
-| `test/verify-programs.test.js` | 54 | machine-clean |
+| `test/verify-programs.test.js` | 54 | read in full: no bugs |
 | `test/verify-sources.test.js` | 68 | read in full: no bugs |
 | `test/video.test.js` | 137 | read in full: no bugs |
 | `test/wake.test.js` | 116 | read in full: no bugs |

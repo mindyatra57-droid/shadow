@@ -5,19 +5,24 @@ const assert = require("node:assert/strict");
 
 const { dayOf, monthOf, stampText } = require("../app/localtime");
 
-test("a name carries the person's date, not UTC's", (t) => {
-  const utcDay = (ms) => new Date(ms).toISOString().slice(0, 10);
-  // One evening and one early morning in UTC: whichever side of UTC this
-  // machine sits on, at least one of them falls on a different local date.
-  const evening = Date.UTC(2026, 11, 20, 20, 0, 0);
-  const morning = Date.UTC(2026, 11, 20, 4, 0, 0);
-  if (new Date(evening).getTimezoneOffset() === 0)
-    return t.skip("this machine's clock is UTC, where both dates agree");
-  assert.equal(
-    [evening, morning].some((ms) => dayOf(ms) !== utcDay(ms)),
-    true,
-    "a local clock that is not UTC disagrees with UTC somewhere in the day",
-  );
+test("a name carries the person's date, not UTC's", () => {
+  // Run the check where the clock is not UTC, the way test/notes.test.js does:
+  // 20:00 UTC is already the next day in Jaipur, and 04:00 UTC is still the day
+  // before in New York, so one of the two has to disagree with UTC's date.
+  const script =
+    "const {dayOf}=require(" +
+    JSON.stringify(require.resolve("../app/localtime")) +
+    ");" +
+    "console.log(dayOf(Date.UTC(2026,11,20,20,0,0)), dayOf(Date.UTC(2026,11,20,4,0,0)));";
+  const printed = (zone) =>
+    require("node:child_process")
+      .execFileSync(process.execPath, ["-e", script], {
+        env: { ...process.env, TZ: zone },
+        encoding: "utf8",
+      })
+      .trim();
+  assert.equal(printed("Asia/Kolkata"), "2026-12-21 2026-12-20");
+  assert.equal(printed("America/New_York"), "2026-12-20 2026-12-19");
 });
 
 test("the month a memory is filed under is the person's month", () => {
