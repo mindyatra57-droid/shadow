@@ -696,6 +696,20 @@ pass that now refuses to lie about itself.
     execPath and setTimeout shapes still run against the text with its strings
     kept, so they are not lost. (Found answering the machine pass's own list.)
 
+84. The Linux package could not be built at all. `build.linux.extraResources`
+    named `packaging/omarchy/opensky.lua`, a file that has never been in this
+    repository - `git log --all -- packaging/omarchy` is empty and only
+    `packaging/entitlements.mac.plist` is tracked - and the `afterPack` gate
+    copies and compares every extra resource. So `npm run pack` and
+    `npm run dist:linux` both stopped with ENOENT before writing an installer,
+    on every machine, since the first Linux build was ever attempted. The
+    resource is dropped from both places it was named (`package.json` and the
+    list `scripts/verify-package.js` hands to `verifySources`). Nothing in the
+    app reads that file: `app/linux.js` mentions "omarchy-menu" as a settings
+    app name, which is unrelated. Proved by building: `npm run pack` now writes
+    `dist/linux-unpacked` and the packaged binary serves its pages from the
+    asar (see "The packaged app, proved").
+
 ## Rebrand leftovers seen while reading (for the rebrand sweep, not audit fixes)
 
 - `app/login.js` writes the Linux autostart entry with `Name=Opensky`,
@@ -813,6 +827,15 @@ pass's list is here with a reason.
   `process.execPath` is the app rather than node. It reports skipped with that
   reason and never reports a pass. What a bundle is actually checked by in the
   installed app is compiling every changed file in the updater's own process.
+- The tray menu cannot be opened on a headless X server. It is a native tray
+  pop-up attached to the system tray, and there is no tray host in this
+  environment: constructing the tray blocks. The menu's own page is loaded and
+  screenshotted from the checkout by `scripts/audit-windows.js`; what is not
+  proved here is the tray attachment, which needs a real desktop session.
+- The review panel opens only when a task has stopped for the person's
+  approval, which needs a model answer to propose something. A run with no key
+  and no network cannot reach it. Its page and its IPC are read and its control
+  logic is covered by the suite; the window itself is unproved here.
 - Owner mode is an app-level role with a password in the build. It is not
   OS-level security: anyone using an unlocked PC who knows the password can open
   it.
@@ -830,6 +853,33 @@ pass's list is here with a reason.
   `media-src`/`img-src` for them. Every other page has one. Nothing in either
   page builds markup from a file name or a title (rows and labels are made with
   `textContent`), so this is a missing second fence, not an open hole.
+
+## The packaged app, proved
+
+Built with `npm run pack` and then opened with
+`scripts/packaged-windows.js`, which runs Electron on the asar the installer
+ships (`dist/linux-unpacked/resources/app.asar`) so the files under test are the
+files in the package, not the checkout.
+
+- The packaged binary itself launches: `dist/linux-unpacked/shadow` serves
+  `bar.html`, `overlay.html`, `pulse.html` and `jiwa.html` from inside the asar,
+  every one titled "Shadow".
+- Fifteen windows opened, each screenshotted into `/tmp/packaged`: bar, overlay,
+  pulse, settings (`jiwa.html`), notes, cards, reader, music, terminal, explorer,
+  editor, studio (`paint.html`), setup, helper, coach.
+- The drawing window does not throw. Opened from the package, it took a mode
+  change and two strokes, and saved a 37,592-byte PNG.
+- The file carries the person's clock. Saved with a path of the check's own, the
+  file's date reads 24/12/2026, 09:48:33 by Asia/Calcutta, and the machine's
+  clock read 09:48:34 at that moment. Saved with no path, the app named it
+  `Shadow-drawing-2026-12-24T09-48-33.png` - the same clock, in the name, from
+  `app/localtime.js`.
+- The two windows not opened, and why, are in "Known limitations" above.
+
+What this does not cover: this is the Linux package. The Windows installer is
+built on GitHub Actions and its NSIS, SmartScreen and PowerShell surfaces cannot
+be run here, so the Windows artefact is proved by the build and by these same
+sources, not by a launch on Windows.
 
 ## Tooling notes
 

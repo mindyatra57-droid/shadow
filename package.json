@@ -104,7 +104,6 @@
         "!node_modules/@koromix/**"
       ],
       "extraResources": [
-        "packaging/omarchy/opensky.lua",
         "assets/icon.png"
       ]
     },

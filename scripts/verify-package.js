@@ -21,9 +21,10 @@ module.exports = async ({
   const entries = verifySources(
     join(root, "app.asar"),
     packager.projectDir,
-    electronPlatformName === "linux"
-      ? ["assets/icon.png", "packaging/omarchy/opensky.lua"]
-      : [],
+    // The Linux package carries one extra resource: the icon. This list used to
+    // also name packaging/omarchy/opensky.lua, a file that has never been in
+    // this repository, so every Linux build stopped here.
+    electronPlatformName === "linux" ? ["assets/icon.png"] : [],
   );
   const extra = entries.find(
     (s) => !/^\/(app|assets|node_modules|package\.json)(\/|$)/.test(s),
