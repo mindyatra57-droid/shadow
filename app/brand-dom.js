@@ -114,8 +114,18 @@
     });
   }
 
+  // The window title keeps the page's own word: the editor reads "Shadow
+  // Editor", not just "Shadow", and a page that only carried the old name reads
+  // the name alone. The old line set every window to the bare name.
+  function windowTitle() {
+    const current = renamed(String(document.title || "").trim()).replace(/\s+/g, " ");
+    if (!current) return brand.name;
+    if (current === brand.name || current.startsWith(brand.name + " ")) return current;
+    return brand.name + " " + current;
+  }
+
   function place() {
-    document.title = brand.name;
+    document.title = windowTitle();
     rename(document.body);
     for (const input of document.querySelectorAll("input[placeholder]"))
       if (oldNames.some((old) => input.placeholder.includes(old)))

@@ -9,7 +9,7 @@ const vm = require("node:vm");
 
 // Just enough of a page for brand-dom.js: elements, text nodes, a body, and an
 // observer whose callbacks the test fires itself.
-function page() {
+function page(startingTitle = "") {
   const KEEP = "[data-brand-keep]";
   class Node {
     constructor(tag) {
@@ -79,7 +79,7 @@ function page() {
   const aside = new Node("aside");
   body.append(aside);
   const document = {
-    title: "",
+    title: startingTitle,
     body,
     readyState: "complete",
     documentElement: { classList: { contains: () => false, add() {} } },
@@ -105,7 +105,7 @@ function page() {
     sandbox,
     { filename: "brand-dom.js" },
   );
-  return { body, brand, fire: (record) => fire && fire([record]), Node };
+  return { body, brand, document, fire: (record) => fire && fire([record]), Node };
 }
 
 test("the About dialog keeps the credit it was built from", () => {
@@ -121,4 +121,24 @@ test("the About dialog keeps the credit it was built from", () => {
   // Everything else still gets the new name.
   const title = dialog.childNodes.find((node) => node.tagName === "H2");
   assert.equal(title.textContent, brand.name);
+});
+
+test("a window keeps its own word after the name", () => {
+  // The old line set every window title to the bare name, so the editor's
+  // window read "Shadow" instead of "Shadow Editor" and the overlay lost
+  // "Overlay". The page's own word stays; only the name is replaced.
+  const { brand } = page();
+  for (const [before, after] of [
+    ["Shadow Editor", "Shadow Editor"],
+    ["Opensky Overlay", "Shadow Overlay"],
+    ["Jiwa", "Shadow"],
+    ["", "Shadow"],
+  ]) {
+    const { document: shown } = page(before);
+    assert.equal(
+      shown.title,
+      after.replaceAll("Shadow", brand.name),
+      JSON.stringify(before),
+    );
+  }
 });

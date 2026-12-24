@@ -638,6 +638,15 @@ pass that now refuses to lie about itself.
     described as the JavaScript-only check it is. (Found checking a row against
     the filesystem when starting the next batch.)
 
+78. Every window lost its own name. The rename that runs over each page set the
+    window title to the bare app name, so the editor's window read "Shadow"
+    instead of "Shadow Editor", and the overlay's read "Shadow" instead of
+    "Shadow Overlay" - the title a person sees in the taskbar and in Alt-Tab.
+    The title keeps the page's own word now and only the name is replaced, with
+    a test for a title that is only the old name, one that already carries the
+    new one, and one that carries a word of its own. (Found reading the pages,
+    which the machine pass does not parse; see 77.)
+
 ## Rebrand leftovers seen while reading (for the rebrand sweep, not audit fixes)
 
 - `app/login.js` writes the Linux autostart entry with `Name=Opensky`,
@@ -685,6 +694,16 @@ pass that now refuses to lie about itself.
   another one on the port. It is a protocol field produced by the server, not a
   display string: renaming it here alone would make every local voice start
   fail, so the sweep must leave it alone.
+- Eight pages type the app's name into their own markup: the window titles
+  "Shadow Cards", "Shadow Editor", "Shadow Files", "Shadow Music", "Shadow
+  Notes", "Shadow Studio", "Shadow Reader", "Shadow Terminal", and the header
+  lines "Shadow Editor", "Shadow Files", "Shadow Terminal" (`app/*.html`). The
+  rename only replaces the *old* names, so after a rebrand these would keep
+  saying Shadow while everything else changed - the second-copy fault again, in
+  the place a person looks first. `app/controls/review.html` is worse: it loads
+  neither brand-data.js nor brand-dom.js, so its window title still reads
+  "Jiwa" today. The sweep should put the name in from brand-data.js in all of
+  them, which is what `app/overlay.html` already needed.
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -701,6 +720,14 @@ pass that now refuses to lie about itself.
   first, so a host whose DNS answer is a private address (a rebinding service)
   is not refused before the request. Resolving every name would put a lookup in
   front of each page and would have to be stubbed to keep the suite offline.
+
+- Two pages run without a Content-Security-Policy: `app/music.html` and
+  `app/paint.html`. Both need to load files by their own address - the music
+  page feeds an `<audio>` element a `file://` URL and the drawing page loads
+  pictures - which `default-src 'self'` blocks, so a policy has to name
+  `media-src`/`img-src` for them. Every other page has one. Nothing in either
+  page builds markup from a file name or a title (rows and labels are made with
+  `textContent`), so this is a missing second fence, not an open hole.
 
 ## Tooling notes
 
@@ -1204,7 +1231,7 @@ cannot kill them again.
 | `app/cards-core.js` | 222 | read in full, no bug found |
 | `app/cards-page.js` | 279 | read in full: 1 bug fixed (43) |
 | `app/cards-window.js` | 145 | read in full, no bug found |
-| `app/cards.html` | 99 | not read yet |
+| `app/cards.html` | 99 | read in full: no bugs |
 | `app/chat-completions.js` | 290 | read in full, nothing to fix |
 | `app/chat-stream.js` | 217 | read in full, no bug found |
 | `app/coach.html` | 24 | not read yet |
@@ -1237,13 +1264,13 @@ cannot kill them again.
 | `app/editor-core.js` | 428 | read in full, nothing to fix |
 | `app/editor-preload.js` | 8 | machine-clean |
 | `app/editor-window.js` | 274 | read in full: 2 bugs fixed (44, 45) |
-| `app/editor.html` | 160 | not read yet |
+| `app/editor.html` | 160 | read in full: no bugs |
 | `app/editor.js` | 317 | read in full, one bug fixed (40) |
 | `app/examples.js` | 84 | read in full, no bug found |
 | `app/explorer-core.js` | 294 | read in full, nothing to fix |
 | `app/explorer-preload.js` | 10 | machine-clean |
 | `app/explorer-window.js` | 517 | read in full: 1 bug fixed (26) |
-| `app/explorer.html` | 156 | not read yet |
+| `app/explorer.html` | 156 | read in full: no bugs |
 | `app/explorer.js` | 437 | read in full, nothing to fix |
 | `app/files.js` | 288 | read in full |
 | `app/gateway-url.js` | 65 | read in full, no bug found |
@@ -1267,7 +1294,7 @@ cannot kill them again.
 | `app/jiwa-preload.js` | 7 | machine-clean |
 | `app/jiwa-view.js` | 449 | read in full, nothing to fix |
 | `app/jiwa.css` | 564 | not read yet |
-| `app/jiwa.html` | 281 | not read yet |
+| `app/jiwa.html` | 281 | read in full: no bugs |
 | `app/jiwa.js` | 856 | read in full: 1 bug fixed (29) |
 | `app/knowledge.js` | 523 | read in full: 1 bug fixed (73) |
 | `app/label-worker.js` | 139 | read in full, no bug found |
@@ -1293,7 +1320,7 @@ cannot kill them again.
 | `app/music-core.js` | 198 | read in full, no bug found |
 | `app/music-preload.js` | 8 | machine-clean |
 | `app/music-window.js` | 189 | read in full, no bug found |
-| `app/music.html` | 121 | not read yet |
+| `app/music.html` | 121 | read in full: no bugs |
 | `app/music.js` | 470 | read in full: 1 bug fixed (28) |
 | `app/native.js` | 301 | read in full, nothing to fix |
 | `app/network.js` | 80 | read in full, no bug found |
@@ -1356,7 +1383,7 @@ cannot kill them again.
 | `app/terminal-core.js` | 153 | read in full: 1 bug fixed (49) |
 | `app/terminal-preload.js` | 20 | machine-clean |
 | `app/terminal-window.js` | 384 | read in full, nothing to fix |
-| `app/terminal.html` | 110 | not read yet |
+| `app/terminal.html` | 110 | read in full: no bugs |
 | `app/terminal.js` | 187 | read in full, nothing to fix |
 | `app/tokens.css` | 66 | not read yet |
 | `app/tokens.js` | 112 | read in full, no bug found |
