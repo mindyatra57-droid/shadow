@@ -710,6 +710,41 @@ pass that now refuses to lie about itself.
     `dist/linux-unpacked` and the packaged binary serves its pages from the
     asar (see "The packaged app, proved").
 
+85. The drawing app did not fit the screen, and a stroke could leave the
+    paper. The sheet was a fixed 1400x900 canvas inside a 1480x980 window, so on
+    a laptop screen smaller than that the window was bigger than the display:
+    measured at 1366x768, the canvas sat at 1400x900 with its right edge at
+    x=1418 and its bottom at y=1014 in a 1365x767 viewport, and the page around
+    it did not scroll - the bottom of the paper could not be drawn on at all.
+    His own words on 19 December were "too fast" and "going off-canvas", and
+    this is what they meant. Three changes, in the paint page and the window
+    that opens it:
+    - The sheet is the window. The window is sized to the screen's work area
+      (`sheetSize()` in `app/studio.js`), the canvas fills the space left for it
+      (`app/paint.html`), and `fit()` sizes the bitmap to its own box in device
+      pixels, keeping what is already drawn and rescaling the undo history. A
+      `ResizeObserver` on the canvas keeps them in step when the toolbar wraps
+      to a second row, which is what made the first attempt at this disagree
+      with itself by 45 pixels.
+    - A stroke stops at the edge. Every pointer position goes through
+      `pointAt()`, which maps the pointer into the sheet's own pixels and clamps
+      to it, so a drag that leaves the window ends at the paper's edge instead
+      of recording points on a sheet nobody can see. `setPointerCapture` is
+      wrapped: a pointer the browser has already forgotten cannot be captured,
+      and a refused capture must not cost the person the stroke.
+    - A fast stroke follows the cursor. Each `pointermove` draws every position
+      the browser hands over in `getCoalescedEvents()`, and carries on from the
+      last point already on the sheet instead of redrawing the last three, so a
+      fast hand no longer produces long straight jumps.
+    Proved at 1366x768 on the packaged build: canvas 1290x596 inside a 1326x728
+    viewport with 0 pixels dead on the right and 0 at the bottom; a real mouse
+    drag (`xdotool`, not a synthetic event) that finished at window-relative
+    (4000, 3000) left its last ink at column 1289 of 1290 and row 595 of 596,
+    which is the paper's edge and not past it; a fast coalesced stroke put ink
+    in 36 of 37 sampled columns across its whole path; and the drawing still
+    saves with the person's clock in the name. `test/paint-fit.test.js` pins
+    each of those shapes.
+
 ## Rebrand leftovers seen while reading (for the rebrand sweep, not audit fixes)
 
 - `app/login.js` writes the Linux autostart entry with `Name=Opensky`,

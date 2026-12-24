@@ -4,7 +4,7 @@
 // the same controls it shows (window.STUDIO.apply), so there is no clicking at
 // a guess and no coordinate that drifts when the window moves. A stroke Shadow
 // draws is a stroke on the canvas, and a save is a PNG on the Desktop.
-const { app, BrowserWindow, dialog, ipcMain, shell } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, screen, shell } = require("electron");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const core = require("./paint-core");
@@ -84,6 +84,16 @@ function wire() {
   });
 }
 
+// The window fits the screen it opens on. A screen reports its work area only
+// once the app is ready, so a caller with no display yet gets the old size.
+function sheetSize() {
+  const area = screen?.getPrimaryDisplay?.()?.workArea;
+  return {
+    width: Math.min(1480, Math.max(900, (area?.width || 1520) - 40)),
+    height: Math.min(980, Math.max(640, (area?.height || 1020) - 40)),
+  };
+}
+
 function open() {
   wire();
   if (windowRef && !windowRef.isDestroyed()) {
@@ -92,8 +102,9 @@ function open() {
     return windowRef;
   }
   windowRef = new BrowserWindow({
-    width: 1480,
-    height: 980,
+    // As large as the screen allows, never larger: a window bigger than the
+    // display put the bottom of the sheet out of reach on a laptop.
+    ...sheetSize(),
     minWidth: 900,
     minHeight: 620,
     title: "Shadow Studio",

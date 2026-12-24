@@ -190,16 +190,88 @@ function clearPaper() {
   state.strokes = 0;
 }
 
+// The sheet is the window it is shown in. The canvas used to be a fixed
+// 1400x900 inside whatever window it got, so on a laptop the bottom and the
+// right of the paper sat outside the screen where nothing could be drawn on
+// them. The bitmap is the size of the space it is given, in device pixels, and
+// every pointer position is mapped into that same space.
+function fit() {
+  const box = canvas.getBoundingClientRect();
+  const ratio = window.devicePixelRatio || 1;
+  const width = Math.max(240, Math.round((box.width || canvas.width) * ratio));
+  const height = Math.max(180, Math.round((box.height || canvas.height) * ratio));
+  if (canvas.width === width && canvas.height === height) return;
+  // What is already drawn is kept, scaled into the new sheet.
+  let before = null;
+  if (canvas.width && canvas.height) {
+    before = document.createElement("canvas");
+    before.width = canvas.width;
+    before.height = canvas.height;
+    before.getContext("2d").drawImage(canvas, 0, 0);
+  }
+  canvas.width = width;
+  canvas.height = height;
+  clearPaper();
+  if (before)
+    ctx.drawImage(before, 0, 0, before.width, before.height, 0, 0, width, height);
+  rescaleHistory();
+  if (typeof paintButtons === "function") paintButtons();
+}
+
+// Undo keeps pictures of the sheet as it was; a resize rescales them rather
+// than dropping them, so undo still works after the window changes size.
+function rescaleHistory() {
+  const rescale = (image) => {
+    if (!image || image.width === canvas.width) return image;
+    const temp = document.createElement("canvas");
+    temp.width = image.width;
+    temp.height = image.height;
+    temp.getContext("2d").putImageData(image, 0, 0);
+    const out = document.createElement("canvas");
+    out.width = canvas.width;
+    out.height = canvas.height;
+    const outCtx = out.getContext("2d");
+    outCtx.drawImage(temp, 0, 0, out.width, out.height);
+    return outCtx.getImageData(0, 0, out.width, out.height);
+  };
+  for (let i = 0; i < undo.length; i++) undo[i] = rescale(undo[i]);
+  for (let i = 0; i < redo.length; i++) redo[i] = rescale(redo[i]);
+}
+
+// Where the pointer is on the sheet, in the sheet's own pixels, and never off
+// it: a drag that leaves the window stops at the edge instead of recording
+// points on paper nobody can see.
+function pointAt(event) {
+  const box = canvas.getBoundingClientRect();
+  const x =
+    box.width && Number.isFinite(event.clientX)
+      ? ((event.clientX - box.left) * canvas.width) / box.width
+      : event.offsetX;
+  const y =
+    box.height && Number.isFinite(event.clientY)
+      ? ((event.clientY - box.top) * canvas.height) / box.height
+      : event.offsetY;
+  return {
+    x: Math.max(0, Math.min(canvas.width, Number.isFinite(x) ? x : 0)),
+    y: Math.max(0, Math.min(canvas.height, Number.isFinite(y) ? y : 0)),
+  };
+}
+
 // A pointer draws; a pen's pressure is not available everywhere, so the speed
 // of the hand sets the width for a sketch instead.
 let drawing = null;
 canvas.addEventListener("pointerdown", (event) => {
   if (event.button !== 0) return;
-  canvas.setPointerCapture(event.pointerId);
+  // A pointer the browser has already forgotten cannot be captured, and a
+  // refused capture must not cost the person the stroke they just started.
+  try {
+    canvas.setPointerCapture(event.pointerId);
+  } catch {}
   pushHistory();
   drawing = {
-    points: [{ x: event.offsetX, y: event.offsetY }],
-    last: performance.now(),
+    points: [pointAt(event)],
+    drawn: 1,
+    last: event.timeStamp || performance.now(),
     colour: state.colour,
     mode: state.mode,
     size: state.size,
@@ -209,17 +281,34 @@ canvas.addEventListener("pointerdown", (event) => {
 });
 canvas.addEventListener("pointermove", (event) => {
   if (!drawing) return;
-  const point = { x: event.offsetX, y: event.offsetY };
-  const now = performance.now();
-  const speed = Math.hypot(point.x - drawing.points.at(-1).x, point.y - drawing.points.at(-1).y) / Math.max(1, now - drawing.last);
-  drawing.last = now;
-  if (drawing.mode === "sketch") {
-    const target = drawing.size;
-    drawing.size = Math.max(1, Math.min(120, target * 0.75 + (6 / (speed + 0.6)) * 0.25));
+  // A fast hand produces several positions between two frames. The browser
+  // hands them over together, and drawing all of them is what keeps the line
+  // under the cursor instead of jumping ahead in long straight pieces.
+  const batch =
+    typeof event.getCoalescedEvents === "function"
+      ? event.getCoalescedEvents()
+      : [];
+  const positions = batch.length ? batch : [event];
+  for (const position of positions) {
+    const point = pointAt(position);
+    const now = position.timeStamp || performance.now();
+    const speed =
+      Math.hypot(point.x - drawing.points.at(-1).x, point.y - drawing.points.at(-1).y) /
+      Math.max(1, now - drawing.last);
+    drawing.last = now;
+    if (drawing.mode === "sketch") {
+      const target = drawing.size;
+      drawing.size = Math.max(1, Math.min(120, target * 0.75 + (6 / (speed + 0.6)) * 0.25));
+    }
+    drawing.points.push(point);
   }
-  drawing.points.push(point);
-  if (drawing.points.length > 2)
-    drawStroke(drawing.points.slice(-3), drawing);
+  if (drawing.points.length > 1) {
+    // From the last point already on the sheet to the newest, so the stroke
+    // carries on from where it was rather than being redrawn in pieces.
+    const from = Math.max(0, drawing.drawn - 1);
+    drawStroke(drawing.points.slice(from), drawing);
+    drawing.drawn = drawing.points.length;
+  }
 });
 function endStroke() {
   if (!drawing) return;
@@ -228,7 +317,13 @@ function endStroke() {
 }
 canvas.addEventListener("pointerup", endStroke);
 canvas.addEventListener("pointercancel", endStroke);
-canvas.addEventListener("pointerleave", endStroke);
+window.addEventListener("resize", fit);
+// The toolbar wraps to a second line on a narrow window, which changes the
+// space left for the sheet without a window resize. The sheet follows its own
+// box so the bitmap and the pixels on screen never disagree.
+if (typeof ResizeObserver === "function")
+  new ResizeObserver(() => fit()).observe(canvas);
+fit();
 
 // The controls, by hand.
 for (const button of document.querySelectorAll("[data-mode]"))
