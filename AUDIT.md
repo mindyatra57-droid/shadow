@@ -677,6 +677,25 @@ pass that now refuses to lie about itself.
     replaces. (Found reading `test/study-apps.test.js`, while the page titles
     were being listed as sweep work.)
 
+82. "play kar" could do nothing and say nothing. The branch that plays the
+    playlist on screen wrapped its work in a try whose catch was empty, so when
+    the music window had not opened or the file had gone, nothing was said and
+    the command fell through to the model, which answered something else about a
+    song he had already asked for. It says what went wrong now, the way the
+    self-update branch beside it already did. Proved by the suite and by reading
+    the branch against the one above it. (Found answering the machine pass's
+    list of empty catches in `app/main.js`.)
+
+83. The machine pass's loose-equality count was mostly noise. It counted `x !=
+    null` - the deliberate way to say "neither null nor undefined", used 27
+    times in `app/chat-stream.js` and `app/connector.js` - and it counted the
+    `==` that ends a base64 digest, which is where every hit in
+    `scripts/check-artifacts.js` came from. A flag that fires on correct code is
+    a flag nobody reads, so the scanner strips quoted text before looking for
+    comparisons and ignores comparisons against null and undefined. The
+    execPath and setTimeout shapes still run against the text with its strings
+    kept, so they are not lost. (Found answering the machine pass's own list.)
+
 ## Rebrand leftovers seen while reading (for the rebrand sweep, not audit fixes)
 
 - `app/login.js` writes the Linux autostart entry with `Name=Opensky`,
@@ -760,6 +779,33 @@ pass that now refuses to lie about itself.
   names, and the pages that load `jiwa.svg` and `jiwa.html` point at those file
   names; all of these are identifiers that both ends share, so the sweep has to
   change each pair together.
+## The machine pass's own flags, answered
+
+Every shape the pass reports, and what it turned out to be. Anything left in the
+pass's list is here with a reason.
+
+- **29 empty catch blocks in `app/main.js`.** All deliberate, in five groups:
+  closing windows, the queue and the GNOME session while quitting, where the
+  thing being closed may already be gone (8); recording a finished action in
+  memory, where the action has already succeeded and a diary that will not write
+  must not turn it into a failure (4); probes that have a defined fallback -
+  a file's size for a listing, the token list for the owner panel, the health
+  and error logs (12); writing a setting whose new value is used from memory
+  either way (2); and the error reporter itself, where the file it writes to is
+  the last place left to say anything (3). None of them can hide a failure the
+  person would act on, which is why the one that could - "play kar" - is 82.
+- **`app/self-update.js` runs `process.execPath` with a node flag.** Unreachable
+  as written: `tests()` returns skipped before it whenever
+  `process.versions.electron` is set, and the app only ever runs inside
+  Electron, so the fix-bundle gate reports "no node runtime inside the packaged
+  app" in every build, packaged or not. That is the limitation recorded below,
+  not a bug to fix while the owner's decision is that the gate reports skipped.
+  Two things would have to change if it were ever made real: the spawn would
+  have to find a real node, and the `known` filter that tolerates failures whose
+  names match `demo|design|desktop-demo|language-guides|published` would have to
+  go - it is exactly the list of failures the pass is not allowed to overlook.
+- **Loose equality.** Was 83: `!= null` and base64 padding, both now excluded.
+
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer

@@ -4812,7 +4812,13 @@ async function run(input, attached = []) {
       }
       end("reply", "Nothing is lined up yet. Hand me a folder and a name first.");
       return;
-    } catch {}
+    } catch (error) {
+      // The window may not have opened, or the file may be gone. Saying nothing
+      // let the command fall through to the model, which answered something
+      // else about a song he had already asked for.
+      end("reply", "I could not play it: " + plain(error));
+      return;
+    }
   }
   acted = false;
   changedStreak = 0;

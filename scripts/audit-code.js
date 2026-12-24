@@ -44,7 +44,10 @@ function code(text) {
   return text
     .replace(/\/\*[\s\S]*?\*\//g, " ")
     .replace(/(^|[^:])\/\/[^\n]*/g, "$1 ")
-    .replace(/`(?:[^`\\]|\\.)*`/g, "``");
+    .replace(/`(?:[^`\\]|\\.)*`/g, "``")
+    // Quoted text is not code either: a base64 digest ends in "==" and is not a
+    // comparison. Without this the loose-equality count was mostly padding.
+    .replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g, '""');
 }
 
 const report = {
@@ -84,6 +87,10 @@ for (const folder of folders) {
       report.syntax.push({ name, reason: String(error?.message || error) });
     }
     const body = code(text);
+    // The same text with quoted strings kept: a flag is only visible inside one.
+    const bare = text
+      .replace(/\/\*[\s\S]*?\*\//g, " ")
+      .replace(/(^|[^:])\/\/[^\n]*/g, "$1 ");
     for (const hit of body.matchAll(/require\(\s*["']([^"']+)["']\s*\)/g)) {
       if (!resolveFrom(file, hit[1]))
         report.missing.push({ name, module: hit[1] });
@@ -98,14 +105,20 @@ for (const folder of folders) {
       }
     });
     // Shapes that have already cost this project real bugs.
-    if (/process\.execPath\s*,\s*\[\s*["']--/.test(body))
+    if (/process\.execPath\s*,\s*\[\s*["']--/.test(bare))
       report.shapes.push({ name, shape: "runs process.execPath with a node flag, which inside a packaged build is the app itself" });
-    if (/setTimeout\(\s*["']/.test(body))
+    if (/setTimeout\(\s*["']/.test(bare))
       report.shapes.push({ name, shape: "setTimeout with a string, which runs code from text" });
     const swallowed = (body.match(/catch\s*\{\s*\}/g) || []).length;
     if (swallowed > 20)
       report.shapes.push({ name, shape: swallowed + " empty catch blocks; check that none hides a failure that matters" });
-    const loose = (body.match(/[^=!<>]==[^=]|[^!]!=[^=]/g) || []).length;
+    // `x != null` is the deliberate way to say "neither null nor undefined",
+    // so it is not counted; a real loose comparison is.
+    const loose = (
+      body.match(
+        /[^=!<>]==(?!=)(?!\s*(?:null|undefined)\b)|[^!]!=(?!=)(?!\s*(?:null|undefined)\b)/g,
+      ) || []
+    ).length;
     if (loose > 5) report.shapes.push({ name, shape: loose + " loose equality comparisons" });
   }
 }
