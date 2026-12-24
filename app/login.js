@@ -1,6 +1,7 @@
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const brand = require("./brand-data");
 const LOGIN_FLAG = "--login";
 const unavailable = "Start at login is available in the installed app.";
 const marker = "X-Opensky-Managed=true";
@@ -22,7 +23,7 @@ function entryValue(value) {
   return value.replaceAll("\\", "\\\\");
 }
 
-// The autostart entry starts Opensky the same way a launcher would. An
+// The autostart entry starts Shadow the same way a launcher would. An
 // AppImage runs from its temporary mount, so prefer the file the user keeps.
 function command(execPath, defaultApp, argv, env) {
   const parts = [env.APPIMAGE || execPath];
@@ -72,7 +73,10 @@ class Login {
       env.XDG_CONFIG_HOME && path.isAbsolute(env.XDG_CONFIG_HOME)
         ? env.XDG_CONFIG_HOME
         : path.join(home, ".config");
-    this.file = path.join(config, "autostart", "opensky.desktop");
+    // Named after the app, from brand.json. The old name is kept only so an
+    // entry this app wrote before the rename can be found and moved.
+    this.file = path.join(config, "autostart", brand.slug + ".desktop");
+    this.legacyFile = path.join(config, "autostart", "opensky.desktop");
   }
   available() {
     if (this.platform === "linux") return true;
@@ -94,7 +98,7 @@ class Login {
       ? { path: this.execPath, args: [LOGIN_FLAG] }
       : undefined;
   }
-  // Only a regular file with our marker belongs to Opensky. Symlinks and other
+  // Only a regular file with our marker belongs to Shadow. Symlinks and other
   // people's entries stay untouched, so a custom Exec or an unrelated file is
   // never deleted or overwritten.
   entry() {
@@ -102,12 +106,62 @@ class Login {
     try {
       stat = fs.lstatSync(this.file);
     } catch (e) {
-      if (e.code === "ENOENT") return null;
-      throw e;
+      if (e.code !== "ENOENT") throw e;
+      return this.adopt();
     }
     if (!stat.isFile() || stat.isSymbolicLink()) return { foreign: true };
+
     const text = fs.readFileSync(this.file, "utf8");
     return { foreign: !owned(text), disabled: disabled(text) };
+  }
+  // The entry used to be written under the app's old file name. One that
+  // carries the marker is this app's, so it is moved to the new name and
+  // rewritten rather than left behind to start an old path. A disabled one is
+  // dropped: it was off, and the new name starts off too.
+  adopt() {
+    if (!this.legacyFile) return null;
+    let stat;
+    try {
+      stat = fs.lstatSync(this.legacyFile);
+    } catch {
+      return null;
+    }
+    if (!stat.isFile() || stat.isSymbolicLink()) return null;
+    let text;
+    try {
+      text = fs.readFileSync(this.legacyFile, "utf8");
+    } catch {
+      return null;
+    }
+    if (!owned(text)) return null;
+    try {
+      if (disabled(text)) {
+        fs.rmSync(this.legacyFile);
+        return null;
+      }
+      fs.mkdirSync(path.dirname(this.file), { recursive: true });
+      fs.renameSync(this.legacyFile, this.file);
+      fs.writeFileSync(this.file, this.text(), { mode: 0o644 });
+    } catch {
+      return null;
+    }
+    return { foreign: false, disabled: false };
+  }
+  // The entry as it is written.
+  text() {
+    return [
+      "[Desktop Entry]",
+      "Type=Application",
+      "Name=" + brand.name,
+      "Comment=Control your desktop by voice or text",
+      "Exec=" +
+        entryValue(command(this.execPath, this.defaultApp, this.argv, this.env)),
+      "Icon=" + brand.slug,
+      "Terminal=false",
+      "X-GNOME-Autostart-enabled=true",
+      marker,
+      "",
+    ].join("\n");
   }
   enabled() {
     if (!this.available()) return false;
@@ -149,31 +203,15 @@ class Login {
       const entry = this.entry();
       if (enabled && entry?.foreign)
         throw Error(
-          "An autostart entry Opensky did not create is in the way. Move or remove " +
+          "An autostart entry " +
+            brand.name +
+            " did not create is in the way. Move or remove " +
             this.file +
             " to use this setting.",
         );
       if (enabled) {
         fs.mkdirSync(path.dirname(this.file), { recursive: true });
-        fs.writeFileSync(
-          this.file,
-          [
-            "[Desktop Entry]",
-            "Type=Application",
-            "Name=Opensky",
-            "Comment=Control your desktop by voice or text",
-            "Exec=" +
-              entryValue(
-                command(this.execPath, this.defaultApp, this.argv, this.env),
-              ),
-            "Icon=opensky",
-            "Terminal=false",
-            "X-GNOME-Autostart-enabled=true",
-            marker,
-            "",
-          ].join("\n"),
-          { mode: 0o644 },
-        );
+        fs.writeFileSync(this.file, this.text(), { mode: 0o644 });
       } else if (entry && !entry.foreign) fs.rmSync(this.file);
     } else {
       this.app.setLoginItemSettings({

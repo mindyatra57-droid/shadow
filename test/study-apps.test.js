@@ -62,15 +62,16 @@ test("every screen names every control it shows, and Shadow can drive it", () =>
     // The name on screen is Shadow, and his own words are left as they are.
     assert.match(markup, /brand-data\.js/);
     assert.match(markup, /brand-dom\.js/);
-    // The window title names the app. It may carry the current name or one the
-    // rename replaces - pinning the word "Shadow" here would make the rebrand
-    // sweep fail this test for doing the right thing.
+    // The window title names the app through brand-dom.js: the page keeps its
+    // own word and the name is put in front of it at load. So the markup must
+    // not spell the brand at all - a typed name is the copy that survives a
+    // rebrand, which is what this asserts against.
     const title = /<title>([^<]*)<\/title>/.exec(markup)?.[1] || "";
     const brand = require("../app/brand-data");
     assert.ok(title.trim(), html + " has a window title");
     assert.ok(
-      [brand.name, ...(brand.legacyNames || [])].some((name) => title.includes(name)),
-      html + " window title names the app: " + title,
+      ![brand.name, ...(brand.legacyNames || [])].some((name) => title.includes(name)),
+      html + " window title is the page's own word, the name comes from brand-dom.js: " + title,
     );
   }
 });

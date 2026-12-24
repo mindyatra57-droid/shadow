@@ -172,15 +172,24 @@ for (const file of fs.readdirSync(path.join(root, "app"))) {
 }
 
 // 6. The icon. The square PNG named in brand.json is the app's icon; the tray
-// and the small window still read the older file name, so it is kept in step.
+// and the small window read it under the app's own slug, so that copy is kept
+// in step too.
 const icon = path.join(root, brand.icon);
 if (!fs.existsSync(icon))
   throw Error("brand.json: there is no icon at " + brand.icon);
-for (const target of ["assets/icon.png", "assets/jiwa.png"]) {
+for (const target of ["assets/icon.png", "assets/" + brand.slug + ".png"]) {
   const to = path.join(root, target);
   if (path.resolve(to) === path.resolve(icon)) continue;
   fs.copyFileSync(icon, to);
   changed(target);
+}
+// The copy the tray used to read, under the app's old name, is left behind by
+// an older checkout. It is removed so no second icon file survives a rename.
+for (const old of ["assets/jiwa.png", "assets/opensky.png"]) {
+  const at = path.join(root, old);
+  if (old === "assets/" + brand.slug + ".png" || !fs.existsSync(at)) continue;
+  fs.rmSync(at);
+  changed(old);
 }
 
 console.log("brand: " + brand.name + " (" + brand.appId + ")");

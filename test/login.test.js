@@ -6,7 +6,7 @@ const path = require("node:path");
 const { Login, LOGIN_FLAG } = require("../app/login");
 
 const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), "opensky-login-"));
-const desktop = (xdg) => path.join(xdg, "autostart", "opensky.desktop");
+const desktop = (xdg) => path.join(xdg, "autostart", "shadow.desktop");
 
 // Read an Exec line the way a session does: unescape the desktop entry string
 // first, then split and unquote the arguments, then resolve field codes.
@@ -56,7 +56,7 @@ test("Linux writes an XDG autostart entry for the AppImage and removes it", () =
   const text = fs.readFileSync(desktop(xdg), "utf8");
   assert.match(text, /^\[Desktop Entry\]\n/);
   assert.match(text, /^Type=Application$/m);
-  assert.match(text, /^Name=Opensky$/m);
+  assert.match(text, /^Name=Shadow$/m);
   assert.match(text, new RegExp(`^Exec="${appimage}" ${LOGIN_FLAG}$`, "m"));
   assert.match(text, /^Terminal=false$/m);
   assert.match(text, /^X-GNOME-Autostart-enabled=true$/m);
@@ -140,6 +140,30 @@ test("Linux resolves unpackaged Electron, quoting and default XDG home", () => {
     });
 });
 
+test("an entry written under the old name is moved to the new one", () => {
+  const xdg = temp();
+  const old = path.join(xdg, "autostart", "opensky.desktop");
+  fs.mkdirSync(path.dirname(old), { recursive: true });
+  fs.writeFileSync(
+    old,
+    [
+      "[Desktop Entry]",
+      "Type=Application",
+      "Name=Opensky",
+      "Exec=/opt/shadow --login",
+      "X-GNOME-Autostart-enabled=true",
+      "X-Opensky-Managed=true",
+      "",
+    ].join("\n"),
+  );
+  const login = new Login({ platform: "linux", env: { XDG_CONFIG_HOME: xdg } });
+  assert.equal(login.enabled(), true);
+  assert.equal(fs.existsSync(old), false, "the old entry must not be left behind");
+  const text = fs.readFileSync(desktop(xdg), "utf8");
+  assert.match(text, /^Name=Shadow$/m);
+  assert.match(text, /^Icon=shadow$/m);
+});
+
 test("an entry Opensky did not create is preserved and never claimed", () => {
   const xdg = temp();
   const file = desktop(xdg);
@@ -147,8 +171,8 @@ test("an entry Opensky did not create is preserved and never claimed", () => {
   const mine = [
     "[Desktop Entry]",
     "Type=Application",
-    "Name=Opensky",
-    "Exec=/opt/custom/opensky --my-own-flag",
+    "Name=Something Else",
+    "Exec=/opt/custom/other --my-own-flag",
     "Hidden=true",
     "",
   ].join("\n");

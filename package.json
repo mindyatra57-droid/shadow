@@ -27,7 +27,6 @@
     "test:local": "node scripts/start.js scripts/check-local.js",
     "test:scroll": "node scripts/start.js scripts/check-scroll.js",
     "results": "node scripts/results.js",
-    "post": "node scripts/post.js",
     "verify:mac": "bash scripts/verify-mac.sh",
     "assets": "node scripts/assets.js",
     "demo-previews": "node scripts/start.js scripts/demo-previews.js",

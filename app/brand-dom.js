@@ -102,7 +102,10 @@
             oldNames.some((old) => target.getAttribute(attributeName).includes(old))
           )
             target.setAttribute(attributeName, renamed(target.getAttribute(attributeName)));
-        } else for (const node of record.addedNodes) rename(node);
+        } else for (const node of record.addedNodes) {
+          rename(node);
+          if (node.nodeType === 1) fill(node);
+        }
       }
     });
     observer.observe(document.body, {
@@ -124,8 +127,19 @@
     return brand.name + " " + current;
   }
 
+  // The app's name where a page's own markup asks for it:
+  // <span data-brand="name"></span>. brand-data.js holds the only copy.
+  function fill(root) {
+    if (!root || typeof root.querySelectorAll !== "function") return;
+    for (const node of root.querySelectorAll("[data-brand]")) {
+      const value = brand[node.dataset.brand];
+      if (typeof value === "string") node.textContent = value;
+    }
+  }
+
   function place() {
     document.title = windowTitle();
+    fill(document);
     rename(document.body);
     for (const input of document.querySelectorAll("input[placeholder]"))
       if (oldNames.some((old) => input.placeholder.includes(old)))

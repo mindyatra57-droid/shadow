@@ -84,7 +84,7 @@ function start(adapter) {
     if (kind === "on" && now - chimed < 1500) return;
     chimed = now;
     pulse.webContents.send(
-      "jiwa:chime",
+      "shadow:chime",
       kind,
       feelings.has(emotion) ? emotion : null,
     );
@@ -329,7 +329,7 @@ function start(adapter) {
     backgroundColor: "#090c16",
     autoHideMenuBar: true,
     title: require("./brand-data").name,
-    icon: path.join(__dirname, "../assets/jiwa.png"),
+    icon: path.join(__dirname, "../assets", require("./brand-data").slug + ".png"),
     webPreferences: {
       preload: path.join(__dirname, "jiwa-preload.js"),
       sandbox: true,
@@ -443,7 +443,7 @@ function start(adapter) {
         }, 900);
     }
     if (!w.isDestroyed())
-      w.webContents.send("jiwa:event", { kind, text, ...state() });
+      w.webContents.send("shadow:event", { kind, text, ...state() });
     if (pulse.isDestroyed() || w.isDestroyed()) return;
     if (kind === "stop") {
       pulse.hide();
@@ -468,7 +468,7 @@ function start(adapter) {
       const a = require("electron").screen.getPrimaryDisplay().workArea;
       const [width, height] = pulse.getSize();
       pulse.setPosition(a.x + a.width - width - 8, a.y + a.height - height - 8);
-      pulse.webContents.send("jiwa:pulse", { kind, text });
+      pulse.webContents.send("shadow:pulse", { kind, text });
       pulse.showInactive();
       clearTimeout(fade);
       // A question or a pause stays until the next event; news fades.
@@ -476,7 +476,7 @@ function start(adapter) {
       fade = setTimeout(
         () => {
           if (pulse.isDestroyed()) return;
-          pulse.webContents.send("jiwa:pulse", null);
+          pulse.webContents.send("shadow:pulse", null);
           fade = setTimeout(() => pulse.isDestroyed() || pulse.hide(), 260);
         },
         keep ? 9000 : kind === "voice" || kind === "wake" ? 4200 : 3200,
@@ -541,7 +541,7 @@ function start(adapter) {
       }
       if (text)
         w.webContents.send(
-          "jiwa:transcript",
+          "shadow:transcript",
           prefix + text.slice(0, prefix ? 300 : 1500),
         );
       notify(
@@ -620,7 +620,7 @@ function start(adapter) {
     if (dest === "query") {
       show();
       w.webContents.send(
-        "jiwa:transcript",
+        "shadow:transcript",
         /google/i.test(text) ? "Google par " : "YouTube par ",
       );
       notify(
@@ -658,7 +658,7 @@ function start(adapter) {
     }
     return true;
   }
-  ipcMain.handle("jiwa:action", async (e, op, data) => {
+  ipcMain.handle("shadow:action", async (e, op, data) => {
     if (
       w.isDestroyed() ||
       e.sender !== w.webContents ||

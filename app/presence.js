@@ -92,7 +92,7 @@ class Presence {
   }
   createTray() {
     const image = nativeImage
-      .createFromPath(path.join(__dirname, "../assets/jiwa.png"))
+      .createFromPath(path.join(__dirname, "../assets", brand.slug + ".png"))
       .resize({ width: 18, height: 18 });
     this.tray = new Tray(image);
     this.tray.setToolTip(this.tip);
@@ -121,7 +121,7 @@ class Presence {
       resizable: true,
       show: false,
       title: brand.name,
-      icon: path.join(__dirname, "../assets/jiwa.png"),
+      icon: path.join(__dirname, "../assets", brand.slug + ".png"),
       webPreferences: { sandbox: true, contextIsolation: true },
     }));
     anchor.setOpacity(0);

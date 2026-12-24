@@ -10,6 +10,7 @@ const path = require("node:path");
 const os = require("node:os");
 const core = require("./terminal-core");
 const system = require("./system");
+const brand = require("./brand-data");
 
 const MAX_OUTPUT = 400_000;
 const TIMEOUT_MS = 120_000;
@@ -312,7 +313,7 @@ function open(startDir) {
     height: 620,
     minWidth: 600,
     minHeight: 360,
-    title: "Shadow Terminal",
+    title: brand.name + " Terminal",
     backgroundColor: "#16161c",
     autoHideMenuBar: true,
     webPreferences: {

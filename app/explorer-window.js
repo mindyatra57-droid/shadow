@@ -14,6 +14,7 @@ const path = require("node:path");
 const os = require("node:os");
 const core = require("./explorer-core");
 const files = require("./files");
+const brand = require("./brand-data");
 
 const MAX_ENTRIES = 2000;
 
@@ -440,7 +441,7 @@ function open(startDir) {
     height: 720,
     minWidth: 720,
     minHeight: 460,
-    title: "Shadow Files",
+    title: brand.name + " Files",
     backgroundColor: "#f4f3ef",
     autoHideMenuBar: true,
     webPreferences: {

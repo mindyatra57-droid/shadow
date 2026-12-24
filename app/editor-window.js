@@ -9,6 +9,7 @@ const path = require("node:path");
 const os = require("node:os");
 const core = require("./editor-core");
 const files = require("./files");
+const brand = require("./brand-data");
 
 const MAX_BYTES = 2_000_000;
 
@@ -212,7 +213,7 @@ function open(startFile) {
     height: 760,
     minWidth: 640,
     minHeight: 400,
-    title: "Shadow Editor",
+    title: brand.name + " Editor",
     backgroundColor: "#1b1b22",
     autoHideMenuBar: true,
     webPreferences: {
