@@ -12,7 +12,8 @@
   --color-fill: #ffffff1c;
   --color-fill-hover: #ffffff30;
   --color-primary: #ffffff;
-  --color-accent: #1763e6;
+  /* The accent is the brand's, and it lives in brand.css, generated from
+     brand.json by `npm run brand`. A value here would be a second copy. */
   --color-sky: #268bff;
   --color-ice: #66d7ff;
   --color-indigo: #3844df;
