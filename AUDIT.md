@@ -1,6 +1,9 @@
 # Shadow code audit
 
-Every file in `app/`, `scripts/` and `test/`, and what has been done to it.
+Every file in `app/`, `scripts/` and `test/`, and what has been done to it. The
+machine pass below reads JavaScript only: the app's pages and stylesheets are
+not parsed by it, so they are listed in the same table and read by hand, and
+that is said here rather than left to look covered.
 The goal is zero errors and zero bugs. "Machine-clean" means it compiles the way
 Node loads it and every module it requires exists; it does not mean a person has
 read it yet. "Read in full" means every line was read and either cleared or fixed.
@@ -31,7 +34,8 @@ pass that now refuses to lie about itself.
 
 ## Totals
 
-- 371 files, 81278 lines.
+- 371 files the machine pass reads (JavaScript), 81278 lines, 0 syntax errors.
+- 16 pages and 10 stylesheets (3,987 lines) it does not parse, read by hand.
 - Syntax errors: 0.
 - Modules that do not resolve: 0 in the app; 5 in tests that read upstream demo assets this build does not carry (those tests now skip with the reason named).
 - Duplicate top-level bindings: 0.
@@ -623,6 +627,17 @@ pass that now refuses to lie about itself.
     redirect to a public page that must still be followed, and for a loop.
     (Found reading `test/web.test.js`.)
 
+77. The audit's own file list was wrong about itself twice. It still carried
+    rows for `test/analytics.test.js` and `scripts/check-analytics.js`, both
+    deleted when the analytics module came out (47), so the record claimed two
+    files that do not exist. And it never listed the app's sixteen pages or ten
+    stylesheets at all - 3,987 lines that ship, including every page's inline
+    script - while the opening sentence said every file in `app/` was covered.
+    Both are put right: the deleted rows are gone, every page and stylesheet has
+    a row and is marked "not read yet" until it is read, and the machine pass is
+    described as the JavaScript-only check it is. (Found checking a row against
+    the filesystem when starting the next batch.)
+
 ## Rebrand leftovers seen while reading (for the rebrand sweep, not audit fixes)
 
 - `app/login.js` writes the Linux autostart entry with `Name=Opensky`,
@@ -1179,15 +1194,20 @@ cannot kill them again.
 | `app/attachments.js` | 293 | read: zip reader and read(); no other bug |
 | `app/audio.js` | 20 | machine-clean |
 | `app/bar-bounds.js` | 55 | read in full, no bug found |
+| `app/bar.css` | 228 | not read yet |
+| `app/bar.html` | 80 | not read yet |
 | `app/bar.js` | 749 | read in full: 1 bug fixed (20) |
 | `app/brand-data.js` | 32 | machine-clean |
 | `app/brand-dom.js` | 144 | read in full: 1 bug fixed (51) |
+| `app/brand.css` | 69 | not read yet |
 | `app/canvas.js` | 108 | read in full, no bug found |
 | `app/cards-core.js` | 222 | read in full, no bug found |
 | `app/cards-page.js` | 279 | read in full: 1 bug fixed (43) |
 | `app/cards-window.js` | 145 | read in full, no bug found |
+| `app/cards.html` | 99 | not read yet |
 | `app/chat-completions.js` | 290 | read in full, nothing to fix |
 | `app/chat-stream.js` | 217 | read in full, no bug found |
+| `app/coach.html` | 24 | not read yet |
 | `app/coach.js` | 32 | read in full, no bug found |
 | `app/codex.js` | 498 | read in full, nothing to fix |
 | `app/commands.js` | 1742 | read in full: 2 bugs fixed (22, 23) |
@@ -1204,6 +1224,8 @@ cannot kill them again.
 | `app/controls/platform.js` | 99 | read in full, no bug found |
 | `app/controls/question.js` | 158 | read in full: 1 bug fixed (22) |
 | `app/controls/review-preload.js` | 70 | read in full, no bug found |
+| `app/controls/review.css` | 69 | not read yet |
+| `app/controls/review.html` | 55 | not read yet |
 | `app/controls/review.js` | 288 | read in full, nothing to fix |
 | `app/controls/wave-view.js` | 7 | machine-clean |
 | `app/controls/windows.js` | 469 | JavaScript read in full; the embedded PowerShell/C# cannot be run here |
@@ -1215,11 +1237,13 @@ cannot kill them again.
 | `app/editor-core.js` | 428 | read in full, nothing to fix |
 | `app/editor-preload.js` | 8 | machine-clean |
 | `app/editor-window.js` | 274 | read in full: 2 bugs fixed (44, 45) |
+| `app/editor.html` | 160 | not read yet |
 | `app/editor.js` | 317 | read in full, one bug fixed (40) |
 | `app/examples.js` | 84 | read in full, no bug found |
 | `app/explorer-core.js` | 294 | read in full, nothing to fix |
 | `app/explorer-preload.js` | 10 | machine-clean |
 | `app/explorer-window.js` | 517 | read in full: 1 bug fixed (26) |
+| `app/explorer.html` | 156 | not read yet |
 | `app/explorer.js` | 437 | read in full, nothing to fix |
 | `app/files.js` | 288 | read in full |
 | `app/gateway-url.js` | 65 | read in full, no bug found |
@@ -1232,6 +1256,7 @@ cannot kill them again.
 | `app/headless/open.js` | 69 | read in full, no bug found |
 | `app/headless/runner.js` | 223 | read in full, no bug found |
 | `app/headless/target.js` | 147 | read in full, no bug found |
+| `app/helper.html` | 30 | not read yet |
 | `app/helper.js` | 37 | read in full, no bug found |
 | `app/hinglish.js` | 305 | read in full, no bug found |
 | `app/hotkey.js` | 146 | read in full, no bug found |
@@ -1241,9 +1266,12 @@ cannot kill them again.
 | `app/jiwa-commands.js` | 103 | read in full, no bug found |
 | `app/jiwa-preload.js` | 7 | machine-clean |
 | `app/jiwa-view.js` | 449 | read in full, nothing to fix |
+| `app/jiwa.css` | 564 | not read yet |
+| `app/jiwa.html` | 281 | not read yet |
 | `app/jiwa.js` | 856 | read in full: 1 bug fixed (29) |
 | `app/knowledge.js` | 523 | read in full: 1 bug fixed (73) |
 | `app/label-worker.js` | 139 | read in full, no bug found |
+| `app/label.css` | 99 | not read yet |
 | `app/label.js` | 45 | read in full, no bug found |
 | `app/languages.js` | 159 | read in full: 1 landmine fixed (50) |
 | `app/light.js` | 29 | read in full, no bug found |
@@ -1252,28 +1280,33 @@ cannot kill them again.
 | `app/local-intents.js` | 97 | read in full |
 | `app/local-services.js` | 313 | read: endpoint, get, model checks; no bug found |
 | `app/local-vision.js` | 500 | read in full: 2 bugs fixed (22, 27) |
+| `app/localtime.js` | 55 | written by this audit, read in full: the one clock a person reads (73) |
 | `app/login.js` | 193 | read in full, no bug found |
 | `app/main.js` | 5421 | partly read: lines 1-330, stop/finish, and every empty catch site |
 | `app/memory.js` | 409 | read in full: 1 bug fixed (73) |
-| `app/localtime.js` | 55 | written by this audit, read in full: the one clock a person reads (73) |
 | `app/menu-preload.js` | 9 | machine-clean |
+| `app/menu.css` | 80 | not read yet |
+| `app/menu.html` | 19 | not read yet |
 | `app/menu.js` | 52 | read in full, no bug found |
 | `app/minicpm.js` | 176 | read in full, no bug found |
 | `app/motion.js` | 152 | read in full, no bug found |
 | `app/music-core.js` | 198 | read in full, no bug found |
 | `app/music-preload.js` | 8 | machine-clean |
 | `app/music-window.js` | 189 | read in full, no bug found |
+| `app/music.html` | 121 | not read yet |
 | `app/music.js` | 470 | read in full: 1 bug fixed (28) |
 | `app/native.js` | 301 | read in full, nothing to fix |
 | `app/network.js` | 80 | read in full, no bug found |
 | `app/notes-core.js` | 112 | read in full: 1 bug fixed (73) |
 | `app/notes-page.js` | 227 | read in full: 1 bug fixed (46) |
 | `app/notes-window.js` | 137 | read in full, nothing to fix |
+| `app/notes.html` | 80 | not read yet |
 | `app/notes.js` | 88 | read in full: 1 bug fixed (56) |
 | `app/on-device.js` | 182 | read in full, nothing to fix |
 | `app/openai.js` | 113 | read in full, no bug found |
 | `app/openrouter.js` | 47 | read in full, no bug found |
 | `app/options.js` | 30 | read in full, no bug found |
+| `app/overlay.html` | 33 | not read yet |
 | `app/overlay.js` | 68 | read in full, no bug found |
 | `app/owner-log.js` | 130 | read in full |
 | `app/owner-panel-preload.js` | 7 | read in full |
@@ -1281,6 +1314,7 @@ cannot kill them again.
 | `app/owner-tools.js` | 147 | read in full |
 | `app/owner.js` | 84 | read in full |
 | `app/paint-core.js` | 264 | read in full: 3 bugs fixed (73, 74, 75) |
+| `app/paint.html` | 91 | not read yet |
 | `app/paint.js` | 449 | read in full, one bug fixed (34) |
 | `app/paste.js` | 123 | read in full: 1 bug fixed (54) |
 | `app/pdf.js` | 217 | read in full |
@@ -1291,10 +1325,13 @@ cannot kill them again.
 | `app/presence.js` | 256 | read in full, no bug found |
 | `app/providers.js` | 305 | read in full, nothing to fix |
 | `app/pulse-preload.js` | 8 | machine-clean |
+| `app/pulse.css` | 150 | not read yet |
+| `app/pulse.html` | 27 | not read yet |
 | `app/pulse.js` | 93 | read in full, no bug found |
 | `app/queue.js` | 124 | read in full, no bug found |
 | `app/reader-core.js` | 550 | read in full: 1 bug fixed (25) |
 | `app/reader-window.js` | 162 | read in full, nothing to fix |
+| `app/reader.html` | 97 | not read yet |
 | `app/reader.js` | 275 | read in full, nothing to fix |
 | `app/realtime.js` | 444 | read in full, nothing to fix |
 | `app/rollback.js` | 336 | read in full, one bug fixed (39) |
@@ -1303,6 +1340,8 @@ cannot kill them again.
 | `app/settings.js` | 791 | read in full twice: 1 bug fixed (19) |
 | `app/setup-preload.js` | 41 | read in full, no bug found |
 | `app/setup-window.js` | 350 | read in full, nothing to fix |
+| `app/setup.css` | 664 | not read yet |
+| `app/setup.html` | 35 | not read yet |
 | `app/setup.js` | 1277 | read in full: 2 bugs fixed (24, 37) |
 | `app/shortcuts.js` | 81 | read in full, no bug found |
 | `app/sketch.js` | 277 | read in full, no bug found |
@@ -1317,10 +1356,13 @@ cannot kill them again.
 | `app/terminal-core.js` | 153 | read in full: 1 bug fixed (49) |
 | `app/terminal-preload.js` | 20 | machine-clean |
 | `app/terminal-window.js` | 384 | read in full, nothing to fix |
+| `app/terminal.html` | 110 | not read yet |
 | `app/terminal.js` | 187 | read in full, nothing to fix |
+| `app/tokens.css` | 66 | not read yet |
 | `app/tokens.js` | 112 | read in full, no bug found |
 | `app/trouble.js` | 173 | read in full, no bug found |
 | `app/trustedrouter.js` | 35 | read in full, no bug found |
+| `app/ui.css` | 555 | not read yet |
 | `app/ui.js` | 182 | read in full, no bug found |
 | `app/updates.js` | 455 | read in full twice; the name it looks for is now shared with the rollback (39) |
 | `app/vector.js` | 199 | read in full, no bug found |
@@ -1356,7 +1398,6 @@ cannot kill them again.
 | `scripts/audit-pass.js` | 400 | read in full: 3 bugs fixed (62, 63, 64) |
 | `scripts/audit-windows.js` | 89 | read in full: no bugs |
 | `scripts/brand.js` | 188 | read in full: no bugs |
-| `scripts/check-analytics.js` | 38 | machine-clean |
 | `scripts/check-apps.js` | 153 | read in full: no bugs |
 | `scripts/check-artifacts.js` | 185 | read in full: 1 bug fixed (67) |
 | `scripts/check-attach.js` | 63 | read in full: 1 bug fixed (68) |
@@ -1399,7 +1440,7 @@ cannot kill them again.
 | `scripts/post.js` | 147 | read in full: no bugs |
 | `scripts/results.js` | 128 | read in full: no bugs |
 | `scripts/screenshots.js` | 116 | read in full: no bugs |
-| `scripts/sequence.js` | 79 | machine-clean |
+| `scripts/sequence.js` | 79 | read in full: no bugs |
 | `scripts/shopping-gif.js` | 67 | machine-clean |
 | `scripts/smoke-controls.js` | 153 | read in full: no bugs |
 | `scripts/smoke-setup.js` | 199 | read in full: 2 bugs fixed (60) |
@@ -1415,7 +1456,6 @@ cannot kill them again.
 | `scripts/whisper.js` | 68 | read in full: no bugs |
 | `test/abilities.test.js` | 239 | read in full: no bugs |
 | `test/aim.test.js` | 224 | read in full: no bugs |
-| `test/analytics.test.js` | 76 | machine-clean |
 | `test/android.test.js` | 108 | read in full: no bugs |
 | `test/animate.test.js` | 149 | read in full: no bugs |
 | `test/app-map.test.js` | 51 | machine-clean |
@@ -1423,9 +1463,12 @@ cannot kill them again.
 | `test/apps-command.test.js` | 247 | read in full: no bugs |
 | `test/apps-windows.test.js` | 324 | read in full: no bugs |
 | `test/attachments.test.js` | 120 | read in full: no bugs |
+| `test/audit-pass.test.js` | 78 | not read yet |
 | `test/bar-bounds.test.js` | 114 | read in full: no bugs |
 | `test/bar-preview.test.js` | 466 | read in full: no bugs |
-| `test/benchmarks.test.js` | 76 | machine-clean |
+| `test/benchmarks.test.js` | 76 | read in full: no bugs |
+| `test/brand-about.test.js` | 124 | not read yet |
+| `test/brand-titles.test.js` | 62 | not read yet |
 | `test/brand.test.js` | 194 | read in full: no bugs |
 | `test/canvas.test.js` | 109 | read in full: no bugs |
 | `test/capabilities.test.js` | 51 | machine-clean |
@@ -1448,6 +1491,7 @@ cannot kill them again.
 | `test/early-transcription.test.js` | 267 | read in full: no bugs |
 | `test/editor-core.test.js` | 142 | read in full: no bugs |
 | `test/explorer-core.test.js` | 170 | read in full: no bugs |
+| `test/explorer-window.test.js` | 53 | not read yet |
 | `test/files.test.js` | 130 | read in full: no bugs |
 | `test/fixtures/ui-strings.js` | 65 | machine-clean |
 | `test/gemini.test.js` | 1266 | read in full: no bugs |
@@ -1460,7 +1504,7 @@ cannot kill them again.
 | `test/i18n.test.js` | 158 | read in full: no bugs |
 | `test/input-guard.test.js` | 336 | read in full: no bugs |
 | `test/inspect.test.js` | 96 | read in full: no bugs |
-| `test/jiwa.test.js` | 73 | machine-clean |
+| `test/jiwa.test.js` | 73 | read in full: no bugs |
 | `test/keyboard-approval.test.js` | 211 | read in full: no bugs |
 | `test/knowledge.test.js` | 225 | read in full: no bugs |
 | `test/language-guides.test.js` | 136 | read in full: no bugs |
@@ -1472,16 +1516,18 @@ cannot kill them again.
 | `test/local-services.test.js` | 124 | read in full: no bugs |
 | `test/local-vision.test.js` | 385 | read in full: no bugs |
 | `test/local.test.js` | 366 | read in full: no bugs |
-| `test/lockfile.test.js` | 65 | machine-clean |
 | `test/localtime.test.js` | 41 | written by this audit: proves the clock is the person's own (73) |
+| `test/lockfile.test.js` | 65 | machine-clean |
 | `test/login.test.js` | 409 | read in full: no bugs |
 | `test/mac-controls.test.js` | 274 | read in full: no bugs |
 | `test/memory.test.js` | 253 | read in full: no bugs |
 | `test/minicpm.test.js` | 103 | read in full: no bugs |
 | `test/motion.test.js` | 126 | read in full: no bugs |
 | `test/music-core.test.js` | 97 | read in full: no bugs |
+| `test/music-window.test.js` | 64 | not read yet |
 | `test/network.test.js` | 62 | machine-clean |
 | `test/notes-core.test.js` | 48 | machine-clean |
+| `test/notes-page.test.js` | 84 | not read yet |
 | `test/notes.test.js` | 54 | machine-clean |
 | `test/numbers.test.js` | 360 | read in full: no bugs |
 | `test/ollama.test.js` | 215 | read in full: no bugs |
@@ -1489,17 +1535,17 @@ cannot kill them again.
 | `test/openai.test.js` | 168 | read in full: no bugs |
 | `test/owner-mode.test.js` | 306 | read in full: no bugs |
 | `test/owner.test.js` | 33 | machine-clean |
-| `test/paint-command.test.js` | 82 | machine-clean |
+| `test/paint-command.test.js` | 82 | read in full: no bugs |
 | `test/paint-core.test.js` | 129 | read in full: no bugs |
 | `test/paste.test.js` | 238 | read in full: no bugs |
 | `test/pdf.test.js` | 99 | read in full: no bugs |
 | `test/plan.test.js` | 150 | read in full: no bugs |
 | `test/pointing-pool.test.js` | 363 | read in full: no bugs |
 | `test/preload.test.js` | 146 | read in full: no bugs |
-| `test/presence.test.js` | 78 | machine-clean |
+| `test/presence.test.js` | 78 | read in full: no bugs |
 | `test/provider-environment.test.js` | 95 | read in full: no bugs |
 | `test/pulse.test.js` | 114 | read in full: no bugs |
-| `test/queue.test.js` | 69 | machine-clean |
+| `test/queue.test.js` | 69 | read in full: no bugs |
 | `test/reader-core.test.js` | 189 | read in full: no bugs |
 | `test/realtime.test.js` | 344 | read in full: no bugs |
 | `test/recover.test.js` | 322 | read in full: no bugs |
@@ -1510,8 +1556,10 @@ cannot kill them again.
 | `test/setup.test.js` | 280 | read in full: no bugs |
 | `test/shortcuts.test.js` | 503 | read in full: no bugs |
 | `test/sketch.test.js` | 108 | read in full: no bugs |
+| `test/studio-open.test.js` | 72 | not read yet |
 | `test/studio-save.test.js` | 42 | machine-clean |
 | `test/study-apps.test.js` | 68 | machine-clean |
+| `test/study-edit.test.js` | 85 | not read yet |
 | `test/subscription.test.js` | 527 | read in full: no bugs |
 | `test/support/fixtures.js` | 18 | machine-clean |
 | `test/system.test.js` | 141 | read in full: no bugs |
@@ -1533,5 +1581,5 @@ cannot kill them again.
 | `test/window-lifecycle.test.js` | 153 | read in full: no bugs |
 | `test/windows-apps.test.js` | 192 | read in full: no bugs |
 | `test/windows-controls.test.js` | 308 | read in full: no bugs |
-| `test/windows-extended-keys.test.js` | 80 | machine-clean |
+| `test/windows-extended-keys.test.js` | 80 | read in full: no bugs |
 | `test/workflows.test.js` | 280 | read in full: no bugs |
