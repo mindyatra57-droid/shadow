@@ -196,6 +196,9 @@ function clearPaper() {
 // them. The bitmap is the size of the space it is given, in device pixels, and
 // every pointer position is mapped into that same space.
 function fit() {
+  // A stroke being drawn belongs to the old sheet: it is finished where it was
+  // rather than carried into a sheet with different coordinates.
+  if (drawing) endStroke();
   const box = canvas.getBoundingClientRect();
   const ratio = window.devicePixelRatio || 1;
   const width = Math.max(240, Math.round((box.width || canvas.width) * ratio));
@@ -209,9 +212,13 @@ function fit() {
     before.height = canvas.height;
     before.getContext("2d").drawImage(canvas, 0, 0);
   }
+  // The stroke count is what the watercolour seed comes from and what state()
+  // reports; a resize keeps the drawing, so it keeps the count with it.
+  const strokes = state.strokes;
   canvas.width = width;
   canvas.height = height;
   clearPaper();
+  state.strokes = strokes;
   if (before)
     ctx.drawImage(before, 0, 0, before.width, before.height, 0, 0, width, height);
   rescaleHistory();

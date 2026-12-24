@@ -743,7 +743,12 @@ pass that now refuses to lie about itself.
     which is the paper's edge and not past it; a fast coalesced stroke put ink
     in 36 of 37 sampled columns across its whole path; and the drawing still
     saves with the person's clock in the name. `test/paint-fit.test.js` pins
-    each of those shapes.
+    each of those shapes. Re-read after the first proof, which found two more:
+    a resize reset the stroke count (the watercolour seed and what `state()`
+    reports) while keeping the drawing, so the two disagreed; and a resize in
+    the middle of a stroke carried that stroke's points into a sheet with
+    different coordinates. A refit now finishes the stroke in progress and keeps
+    the count with the drawing.
 
 ## Rebrand leftovers seen while reading (for the rebrand sweep, not audit fixes)
 
@@ -1458,11 +1463,14 @@ cannot kill them again.
 
 ## Open, from the machine pass
 
-- `app/chat-stream.js`: 21 loose equality comparisons
-- `app/connector.js`: 6 loose equality comparisons
-- `app/main.js`: 30 empty catch blocks; check that none hides a failure that matters
-- `app/self-update.js`: runs process.execPath with a node flag, which inside a packaged build is the app itself
-- `scripts/check-artifacts.js`: 6 loose equality comparisons
+Nothing is open. Every flag on this list was answered in "The machine pass's own
+flags, answered" above: the loose equality in `app/chat-stream.js`,
+`app/connector.js` and `scripts/check-artifacts.js` was the scanner counting
+`!= null` and the `==` inside a base64 digest, and the scanner no longer does
+(finding 83); the empty catches in `app/main.js` are deliberate and grouped
+there with a reason for each; and the `process.execPath` shape in
+`app/self-update.js` cannot run inside a packaged build, where that gate reports
+skipped instead of passing.
 
 ## Files
 
