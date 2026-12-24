@@ -666,6 +666,14 @@ pass that now refuses to lie about itself.
     every stylesheet and page and fails on any `var()` name that nothing defines
     or sets. (Found reading `app/bar.css`.)
 
+81. A test held the old name in place. `test/study-apps.test.js` asserted that
+    each study page's window title starts with the literal "Shadow", so the
+    rebrand sweep could not do the right thing - put the name in from
+    brand.json - without this test failing. It asks what the test is for now: a
+    title that names the app, whether that is the current name or one the rename
+    replaces. (Found reading `test/study-apps.test.js`, while the page titles
+    were being listed as sweep work.)
+
 ## Rebrand leftovers seen while reading (for the rebrand sweep, not audit fixes)
 
 - `app/login.js` writes the Linux autostart entry with `Name=Opensky`,
@@ -738,6 +746,11 @@ pass that now refuses to lie about itself.
   that name. A rebrand should rename the file with the pages that load it.
 - `app/menu.css` opens with "Opensky's own menu", a comment in a file that is
   loaded by the app's own menu window.
+- `scripts/shopping-gif.js` writes `docs/demo/opensky.gif` and names its
+  temporary folder `opensky-gif-`. `test/verify-sources.test.js` names its own
+  fixtures `opensky-package-` and `opensky.lua`; the second is the external
+  resource name `scripts/verify-sources.js` is given, so it has to match whatever
+  the packaging step passes.
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -1419,7 +1432,7 @@ cannot kill them again.
 | `app/terminal-window.js` | 384 | read in full, nothing to fix |
 | `app/terminal.html` | 110 | read in full: no bugs |
 | `app/terminal.js` | 187 | read in full, nothing to fix |
-| `app/tokens.css` | 66 | not read yet |
+| `app/tokens.css` | 66 | read in full: no bugs |
 | `app/tokens.js` | 112 | read in full, no bug found |
 | `app/trouble.js` | 173 | read in full, no bug found |
 | `app/trustedrouter.js` | 35 | read in full, no bug found |
@@ -1479,7 +1492,7 @@ cannot kill them again.
 | `scripts/check-overlay.js` | 53 | read in full: 1 bug fixed (68) |
 | `scripts/check-owner-mode.js` | 124 | read in full: no bugs |
 | `scripts/check-owner-panel-ui.js` | 46 | read in full: 1 bug fixed (69) |
-| `scripts/check-playlist.js` | 65 | machine-clean |
+| `scripts/check-playlist.js` | 65 | read in full: no bugs |
 | `scripts/check-save-formats.js` | 64 | read in full: no bugs |
 | `scripts/check-scroll.js` | 217 | read in full: no bugs |
 | `scripts/check-studio.js` | 84 | read in full: no bugs |
@@ -1502,7 +1515,7 @@ cannot kill them again.
 | `scripts/results.js` | 128 | read in full: no bugs |
 | `scripts/screenshots.js` | 116 | read in full: no bugs |
 | `scripts/sequence.js` | 79 | read in full: no bugs |
-| `scripts/shopping-gif.js` | 67 | machine-clean |
+| `scripts/shopping-gif.js` | 67 | read in full: no bugs |
 | `scripts/smoke-controls.js` | 153 | read in full: no bugs |
 | `scripts/smoke-setup.js` | 199 | read in full: 2 bugs fixed (60) |
 | `scripts/smoke-wayland.js` | 123 | read in full: no bugs |
@@ -1524,12 +1537,12 @@ cannot kill them again.
 | `test/apps-command.test.js` | 247 | read in full: no bugs |
 | `test/apps-windows.test.js` | 324 | read in full: no bugs |
 | `test/attachments.test.js` | 120 | read in full: no bugs |
-| `test/audit-pass.test.js` | 78 | not read yet |
+| `test/audit-pass.test.js` | 78 | read in full: no bugs |
 | `test/bar-bounds.test.js` | 114 | read in full: no bugs |
 | `test/bar-preview.test.js` | 466 | read in full: no bugs |
 | `test/benchmarks.test.js` | 76 | read in full: no bugs |
-| `test/brand-about.test.js` | 124 | not read yet |
-| `test/brand-titles.test.js` | 62 | not read yet |
+| `test/brand-about.test.js` | 124 | read in full: no bugs |
+| `test/brand-titles.test.js` | 62 | read in full: no bugs |
 | `test/brand.test.js` | 194 | read in full: no bugs |
 | `test/canvas.test.js` | 109 | read in full: no bugs |
 | `test/capabilities.test.js` | 51 | machine-clean |
@@ -1554,14 +1567,14 @@ cannot kill them again.
 | `test/explorer-core.test.js` | 170 | read in full: no bugs |
 | `test/explorer-window.test.js` | 53 | not read yet |
 | `test/files.test.js` | 130 | read in full: no bugs |
-| `test/fixtures/ui-strings.js` | 65 | machine-clean |
+| `test/fixtures/ui-strings.js` | 65 | read in full: no bugs |
 | `test/gemini.test.js` | 1266 | read in full: no bugs |
 | `test/gnome.test.js` | 461 | read in full: no bugs |
 | `test/headless-approve.test.js` | 101 | read in full: no bugs |
 | `test/headless-capture.test.js` | 315 | read in full: no bugs |
 | `test/headless-cli.test.js` | 1718 | read in full: 2 bugs fixed (57, 58) |
 | `test/headless-runner.test.js` | 463 | read in full: no bugs |
-| `test/hinglish.test.js` | 68 | machine-clean |
+| `test/hinglish.test.js` | 68 | read in full: no bugs |
 | `test/i18n.test.js` | 158 | read in full: no bugs |
 | `test/input-guard.test.js` | 336 | read in full: no bugs |
 | `test/inspect.test.js` | 96 | read in full: no bugs |
@@ -1578,7 +1591,7 @@ cannot kill them again.
 | `test/local-vision.test.js` | 385 | read in full: no bugs |
 | `test/local.test.js` | 366 | read in full: no bugs |
 | `test/localtime.test.js` | 41 | written by this audit: proves the clock is the person's own (73) |
-| `test/lockfile.test.js` | 65 | machine-clean |
+| `test/lockfile.test.js` | 65 | read in full: no bugs |
 | `test/login.test.js` | 409 | read in full: no bugs |
 | `test/mac-controls.test.js` | 274 | read in full: no bugs |
 | `test/memory.test.js` | 253 | read in full: no bugs |
@@ -1588,7 +1601,7 @@ cannot kill them again.
 | `test/music-window.test.js` | 64 | not read yet |
 | `test/network.test.js` | 62 | machine-clean |
 | `test/notes-core.test.js` | 48 | machine-clean |
-| `test/notes-page.test.js` | 84 | not read yet |
+| `test/notes-page.test.js` | 84 | read in full: no bugs |
 | `test/notes.test.js` | 54 | machine-clean |
 | `test/numbers.test.js` | 360 | read in full: no bugs |
 | `test/ollama.test.js` | 215 | read in full: no bugs |
@@ -1618,10 +1631,10 @@ cannot kill them again.
 | `test/setup.test.js` | 280 | read in full: no bugs |
 | `test/shortcuts.test.js` | 503 | read in full: no bugs |
 | `test/sketch.test.js` | 108 | read in full: no bugs |
-| `test/studio-open.test.js` | 72 | not read yet |
+| `test/studio-open.test.js` | 72 | read in full: no bugs |
 | `test/studio-save.test.js` | 42 | machine-clean |
-| `test/study-apps.test.js` | 68 | machine-clean |
-| `test/study-edit.test.js` | 85 | not read yet |
+| `test/study-apps.test.js` | 68 | read in full: no bugs |
+| `test/study-edit.test.js` | 85 | read in full: no bugs |
 | `test/subscription.test.js` | 527 | read in full: no bugs |
 | `test/support/fixtures.js` | 18 | machine-clean |
 | `test/system.test.js` | 141 | read in full: no bugs |
@@ -1634,7 +1647,7 @@ cannot kill them again.
 | `test/vector.test.js` | 91 | read in full: no bugs |
 | `test/vercel.test.js` | 294 | read in full: no bugs |
 | `test/verify-programs.test.js` | 54 | machine-clean |
-| `test/verify-sources.test.js` | 68 | machine-clean |
+| `test/verify-sources.test.js` | 68 | read in full: no bugs |
 | `test/video.test.js` | 137 | read in full: no bugs |
 | `test/wake.test.js` | 116 | read in full: no bugs |
 | `test/wayland.test.js` | 205 | read in full: no bugs |

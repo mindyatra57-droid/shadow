@@ -62,6 +62,15 @@ test("every screen names every control it shows, and Shadow can drive it", () =>
     // The name on screen is Shadow, and his own words are left as they are.
     assert.match(markup, /brand-data\.js/);
     assert.match(markup, /brand-dom\.js/);
-    assert.match(markup, /<title>Shadow/);
+    // The window title names the app. It may carry the current name or one the
+    // rename replaces - pinning the word "Shadow" here would make the rebrand
+    // sweep fail this test for doing the right thing.
+    const title = /<title>([^<]*)<\/title>/.exec(markup)?.[1] || "";
+    const brand = require("../app/brand-data");
+    assert.ok(title.trim(), html + " has a window title");
+    assert.ok(
+      [brand.name, ...(brand.legacyNames || [])].some((name) => title.includes(name)),
+      html + " window title names the app: " + title,
+    );
   }
 });
