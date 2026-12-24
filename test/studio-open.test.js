@@ -18,7 +18,11 @@ class FakeWindow {
       on() {},
       send() {},
       setWindowOpenHandler() {},
-      capturePage: async () => ({ toPNG: () => Buffer.alloc(0) }),
+      capturePage: async () => {
+        if (!this.webContents.loaded)
+          throw new Error("Cannot capture a page that has not loaded");
+        return { toPNG: () => Buffer.alloc(0) };
+      },
     };
   }
   loadFile() {
@@ -64,6 +68,13 @@ test("a call made the moment the drawing app opens waits for its page", async ()
   studio.open();
   const answer = await studio.apply({ act: "mode", mode: "paint" });
   assert.match(String(answer), /^ran: /);
+  studio.close();
+});
+
+test("a picture taken the moment the drawing app opens waits for its page", async () => {
+  studio.open();
+  const png = await studio.capture();
+  assert(Buffer.isBuffer(png));
   studio.close();
 });
 

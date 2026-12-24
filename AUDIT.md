@@ -750,6 +750,19 @@ pass that now refuses to lie about itself.
     different coordinates. A refit now finishes the stroke in progress and keeps
     the count with the drawing.
 
+86. A picture of the drawing window could be taken before its page loaded, and
+    it came back blank. `capture()` checked that the window existed and then
+    called `capturePage()` straight away, while every other entry into the page
+    - `apply`, `state`, `controls`, `snapshot` - waits for the page's own load
+    through `call()`. A blank picture is not a harmless empty result: it reads as
+    "the drawing did not render", which is exactly the wrong conclusion to hand
+    someone checking whether a drawing landed. `capture()` now waits for the
+    same load, and reports a load failure the way `call()` does.
+    Proved by `test/studio-open.test.js`, whose stand-in window now refuses a
+    capture until its page is up, the way the real one behaves: the test opens
+    the app and captures in the same breath, which fails without this and passes
+    with it.
+
 ## Rebrand leftovers seen while reading (for the rebrand sweep, not audit fixes)
 
 - `app/login.js` writes the Linux autostart entry with `Name=Opensky`,

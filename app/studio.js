@@ -182,6 +182,12 @@ async function snapshot(format = "png", quality = 0.92) {
 // The window as it looks, for checking a drawing actually landed on the page.
 async function capture() {
   if (!ready()) throw Error("The drawing app is not open.");
+  // The page has to be up first: a picture taken before it loads is blank, and
+  // a blank picture reads as "the drawing did not render".
+  await loading;
+  if (loadError)
+    throw Error("The drawing app did not open: " + loadError.message);
+  if (!ready()) throw Error("The drawing app is not open.");
   const image = await windowRef.webContents.capturePage();
   return image.toPNG();
 }
