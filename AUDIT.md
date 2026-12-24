@@ -647,6 +647,16 @@ pass that now refuses to lie about itself.
     new one, and one that carries a word of its own. (Found reading the pages,
     which the machine pass does not parse; see 77.)
 
+79. The update spinner drew a ring around the wrong box. `#upgrade:disabled::after`
+    is an absolutely positioned spinner, and the button itself was not
+    positioned, so the ring was laid out against `#updates` - the whole row of
+    header buttons - and drew a large ellipse around the offline-model button and
+    the update button together, every time a check or download was running. The
+    button is the box the spinner is drawn against now. Proved by a test that
+    reads the two rules and fails if either stops saying so; a stylesheet has no
+    other way to be checked here. (Found reading `app/jiwa.css`, which the
+    machine pass does not parse.)
+
 ## Rebrand leftovers seen while reading (for the rebrand sweep, not audit fixes)
 
 - `app/login.js` writes the Linux autostart entry with `Name=Opensky`,
@@ -704,6 +714,9 @@ pass that now refuses to lie about itself.
   neither brand-data.js nor brand-dom.js, so its window title still reads
   "Jiwa" today. The sweep should put the name in from brand-data.js in all of
   them, which is what `app/overlay.html` already needed.
+- `app/ui.css` opens with "Parts shared by every Opensky window", a comment
+  rather than a display string, but it is the first line of the file that every
+  page's styling comes from.
 ## Known limitations of the packaged app (not bugs to fix)
 
 - The fix-bundle test gate cannot run inside an installed build: the installer
@@ -1293,7 +1306,7 @@ cannot kill them again.
 | `app/jiwa-commands.js` | 103 | read in full, no bug found |
 | `app/jiwa-preload.js` | 7 | machine-clean |
 | `app/jiwa-view.js` | 449 | read in full, nothing to fix |
-| `app/jiwa.css` | 564 | not read yet |
+| `app/jiwa.css` | 564 | read in full: 1 bug fixed (79) |
 | `app/jiwa.html` | 281 | read in full: no bugs |
 | `app/jiwa.js` | 856 | read in full: 1 bug fixed (29) |
 | `app/knowledge.js` | 523 | read in full: 1 bug fixed (73) |
@@ -1367,7 +1380,7 @@ cannot kill them again.
 | `app/settings.js` | 791 | read in full twice: 1 bug fixed (19) |
 | `app/setup-preload.js` | 41 | read in full, no bug found |
 | `app/setup-window.js` | 350 | read in full, nothing to fix |
-| `app/setup.css` | 664 | not read yet |
+| `app/setup.css` | 664 | read in full: no bugs |
 | `app/setup.html` | 35 | not read yet |
 | `app/setup.js` | 1277 | read in full: 2 bugs fixed (24, 37) |
 | `app/shortcuts.js` | 81 | read in full, no bug found |
@@ -1389,7 +1402,7 @@ cannot kill them again.
 | `app/tokens.js` | 112 | read in full, no bug found |
 | `app/trouble.js` | 173 | read in full, no bug found |
 | `app/trustedrouter.js` | 35 | read in full, no bug found |
-| `app/ui.css` | 555 | not read yet |
+| `app/ui.css` | 555 | read in full: no bugs |
 | `app/ui.js` | 182 | read in full, no bug found |
 | `app/updates.js` | 455 | read in full twice; the name it looks for is now shared with the rollback (39) |
 | `app/vector.js` | 199 | read in full, no bug found |
@@ -1562,6 +1575,7 @@ cannot kill them again.
 | `test/openai.test.js` | 168 | read in full: no bugs |
 | `test/owner-mode.test.js` | 306 | read in full: no bugs |
 | `test/owner.test.js` | 33 | machine-clean |
+| `test/pages.test.js` | 25 | written by this audit: keeps a stylesheet fix from coming back (79) |
 | `test/paint-command.test.js` | 82 | read in full: no bugs |
 | `test/paint-core.test.js` | 129 | read in full: no bugs |
 | `test/paste.test.js` | 238 | read in full: no bugs |

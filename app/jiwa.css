@@ -437,6 +437,10 @@ label {
   opacity: 0.6;
 }
 #upgrade {
+  /* The spinner below is an absolutely positioned ::after, so the button has to
+     be the box it is positioned against. Without this it lands on #updates,
+     which is relative, and draws a ring around both header buttons. */
+  position: relative;
   display: grid;
   place-items: center;
   width: 32px;
