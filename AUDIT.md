@@ -779,6 +779,19 @@ pass that now refuses to lie about itself.
     narrowing it would take away a size a plan can ask for today - so it is
     recorded here rather than changed.
 
+88. The approval panel's icon pointed at a file that no longer exists. The
+    rebrand sweep renamed `app/jiwa.svg` to `app/shadow.svg` and updated the two
+    pages that load it - but `app/controls/review.html` loads the same icon as
+    `../jiwa.svg`, and the sweep looked only at `app/*.html`. The panel would
+    open with a broken picture, silently: nothing fails, the image is simply
+    absent. Found by re-reading the pages for references to files that are not
+    there.
+    Fixed in `app/controls/review.html`, and the reason it could happen at all
+    is now closed: `test/pages.test.js` walks every page under `app/`, including
+    `app/controls/`, and asserts that every `src` and `href` it names resolves to
+    a file that exists. Checked both ways - the test fails on the old reference
+    and passes on the new one.
+
 ## Rebrand leftovers seen while reading (for the rebrand sweep, not audit fixes)
 
 - `app/login.js` writes the Linux autostart entry with `Name=Opensky`,

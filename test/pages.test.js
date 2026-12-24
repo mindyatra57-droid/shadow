@@ -49,3 +49,31 @@ test("no stylesheet or page asks for a token that does not exist", () => {
       if (!defined.has(used)) missing.push(name + ": " + used);
   assert.deepEqual(missing, []);
 });
+
+test("every page's own files exist", () => {
+  // A rename that misses one loader is silent: the page opens, one picture or
+  // script is simply not there. The approval panel kept pointing at the old
+  // icon after the app's icon file was renamed, and nothing noticed.
+  const root = path.join(__dirname, "..", "app");
+  const pages = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const at = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(at);
+      else if (entry.name.endsWith(".html")) pages.push(at);
+    }
+  };
+  walk(root);
+  assert.ok(pages.length >= 15, "found the pages: " + pages.length);
+  const missing = [];
+  for (const page of pages) {
+    const text = fs.readFileSync(page, "utf8");
+    for (const match of text.matchAll(/(?:src|href)="([^"]+)"/g)) {
+      const ref = match[1];
+      if (/^(?:https?:|data:|mailto:|#)/.test(ref)) continue;
+      if (!fs.existsSync(path.resolve(path.dirname(page), ref)))
+        missing.push(path.relative(root, page) + " -> " + ref);
+    }
+  }
+  assert.deepEqual(missing, [], "a page asks for a file that is not there");
+});
